@@ -352,6 +352,42 @@ final class DockEdgeBar extends Pane {
             Scalars.clampPreferMin(y, 36.0, sceneHeight - height - 34.0));
     }
 
+    /** Pack tools along the active edge. Cascade the next row if the window cannot fit them all. */
+    void arrange(List<FloatingDocker> tools) {
+        if (tools.size() == 1) {
+            placeNextTo(tools.getFirst());
+            return;
+        }
+        double width = sceneWidth(), height = sceneHeight();
+        boolean vertical = edge.isVertical();
+        double limit = vertical ? height - 34 : width - 18;
+        double start = vertical ? 42 : 18;
+        double along = start, across = HANDLE_THICKNESS + 16, depth = 0;
+        for (int index = 0; index < tools.size(); index++) {
+            var tool = tools.get(index);
+            var bounds = tool.bounds();
+            double w = Math.max(180, bounds.maxX() - bounds.minX());
+            double h = Math.max(64, bounds.maxY() - bounds.minY());
+            double length = vertical ? h : w;
+            if (along > start && along + length > limit) {
+                across += depth + 8;
+                depth = 0;
+                along = start;
+            }
+            if (across + (vertical ? w : h) > (vertical ? width - 18 : height - 34)) {
+                across = 24 + index * 12;
+                along = start + index * 24;
+                depth = 0;
+            }
+            double x = !vertical ? along : edge == DockEdge.LEFT ? across : width - across - w;
+            double y = vertical ? along : edge == DockEdge.TOP ? across : height - across - h;
+            tool.setPosition(Scalars.clampPreferMin(x, 14, width - w - 18),
+                Scalars.clampPreferMin(y, 36, height - h - 34));
+            along += length + 8;
+            depth = Math.max(depth, vertical ? w : h);
+        }
+    }
+
     /** Writes whether the bar is switched on, its side, position and size. */
     void save(PuppeteerWorkspacePrefs prefs) {
         prefs.setBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED, enabled);

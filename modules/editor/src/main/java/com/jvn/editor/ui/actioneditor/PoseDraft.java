@@ -18,6 +18,9 @@ final class PoseDraft {
     }
 
     boolean isEmpty() { return values.isEmpty(); }
+    boolean touchesLockedTrack(AnimationProject project) {
+        return values.keySet().stream().anyMatch(channel -> MotionTools.locked(project, channel.track()));
+    }
     double time() { return time; }
     boolean at(double ms) { return Math.abs(ms - time) < 0.001; }
 

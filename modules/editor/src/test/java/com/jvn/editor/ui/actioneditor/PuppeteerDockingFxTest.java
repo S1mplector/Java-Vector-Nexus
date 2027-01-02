@@ -69,7 +69,7 @@ class PuppeteerDockingFxTest {
         withWindow(w -> {
             String[] transport = {"Layout", "Dockers", "Floating Dockers", "Transport"};
             String[] move = {"Layout", "Dockers", "Floating Dockers", "Transport", "Move To"};
-            assertEquals(List.of("Visible", "Bring Forward", "Kill / Hide", "---", "Float", "Send to Edge Bar",
+            assertEquals(List.of("Visible", "Restore", "(Kill / Hide)", "---", "Float", "Send to Edge Bar",
                 "(Return to Toolbar Row)", "---", "Move To"), texts(w.menu(transport).getItems()));
             assertEquals(List.of("Float", "Send to Edge Bar", "(Hide Floating)", "(Return to Toolbar Row)"),
                 texts(w.menu(move).getItems()));
@@ -224,6 +224,10 @@ class PuppeteerDockingFxTest {
             w.dockers("Floating Dockers", "Transport", "Return to Toolbar Row");
             w.dockers("Floating Dockers", "History", "Move To", "Return to Toolbar Row");
             assertTrue(w.floating("Transport").isEmpty());
+            Node row = w.window.getScene().lookup("#puppeteer-toolbar-row");
+            assertTrue(row.isVisible() && row.isManaged());
+            var content = (AnimatedToolbarPane) ((javafx.scene.control.ScrollPane) row).getContent();
+            assertEquals(2, content.getClustersSnapshot().size());
             assertEquals("""
                 dock.toolbarOrder=toolbar-transport,toolbar-history
                 floatingDocker.toolbar-presets=458.0,18.0
@@ -295,6 +299,19 @@ class PuppeteerDockingFxTest {
 
             w.dockers("Floating Dockers", "Edge Bar", "Enabled");
             assertEquals("false", w.saved("edgeBar.enabled"));
+        });
+    }
+
+    @Test void popOutAllSeparatesTheToolbarHeaders() throws Exception {
+        withWindow(w -> {
+            for (String title : List.of("Transport", "Snap", "History")) {
+                w.dockers("Floating Dockers", title, "Send to Edge Bar");
+            }
+            w.dockers("Floating Dockers", "Edge Bar", "Pop Out All");
+            var positions = Stream.of("Transport", "Snap", "History")
+                .map(title -> w.floating(title).orElseThrow())
+                .map(node -> List.of(node.getLayoutX(), node.getLayoutY())).distinct().count();
+            assertEquals(3, positions);
         });
     }
 
@@ -387,6 +404,7 @@ class PuppeteerDockingFxTest {
             w.dockers("Floating Dockers", "Help", "Float");
             drag(w.floating("History").orElseThrow(), 300, 30, 600, 330);
             w.dockers("Floating Dockers", "Help", "Kill / Hide");
+            w.dockers("Floating Dockers", "Presets", "Visible");
             w.dockers("Floating Dockers", "Presets", "Kill / Hide");
             w.dockers("Floating Dockers", "Snap", "Send to Edge Bar");
             w.dockers("Floating Dockers", "Edge Bar", "Side", "Bottom");
@@ -417,10 +435,8 @@ class PuppeteerDockingFxTest {
             assertFalse(visible(w, "Floating Dockers", "Presets"));
             // Choosing the same side saves the layout as the window sees it.
             w.dockers("Floating Dockers", "Edge Bar", "Side", "Bottom");
-            // The toolbars that aren't placed anywhere are now known to be in the row.
-            assertEquals(saved[0].replace("dock.toolbarOrder=\n", "dock.toolbarOrder=toolbar-duration,"
-                + "toolbar-property,toolbar-keyframes,toolbar-preview,toolbar-orbit,toolbar-audio,toolbar-register,"
-                + "toolbar-export,toolbar-diagnostics\n"), w.saved());
+            assertEquals(saved[0], w.saved());
+            assertFalse(w.window.getScene().lookup("#puppeteer-toolbar-row").isManaged());
 
             // Ids of new containers go on after the restored one.
             w.dockers("Main Dockers", "Preview", "Move To", "New Side Container");
@@ -495,8 +511,8 @@ class PuppeteerDockingFxTest {
                 floatingDocker.toolbar-transport=18.0,18.0
                 """, w.changes().replaceAll("(dock.slot.custom-dock-1|dock.toolbarOrder)=.*\n", ""));
             assertTrue(w.floating("History").orElseThrow().isVisible());
-            // The saved row of toolbars lists those that don't float.
-            assertEquals(12, w.saved("dock.toolbarOrder").split(",").length);
+            // Reset does not add unopened tools to the row.
+            assertEquals("", w.saved("dock.toolbarOrder"));
         });
     }
 

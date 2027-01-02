@@ -1800,29 +1800,13 @@ public class AnimationPreview extends VBox {
     private boolean resolveEntityLocked(String entityName) {
         if (project == null || entityName == null || entityName.isBlank()) return false;
         EntityTrack track = project.getTrack(entityName);
-        if (track != null && track.isLocked()) return true;
-        if (track != null && track.hasParent()) {
-            EntityGroup parent = project.getGroup(track.getParentGroupName());
-            if (parent != null && parent.isLocked()) return true;
-        }
-        return false;
+        return track != null && MotionTools.locked(project, track);
     }
 
     private boolean resolveAnchorTargetLocked(String targetName) {
         if (project == null || targetName == null || targetName.isBlank()) return false;
         EntityGroup group = project.getGroup(targetName);
-        if (group == null) {
-            return resolveEntityLocked(targetName);
-        }
-        String cursor = group.getName();
-        Set<String> visited = new HashSet<>();
-        while (cursor != null && visited.add(cursor)) {
-            EntityGroup current = project.getGroup(cursor);
-            if (current == null) break;
-            if (current.isLocked()) return true;
-            cursor = current.getParentGroupName();
-        }
-        return false;
+        return group == null ? resolveEntityLocked(targetName) : MotionTools.locked(project, group.getGroupTrack());
     }
 
     private String findEntityNameAt(double screenX, double screenY, boolean updateSelection) {

@@ -210,6 +210,7 @@ public class PuppeteerWindow extends Stage {
         new PlaybackRefreshGate(PLAYBACK_TIMELINE_REFRESH_INTERVAL_NS);
     private final PlaybackRefreshGate playbackChromeRefreshGate =
         new PlaybackRefreshGate(PLAYBACK_CHROME_REFRESH_INTERVAL_NS);
+    private final PreviewTransport transport = new PreviewTransport();
     private double playbackSpeed = 1.0;
     private KeyframeEdits inspectorEdit;
     private boolean autoKeyEnabled = true;
@@ -817,6 +818,8 @@ public class PuppeteerWindow extends Stage {
             EntityTrack track = this.project.getTrack(entityName);
             if (track == null) return;
             track.setLocked(locked);
+            timelinePanel.refreshSelection();
+            timelinePanel.refresh();
             entitySelector.refresh(this.project);
             entitySelector.selectEntity(entityName);
         });
@@ -825,6 +828,8 @@ public class PuppeteerWindow extends Stage {
             EntityGroup group = this.project.getGroup(groupName);
             if (group == null) return;
             group.setLocked(locked);
+            timelinePanel.refreshSelection();
+            timelinePanel.refresh();
             entitySelector.refresh(this.project);
             entitySelector.selectGroup(groupName);
         });
@@ -871,6 +876,7 @@ public class PuppeteerWindow extends Stage {
         });
 
         timelinePanel.setOnKeyframeSelected(kf -> {
+            keyframeEditor.setDisable(timelinePanel.selectionLocked());
             inspectorEdit = timelinePanel.watchSelection(false);
             if (timelinePanel.getSelectionCount() > 1) {
                 keyframeEditor.setSelection(new ArrayList<>(timelinePanel.getSelectedKeyframes()), timelinePanel.getSelectedProperty());
@@ -932,7 +938,7 @@ public class PuppeteerWindow extends Stage {
         animationPreview.setOnEntityMoved((name, pos) -> {
             if (name == null || pos == null || pos.length < 2 || !editingPose()) return;
             EntityTrack track = resolveAnimatedTrack(name, true);
-            if (track == null || track.isLocked()) return;
+            if (MotionTools.locked(project, track)) return;
             double dx = pos[0] - pose.value(track, PropertyType.X);
             double dy = pos[1] - pose.value(track, PropertyType.Y);
             pose.change(track, PropertyType.X, pos[0]);
@@ -943,7 +949,7 @@ public class PuppeteerWindow extends Stage {
         animationPreview.setOnEntityPivotChanged((name, pivot) -> {
             if (name == null || pivot == null || pivot.length < 2) return;
             EntityTrack track = resolveAnimatedTrack(name, true);
-            if (track == null) return;
+            if (MotionTools.locked(project, track)) return;
             if (dragSource == null && project.getGroup(name) != null && autoKeyEnabled) {
                 groupPivots.upsertGroupPivotPreservingPose(name, track, project.getPlayheadMs(), pivot[0], pivot[1]);
                 timelinePanel.refresh();
@@ -1455,7 +1461,7 @@ public class PuppeteerWindow extends Stage {
             // Leaf entities also get X/Y compensation to preserve visual placement.
             if (entityName == null || !anchor.isRelative()) return;
             EntityTrack track = resolveAnimatedTrack(entityName, true);
-            if (track == null) return;
+            if (MotionTools.locked(project, track)) return;
             if (!track.getKeyframes(PropertyType.PIVOT_X).isEmpty()
                     || !track.getKeyframes(PropertyType.PIVOT_Y).isEmpty()) return;
             if (project.getGroup(entityName) != null) {
@@ -1484,7 +1490,7 @@ public class PuppeteerWindow extends Stage {
             // Leaf entities also get X/Y compensation to preserve visual placement.
             if (entityName == null || !anchor.isRelative()) return;
             EntityTrack track = resolveAnimatedTrack(entityName, true);
-            if (track == null) return;
+            if (MotionTools.locked(project, track)) return;
             double time = project.getPlayheadMs();
             double newPX = anchor.getX(), newPY = anchor.getY();
             if (project.getGroup(entityName) != null) {
@@ -1734,7 +1740,7 @@ public class PuppeteerWindow extends Stage {
         var scriptBar = buildScriptBar();
         scriptBar.visibleProperty().bind(toolbarCommandBar.visibleProperty());
         scriptBar.managedProperty().bind(scriptBar.visibleProperty());
-        root.setTop(new VBox(toolbarCommandBar, scriptBar));
+        root.setTop(new VBox(toolbarCommandBar, scriptBar, docking.toolbarRow()));
         root.setCenter(rootWorkspaceSplit);
         root.setBottom(puppeteerStatusBar);
         root.setStyle("-fx-background-color: #121212;");
@@ -2306,6 +2312,7 @@ public class PuppeteerWindow extends Stage {
             rate.setOnAction(e -> {
                 frameGrid = new PreviewFrameGrid(fps);
                 animationPreview.setFrameGrid(frameGrid);
+                timelinePanel.setFrameGrid(frameGrid);
                 if (snapByFrame) setFrameSnapStep();
                 updateStatusBar();
             });
@@ -2647,12 +2654,27 @@ public class PuppeteerWindow extends Stage {
             playbackSpeedMenu.getItems().add(item);
         }
 
+        Menu direction = new Menu("Preview Direction");
+        ToggleGroup directions = new ToggleGroup();
+        for (var mode : PreviewTransport.Mode.values()) {
+            var item = new RadioMenuItem(mode.label);
+            item.setToggleGroup(directions);
+            item.setSelected(transport.mode() == mode);
+            item.setOnAction(event -> {
+                transport.setMode(mode);
+                if (project.isPlaying()) transport.prepare(project);
+                updateStatusBar();
+            });
+            direction.getItems().add(item);
+        }
+
         Menu playbackMenu = new Menu("Playback");
         playbackMenu.getItems().addAll(
             miPlayPause,
             miStop,
             miRewind,
             playbackSpeedMenu,
+            direction,
             miViewportStabilization,
             new SeparatorMenuItem(),
             miLoopPlayback,
@@ -3392,6 +3414,7 @@ public class PuppeteerWindow extends Stage {
             return;
         }
         EntityTrack track = project.getOrCreateTrack(entityName);
+        if (MotionTools.locked(project, track)) return;
         com.jvn.core.scene2d.Entity2D entity = scene != null ? scene.find(entityName) : null;
         double timeMs = project.getPlayheadMs();
         List<PuppeteerCommand> commands = new ArrayList<>();
@@ -3422,6 +3445,7 @@ public class PuppeteerWindow extends Stage {
             return;
         }
         EntityTrack track = project.getOrCreateTrack(entityName);
+        if (MotionTools.locked(project, track)) return;
         com.jvn.core.scene2d.Entity2D entity = scene != null ? scene.find(entityName) : null;
         double timeMs = project.getPlayheadMs();
         List<PuppeteerCommand> commands = new ArrayList<>();
@@ -3448,6 +3472,7 @@ public class PuppeteerWindow extends Stage {
     private void applySidebarDofKeyframes() {
         if (timelinePanel == null || !timelinePanel.isRuntimeCameraSelected()) return;
         EntityTrack track = resolveRuntimeCameraTrack(true);
+        if (MotionTools.locked(project, track)) return;
         double timeMs = project.getPlayheadMs();
         PropertyType[] properties = {
             PropertyType.CAMERA_DOF_FOCUS,
@@ -3469,7 +3494,7 @@ public class PuppeteerWindow extends Stage {
 
     private void applySidebarCustomPropertyKeyframe() {
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null) return;
+        if (MotionTools.locked(project, track)) return;
         String propertyKey = readSidebarCustomPropertyKey();
         if (propertyKey == null || propertyKey.isBlank()) return;
 
@@ -3486,7 +3511,7 @@ public class PuppeteerWindow extends Stage {
 
     private void removeSidebarCustomPropertyKeyframe() {
         EntityTrack track = selectedTrackForEditing(false);
-        if (track == null) return;
+        if (MotionTools.locked(project, track)) return;
         String propertyKey = readSidebarCustomPropertyKey();
         if (propertyKey == null || propertyKey.isBlank()) return;
 
@@ -4819,6 +4844,7 @@ public class PuppeteerWindow extends Stage {
     public void play() {
         if (project.isPlaying()) return;
         clearExpressionPreview();
+        transport.prepare(project);
         animationPreview.lockPlaybackBounds(true);
         project.setPlaying(true);
         lastNanos = System.nanoTime();
@@ -5023,7 +5049,7 @@ public class PuppeteerWindow extends Stage {
             return;
         }
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null || track.isLocked()) {
+        if (MotionTools.locked(project, track)) {
             statusBar.setText("Select an unlocked actor, group or camera to set a pose.");
             return;
         }
@@ -5036,6 +5062,10 @@ public class PuppeteerWindow extends Stage {
 
     private void commitPose(boolean preserveStart) {
         PoseDraft draft = pose;
+        if (draft != null && draft.touchesLockedTrack(project)) {
+            statusBar.setText("Unlock the affected tracks or revert the pending pose.");
+            return;
+        }
         pose = null;
         if (draft == null || draft.isEmpty()) return;
         commandStack.execute(draft.command(preserveStart));
@@ -5170,9 +5200,12 @@ public class PuppeteerWindow extends Stage {
                 lastNanos = now;
                 double deltaMs = deltaNanos / 1_000_000.0;
 
-                double newTime = project.playheadAfter(deltaMs * playbackSpeed);
-                if (!project.isLooping() && newTime >= project.getTotalDurationMs()) pause();
-                project.setPlayheadMs(newTime);
+                if (transport.advance(project, deltaMs * playbackSpeed)) {
+                    pause();
+                    updatePreview();
+                    return;
+                }
+                double newTime = project.getPlayheadMs();
                 if (playbackTimelineRefreshGate.shouldRefresh(now)) {
                     timelinePanel.setPlayhead(newTime);
                 }
@@ -6553,7 +6586,7 @@ public class PuppeteerWindow extends Stage {
     private void applyPreset(AnimationPreset preset) {
         if (timelinePanel.isSelectedGroup()) return;
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null) return;
+        if (MotionTools.locked(project, track)) return;
         double startTime = project.getPlayheadMs();
         commandStack.execute(PuppeteerCommand.applyPreset(track, preset, startTime));
         timelinePanel.refresh();
@@ -6633,7 +6666,8 @@ public class PuppeteerWindow extends Stage {
 
         if (statusPlaybackLabel != null) {
             String playback = project.isPlaying() ? "Playing" : "Stopped";
-            if (project.isLooping()) playback += " / Loop";
+            if (transport.mode() != PreviewTransport.Mode.FORWARD) playback += " / " + transport.mode().label;
+            if (project.isLooping() && transport.mode() != PreviewTransport.Mode.PING_PONG) playback += " / Loop";
             playback += " / " + trimPlaybackSpeed(playbackSpeed) + "x";
             statusPlaybackLabel.setText(playback);
             statusPlaybackLabel.setTooltip(new Tooltip("Playback state. Click for play, stop, rewind, and loop controls."));
@@ -7199,7 +7233,7 @@ public class PuppeteerWindow extends Stage {
 
     public void loadAndApplyClip() {
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null) return;
+        if (MotionTools.locked(project, track)) return;
         clipDialogs.showLoad(projectRoot, track, project::getPlayheadMs, () -> {
             timelinePanel.refresh();
             refreshExportPreviewAndMarkDirty();
@@ -7213,6 +7247,7 @@ public class PuppeteerWindow extends Stage {
         double viewportH = animationPreview.getHeight() > 0 ? animationPreview.getHeight() : 720;
         double time = project.getPlayheadMs();
         EntityTrack track = project.getOrCreateTrack(entityName);
+        if (MotionTools.locked(project, track)) return;
         commandStack.execute(PuppeteerCommand.composite(
             "Place entity at VN slot",
             List.of(
@@ -7802,6 +7837,7 @@ public class PuppeteerWindow extends Stage {
             if (!sourceEntityName.equals(source)) continue;
 
             EntityTrack targetTrack = project.getOrCreateTrack(target);
+            if (MotionTools.locked(project, targetTrack)) continue;
             double nextX = pose.value(targetTrack, PropertyType.X) + dx;
             double nextY = pose.value(targetTrack, PropertyType.Y) + dy;
             pose.change(targetTrack, PropertyType.X, nextX);

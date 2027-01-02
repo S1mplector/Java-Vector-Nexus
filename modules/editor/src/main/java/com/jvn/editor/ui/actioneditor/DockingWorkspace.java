@@ -106,7 +106,7 @@ final class DockingWorkspace {
     // ---- Setup
 
     /**
-     * Adds a toolbar at the end of the toolbar row, its place in a window without a saved arrangement. Its
+     * Registers a toolbar, initially available through the Dockers menu. Its
      * {@link DockItem} has the key of the cluster as its id.
      */
     void addToolbar(CollapsibleToolbarCluster cluster) {
@@ -128,7 +128,6 @@ final class DockingWorkspace {
             event.consume();
         });
         cluster.setOnDragDropped(event -> finishDrop(event, false));
-        row.addInitial(cluster);
     }
 
     /**
@@ -197,8 +196,7 @@ final class DockingWorkspace {
     }
 
     /**
-     * Returns whether an item is shown outside the edge bar. This includes panels behind another tab and toolbars in
-     * the toolbar row, though neither can be seen.
+     * Returns whether an item is shown outside the edge bar, including panels behind another tab.
      */
     boolean isVisible(DockItem item) {
         if (edgeBarIds.contains(item.id())) return false;
@@ -257,9 +255,11 @@ final class DockingWorkspace {
         arrangementChanged();
     }
 
-    /** Shows every item that isn't visible. */
+    /** Restore hidden items without filling the window with tools the user has never opened. */
     void showAll() {
-        items().forEach(this::show);
+        for (var item : items()) {
+            if (!item.isToolbar() || isFloating(item) || hiddenIds.contains(item.id())) show(item);
+        }
     }
 
     /** Shows the panel with this id, and brings it in front of the other tabs of its container. */
@@ -528,9 +528,24 @@ final class DockingWorkspace {
         arrangementChanged();
     }
 
-    /** Lets all toolbars from the edge bar float, all at the same position next to it. */
+    /** Open all tools together and save their final positions as one arrangement. */
     void takeAllFromEdgeBar() {
-        edgeBarItems().forEach(this::takeFromEdgeBar);
+        var items = edgeBarItems();
+        if (items.isEmpty()) return;
+        edgeBarIds.clear();
+        List<FloatingDocker> popped = new ArrayList<>();
+        for (var item : items) {
+            hiddenIds.remove(item.id());
+            var docker = ensureFloating(item, DEFAULT_FLOAT_POSITION, DEFAULT_FLOAT_POSITION);
+            attach(docker);
+            docker.applyCss();
+            docker.autosize();
+            popped.add(docker);
+        }
+        edgeBar.arrange(popped);
+        popped.forEach(FloatingDocker::showSmoothly);
+        refreshEdgeBar();
+        arrangementChanged();
     }
 
     /** Hides all toolbars in the edge bar, which is empty afterwards. */
@@ -552,6 +567,8 @@ final class DockingWorkspace {
             .map(item -> ensureFloating(item, DEFAULT_FLOAT_POSITION, DEFAULT_FLOAT_POSITION)).toList());
         edgeBar.relayout();
     }
+
+    Node toolbarRow() { return row.view(); }
 
     // ---- Toolbar size
 
@@ -585,8 +602,7 @@ final class DockingWorkspace {
 
     /**
      * Moves everything to the places written by {@link #save}. Panels and toolbars that aren't mentioned go to their
-     * own container or the toolbar row, so that none is lost when the preferences are older or were edited by hand. If
-     * nothing was ever saved about panels, they stay where they are. Toolbars that float already stay floating.
+     * own container or the Dockers menu. If nothing was ever saved about panels, they stay where they are.
      *
      * <p>The {@link Host} is told about the change, but isn't asked to save it.
      */
@@ -597,15 +613,18 @@ final class DockingWorkspace {
             || slots.hasSaved(prefs);
         if (saved) host.beforeAllPanelsMove();
         withoutSaving(() -> {
-            if (saved) restoreItems(prefs);
+            if (saved) {
+                for (var docker : List.copyOf(floating.all())) floating.remove(docker.item().id());
+                edgeBarIds.clear();
+                restoreItems(prefs);
+            }
             restoreToolbars(prefs);
             if (saved) arrangementChanged();
         });
     }
 
     /**
-     * Restores the containers, the toolbar row and what is hidden. Toolbars that should float are in the row
-     * afterwards, unless they have floated before.
+     * Restores the containers, the toolbar row and what is hidden. Floating toolbars are restored separately.
      */
     private void restoreItems(PuppeteerWorkspacePrefs prefs) {
         slots.restoreDynamic(prefs);
@@ -631,9 +650,12 @@ final class DockingWorkspace {
             prefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER).orElse(""))) {
             if (items.containsKey(id)) rest.add(items.get(id));
         }
-        rest.addAll(items());
+        // Unplaced toolbars stay in the menu. Restoring an empty row must not reveal every tool.
+        rest.addAll(items().stream().filter(item -> !item.isToolbar()).toList());
         for (DockItem item : rest) {
-            if (!hiddenIds.contains(item.id()) && placed.add(item)) show(item);
+            if (hiddenIds.contains(item.id()) || !placed.add(item)) continue;
+            if (item.isToolbar()) returnToRow(item);
+            else show(item);
         }
     }
 
@@ -658,20 +680,19 @@ final class DockingWorkspace {
     }
 
     /**
-     * Shows every panel in its own container and every hidden toolbar where it was. Toolbars that float already stay
+     * Shows every panel in its own container and restores hidden toolbars. Toolbars that float already stay
      * where they are, and those in the edge bar float.
      */
     void reset() {
         host.beforeAllPanelsMove();
         withoutSaving(() -> {
-            hiddenIds.clear();
-            row.clear();
             for (DockSlot slot : slots.all()) {
                 DockItem own = items.get(slot.id());
                 if (own != null) slot.setItems(List.of(own));
                 else slot.clear();
             }
             showAll();
+            hiddenIds.clear();
         });
         arrangementChanged();
     }

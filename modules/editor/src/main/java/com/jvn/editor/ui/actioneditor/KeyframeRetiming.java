@@ -215,7 +215,7 @@ final class KeyframeRetiming {
     private double moveLaterKeys(double afterMs, double shift) {
         double last = 0;
         for (EntityTrack track : allTracks()) {
-            if (track.isLocked()) continue;
+            if (MotionTools.locked(project, track)) continue;
             for (PropertyType property : track.getAnimatedProperties()) {
                 for (Keyframe key : track.getKeyframes(property)) {
                     if (key.getTimeMs() <= afterMs) continue;
