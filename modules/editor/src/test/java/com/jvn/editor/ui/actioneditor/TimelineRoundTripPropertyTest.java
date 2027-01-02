@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
  */
 @SuppressWarnings("NullAway")
 class TimelineRoundTripPropertyTest {
-    private static final int SEEDS = 1500;
+    /** Enough for each run. After changing the export or import, run this once with 1500, which takes about 3 minutes. */
+    private static final int SEEDS = 150;
     /** Number of times at which movements are compared, from the start to the end of the timeline. */
     private static final int SAMPLES = 60;
     /** Times in code are rounded to a thousandth of a millisecond, and a jump can be at either side of it. */
