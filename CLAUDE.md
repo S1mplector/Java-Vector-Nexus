@@ -241,6 +241,8 @@ replacing one.
 
 ## Lessons from earlier sessions
 
+- **Step indexes of a script change with every edit.** A save may only store one if `VnSaveManager.applyToState` passes it
+  through `ScriptRelocation`. The values of `ScriptOutline` are part of the save format.
 - **To find who is on stage at many lines of a script,** use `PuppeteerLauncherPanel.VisibleCharacterScan`.
   Each `resolveSnapshot` call reads the script from the top, and a command can use a declaration that comes
   after it, so its results can't simply be continued from line to line.

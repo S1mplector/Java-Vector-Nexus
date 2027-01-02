@@ -127,6 +127,15 @@ public final class VnSaveMigration {
       data.setDynamicGroups(new HashMap<>());
       data.setOverlayScreens(new ArrayList<>());
       data.setSchemaVersion(12);
+      version = 12;
+      changed = true;
+    }
+
+    // v12 -> v13: the outline of the script. Older saves don't say what their script looked like, so their step indexes
+    // are used as they are until the game is saved again.
+    if (version < 13) {
+      data.setScriptOutline(null);
+      data.setSchemaVersion(13);
       changed = true;
     }
 

@@ -46,9 +46,10 @@ The directory is created automatically if it does not exist.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `schemaVersion` | int | Schema version (current: 12) |
+| `schemaVersion` | int | Schema version (current: 13) |
 | `scenarioId` | String | Script identifier (`@scenario` ID) |
 | `currentNodeIndex` | int | Position in the node list |
+| `scriptOutline` | String | Checksums of all steps of the script, used to find the position again [after the script changed](../../../runtime/systems/save-system.md#saves-after-a-script-change). Null in saves from before schema 13 |
 | `currentBackgroundId` | String | Active background |
 | `musicTrack` | String | Music that was playing, empty for silence. Null in saves from before schema 8, which leave the music as it is when loaded |
 | `musicLoop` | boolean | Whether the music repeats |
@@ -187,7 +188,7 @@ Selects the autosave with the newest timestamp.
 
 When a save is loaded, `applyToState()` restores:
 
-1. **Node position** — `currentNodeIndex`
+1. **Node position** — `currentNodeIndex`, moved to the same step if the script has changed
 2. **Background** — `currentBackgroundId`
 3. **Variables** — full variable map
 4. **Read nodes** — which dialogue has been seen
@@ -254,6 +255,7 @@ Saves are automatically migrated when loaded:
 | 9 → 10 | Particle effect and remaining time |
 | 10 → 11 | Additional timeline effects and depth |
 | 11 → 12 | Dynamic groups and VNS overlay screens |
+| 12 → 13 | Outline of the script, to find positions after it changed |
 
 Migration is performed by `VnSaveMigration.migrateInPlace()`:
 

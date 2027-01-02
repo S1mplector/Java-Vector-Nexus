@@ -52,11 +52,11 @@ You can override it with `new VnSaveManager("/custom/path")`.
 ## Current Schema
 
 Current schema version:
-- `CURRENT_SCHEMA_VERSION = 12`
+- `CURRENT_SCHEMA_VERSION = 13`
 
 `VnSaveData` persists:
 - identity: `schemaVersion`, `scenarioId`, `saveName`, `saveTimestamp`
-- progression: `currentNodeIndex`, `readNodes`
+- progression: `currentNodeIndex`, `readNodes`, `scriptOutline`
 - scene state: `currentBackgroundId`, `visibleCharacters`, `detachedCharacters`, `timelinePoses`, `particles`, `dynamicGroups`, `overlayScreens`
 - music: `musicTrack`, `musicLoop`, `musicVolume`
 - state variables: `variables`
@@ -81,9 +81,10 @@ Current schema version:
 
 ```json
 {
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "scenarioId": "prologue",
   "nodeIndex": 42,
+  "scriptOutline": "Fa1p0CWyo8AG...",
   "backgroundId": "field_day",
   "callStack": [13, 27],
   "dynamicGroups": {"hero": "party"},
@@ -114,6 +115,7 @@ Current schema version:
 - `v3 -> v4`
 - `v4 -> v11` for character slots, settings, timeline poses, music, detached characters and particles
 - `v11 -> v12` for dynamic groups and VNS overlay screens
+- `v12 -> v13` for the script outline, which older saves don't have
 - null collection/object normalization
 - save-name and timestamp recovery
 - schema bump to current
@@ -204,6 +206,30 @@ Main APIs:
 
 Important detail:
 - global character position metadata is applied after visible characters are restored, so authored character anchors are retained.
+
+### Saves after a script change
+
+A save refers to steps of the script by index, and it holds an outline of the script it was made with. If the script
+has changed when the save is loaded, JVN compares both versions and continues at the same step. Read text, open calls
+and VNS screens move along with it.
+
+| Change to the script | Where the save continues |
+|---|---|
+| Lines or commands added, removed or moved elsewhere | At the same line |
+| The saved line was edited | At the edited line |
+| The saved line was removed | At the step that follows the last one before it |
+| The passage around it was rewritten with a different number of steps | At the beginning of that passage |
+| The script was translated without adding or removing steps | At the translated line |
+
+Commands at the beginning of a rewritten passage can run a second time. Variables keep their saved values, so check
+passages that add to a variable. Text in rewritten passages counts as unread. Changing a speaker's name, a voice
+recording, an expression or a position doesn't count as an edit.
+
+Saves from before schema 13 have no outline. They continue at their old index, which can be another line if the script
+has changed. Saving again adds the outline.
+
+The comparison is in `ScriptRelocation`, and `ScriptOutline` decides what makes a step recognizable. Its values are part
+of the save format. Changing how they are calculated requires a new schema version.
 
 ## Rollback vs Save/Load
 

@@ -12,8 +12,8 @@ import com.jvn.core.vn.stage.VnStagePreset;
  * lightings and groups that the script declares. Parsers and {@link VnScenarioBuilder} make it, and
  * {@link VnScene} plays it.
  *
- * <p>A step is identified by its index in the list of steps. Saves store this index, so an edited script can
- * make old saves point to another step.
+ * <p>A step is identified by its index in the list of steps, which changes when the script is edited. Saves store
+ * indexes together with an outline of the script, by which {@code VnSaveManager} finds the same steps again.
  *
  * <p>The scenario itself holds nothing about the running story; that is kept in {@link VnState}. Treat it as
  * unmodifiable: some of its getters return the internal collections, as noted there.

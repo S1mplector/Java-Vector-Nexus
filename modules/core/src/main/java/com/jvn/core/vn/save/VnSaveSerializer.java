@@ -23,6 +23,7 @@ public final class VnSaveSerializer {
     private static final String KEY_SCHEMA_VERSION = "schemaVersion";
     private static final String KEY_SCENARIO_ID = "scenarioId";
     private static final String KEY_NODE_INDEX = "nodeIndex";
+    private static final String KEY_SCRIPT_OUTLINE = "scriptOutline";
     private static final String KEY_BACKGROUND_ID = "backgroundId";
     private static final String KEY_VARIABLES = "variables";
     private static final String KEY_READ_NODES = "readNodes";
@@ -66,6 +67,7 @@ public final class VnSaveSerializer {
         appendStringField(sb, KEY_SCENARIO_ID, data.getScenarioId());
         appendStringField(sb, KEY_SCRIPT_NAME, data.getScriptName());
         appendField(sb, KEY_NODE_INDEX, data.getCurrentNodeIndex(), false);
+        appendStringField(sb, KEY_SCRIPT_OUTLINE, data.getScriptOutline());
         appendStringField(sb, KEY_BACKGROUND_ID, data.getCurrentBackgroundId());
         appendStringField(sb, KEY_MUSIC_TRACK, data.getMusicTrack());
         appendField(sb, KEY_MUSIC_LOOP, data.isMusicLoop(), false);
@@ -185,6 +187,9 @@ public final class VnSaveSerializer {
         }
         if (map.containsKey(KEY_NODE_INDEX)) {
             data.setCurrentNodeIndex(((Number) map.get(KEY_NODE_INDEX)).intValue());
+        }
+        if (map.get(KEY_SCRIPT_OUTLINE) instanceof String outline) {
+            data.setScriptOutline(outline);
         }
         if (map.containsKey(KEY_BACKGROUND_ID)) {
             data.setCurrentBackgroundId((String) map.get(KEY_BACKGROUND_ID));
