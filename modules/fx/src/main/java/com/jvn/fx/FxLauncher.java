@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
-import com.jvn.core.demo.Example2DScene;
+import com.jvn.core.config.PackagedGame;
 import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.engine.Engine;
 import com.jvn.core.graphics.Camera2D;
@@ -312,7 +312,11 @@ public class FxLauncher extends Application {
     this.blitter2D.setProjectRoot(runtimeProjectRoot);
     this.rendererRegistry = createRendererRegistry();
     this.actionMap = loadActionBindings();
-    this.hotReloadTracker = ProjectHotReloadTracker.create(runtimeProjectRoot);
+    // The files of a packaged game don't change, and watching them costs time and memory.
+    boolean developing = !PackagedGame.isRunning();
+    this.hotReloadTracker = developing ? ProjectHotReloadTracker.create(runtimeProjectRoot) : null;
+    DeveloperShortcuts developerShortcuts = new DeveloperShortcuts(developing, this::handleManualHotReload,
+        demo -> { if (engine != null) engine.scenes().push(demo); });
     canvas.widthProperty().bind(root.widthProperty());
     canvas.heightProperty().bind(root.heightProperty().subtract(attribution.reservedHeightProperty()));
     applyConfiguredCursor(scene);
@@ -352,8 +356,7 @@ public class FxLauncher extends Application {
         return;
       }
 
-      if (e.isShiftDown() && e.getCode() == KeyCode.R) {
-        handleManualHotReload();
+      if (developerShortcuts.handle(e.getCode(), e.isShiftDown())) {
         e.consume();
         return;
       }
@@ -416,18 +419,6 @@ public class FxLauncher extends Application {
       } else if (e.getCode() == KeyCode.F3) {
         // F3 = Toggle performance HUD overlay
         hudOverlay.toggle();
-      } else if (e.getCode() == KeyCode.F10) {
-        // F10 = Launch 2D demo scene (developer shortcut)
-        if (engine != null) engine.scenes().push(new Example2DScene());
-      } else if (e.getCode() == KeyCode.F11) {
-        // F11 = Launch Billiards scene (developer shortcut via reflection)
-        try {
-          Class<?> cls = Class.forName("com.jvn.billiards.scene.BilliardsScene2D");
-          Object obj = cls.getDeclaredConstructor().newInstance();
-          if (obj instanceof com.jvn.core.scene2d.Scene2D s2d && engine != null) {
-            engine.scenes().push(s2d);
-          }
-        } catch (Throwable ignored) {}
       } else if (e.getCode() == KeyCode.DELETE) {
         handleMenuDelete();
       } else if (e.getCode() == KeyCode.R) {

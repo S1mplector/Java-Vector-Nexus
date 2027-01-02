@@ -14,6 +14,14 @@ Choose **Record route**, play through the choices and press **Stop**. **Replay**
 
 [Playtesting guide](../../scripting/vns/guides/vns-debugging.md#test-story-routes)
 
+## Ship without developer shortcuts
+
+Packaged games no longer react to **Shift+R** and **F10** or watch their files for changes. [Packaged games](build-system.md#developer-shortcuts-in-packaged-games)
+
+## Translate step by step
+
+Empty entries in a translation file show the original text instead of a blank line. Menu texts that a project's language file leaves out appear in English instead of as raw keys. [String files](../../scripting/vns/runtime/vns-localization.md#initialization)
+
 ## Follow the preview
 
 Turn off **Focus** on the [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview). Amber marks the current arc and green shows the path the preview followed.
