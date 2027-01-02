@@ -84,6 +84,7 @@ Find instructions for opening projects, editing scripts, running previews and sh
 
 ### Puppeteer
 
+- [Animate a sidestep in Puppeteer](puppeteer/puppeteer-sidestep.md) — illustrated walkthrough of poses, breakdowns and Ping-Pong
 - [Puppeteer Overview](puppeteer/puppeteer.md)
 - [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md)
 - [Puppeteer JES DSL Reference](puppeteer/puppeteer-jes-dsl.md)

@@ -3,6 +3,8 @@
 Puppeteer is JVN's visual animation editor. You pose characters, props and the camera at different times, and Puppeteer writes the
 animation into your script. This guide shows how to use it, from the first pose to the finished animation.
 
+Follow [Animate a sidestep in Puppeteer](puppeteer-sidestep.md) to build a three-second shot with annotated screenshots.
+
 Other pages:
 
 - [Puppeteer Overview & Architecture](puppeteer.md): how animations get into the game, and troubleshooting
@@ -252,7 +254,9 @@ covering the stage.
 To take a toolbar out, right-click it and choose **Pop Out From Edge Bar**. **Layout → Dockers → Floating Dockers → Edge Bar** switches the bar on
 and off, sets its side, and empties it with **Pop Out All** or **Kill / Hide All**.
 
-**Pop Out All** puts the toolbars at the same spot. If you can only see one, drag it away by the header to uncover the next one.
+**Pop Out All** arranges the toolbars along the bar’s edge. In a small window they may overlap. Drag a header to adjust the spacing.
+
+Choose **Return to Toolbar Row** to keep a tool above the stage. The row scrolls when it fills up and disappears when you take out its last tool.
 
 ### Save a workspace
 
@@ -260,9 +264,7 @@ and off, sets its side, and empties it with **Pop Out All** or **Kill / Hide All
 **Clean Preview** and **Register & Export**. They show their toolbars, hide the other floating ones and leave the panels alone.
 
 **Save Current Workspace...** stores your own arrangement under a name: panels, toolbars, edge bar, dividers and scale. Load it with
-**Saved Workspaces** and remove it with **Delete Saved Workspace**. Saved workspaces belong to the project. Give each layout a distinct number or a distinct name using the letters A–Z.
-
-The editor generates a storage key from lowercase ASCII letters and digits, replacing runs of other characters between them with a hyphen. For example, `Close Up` and `close-up` share a key. Names with no ASCII letters or digits all use `workspace`. Saving under the same key replaces the earlier layout. Prefix names with `01`, `02` and so on to keep them separate.
+**Saved Workspaces** and remove it with **Delete Saved Workspace**. Saved workspaces belong to the project. Saving under the same name updates the layout, even if you change the capitalization. Names can use any writing system. Spaces and hyphens count as different characters, so **Close Up** and **Close-Up** can coexist.
 
 ### Start over
 
@@ -310,7 +312,7 @@ The icons in a row:
 
 | Icon | What it does |
 |---|---|
-| Lock | Protects the entity or group from changes on the stage. Its keyframes can still be edited in the timeline |
+| Lock | Protects the track on stage, in the timeline and in the graph. A locked group also protects its members |
 | Solo | Keeps the selection on this entity. Nothing is hidden |
 | Visibility | Hides the entity in the preview. This isn't an animation; use the **Visible** property for that |
 | Reset | For groups: keys neutral values for the group and its members at the playhead |
@@ -458,7 +460,9 @@ Point at a keyframe to see its time, value and easing.
 ### Graph view
 
 The last button above the timeline shows the values as curves. Drag a point to change its time and value, or hold Shift to change only
-one of them. Ctrl+scroll zooms the time and Alt+scroll the values.
+one of them. Hold Alt while dragging to bypass the time grid. A dot cannot land on another key of the same property.
+Click a property name on the left to fit its values to the graph. This is useful when switching between position in pixels and opacity
+between 0 and 1. Ctrl+scroll zooms the time and Alt+scroll the values.
 
 ### Multi-Selection
 
@@ -470,6 +474,34 @@ Select several keyframes, on any rows, and change them together:
 - **Easing** above the timeline sets their easing.
 - **Loop selection** plays only this part again and again. Choose it again to stop.
 - **Ripple** also moves all later keyframes when you drag or nudge. This affects every track that isn't locked.
+
+If any selected track or its parent group is locked, you can still inspect or copy the keys. Unlock it or remove those keys from
+the selection before editing.
+
+### Motion
+
+Open **Motion** above the timeline or right-click a key. For a worked example with the graph and the resulting script,
+follow [Animate a sidestep](puppeteer-sidestep.md).
+
+**To add a pose**, select an entity, group or camera and place the playhead where the pose belongs. These commands work at
+the exact playhead time. They leave existing keys there alone.
+
+- **Key Animated Pose** samples each animated property shown by the timeline. This lets you pin the pose you see before
+  changing a neighboring key. Inserting a key divides an easing curve into two segments, so check the approach and departure.
+- **Breakdown** lets you choose how far the pose has moved between the surrounding keys on each property. For a movement
+  from X = 100 to X = 300, choosing **25% toward next** gives X = 150 wherever you place the playhead in the gap.
+  **Custom…** accepts 0 to 100. Properties without a key on each side, **Visible** and **Mirror X** are skipped.
+
+**To change a movement**, select the keys for the entire move. A box around several rows keeps their relative timing.
+
+| Command | Result |
+|---|---|
+| **Ping-Pong** | Adds a return trip after the last selected pose. The turn uses one key. Ease-in becomes ease-out, and Hold becomes Step on the way back. Springs and plugin curves reuse the original easing. |
+| **Repeat…** | Adds 1 to 100 copies. Each copy starts one snap interval after the preceding move ends, or one preview frame later with snapping off. |
+| **Bake Holds** | Samples the original curves every one, two or three preview frames and holds each pose until the next. Both ends of a segment must be selected. The grid starts at the first selected key and preserves off-grid keys. |
+
+Ping-Pong and Repeat select the new keys and extend the timeline if needed. They stop if a later key on a destination row
+would get in the way. Each command takes one Undo. Set the frame rate under **Timeline → Preview Frame Rate** before baking.
 
 ### Timing
 
@@ -507,6 +539,11 @@ in the **Timeline** toolbar.
 
 **Playback → Loop Playback** repeats the animation, also in the game. **Set Loop In at Playhead** and **Set Loop Out at Playhead** limit the
 part that is repeated.
+
+**Playback → Preview Direction** lets you audition the shot **Forward**, in **Reverse**, or in **Ping-Pong**.
+The last option bounces continuously between the loop markers, or across the whole timeline if there are no markers.
+It works even when **Loop Playback** is off. The direction affects only this editor window. To put a return trip in the
+game, select the original keys and use **Motion → Ping-Pong**.
 
 ---
 
@@ -868,10 +905,6 @@ can differ from the game. Play the story if you are unsure.
 ## Known Limitations
 
 - **One scene at a time.** A `scene` cue can change the background, but moving to another scene is done by the script.
-- **Locked tracks can be edited in the timeline.** A lock protects an entity on the stage. Its keyframes can still be moved, added and
-  deleted in the timeline.
-- **Return to Toolbar Row hides a toolbar.** The row isn't shown in the window anymore. To get the toolbar back, choose
-  **Layout → Dockers → Floating Dockers**, its name, and **Float**.
 - **Slots depend on the size of the preview.** **Place Entity in VN Slot...** calculates the position from the size of the
   preview panel and not of the game. Check the position afterwards, or type it.
 - **Presets have fixed positions.** See [Animation Presets](#animation-presets).

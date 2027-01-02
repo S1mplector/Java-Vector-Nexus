@@ -60,7 +60,7 @@ built from these Markdown files.
 ### Animate A VN Shot
 
 1. [Puppeteer Launcher](editor/sidebars/right/sidebar-puppeteer-launcher.md) opens the current story position
-2. [Puppeteer Editor Guide](editor/puppeteer/puppeteer-editor-guide.md)
+2. [Animate a sidestep in Puppeteer](editor/puppeteer/puppeteer-sidestep.md) with the [Puppeteer Editor Guide](editor/puppeteer/puppeteer-editor-guide.md) at hand
 3. [Puppeteer Motifs](editor/puppeteer/puppeteer-motifs.md) for movements that you use again
 4. [Puppeteer Animation Timelines](scripting/timeline/animation/timeline-animation.md) for playing the result in a story
 5. [Hand-Coding Puppeteer Timelines](scripting/timeline/animation/timeline-hand-coding.md), if you prefer text
@@ -179,6 +179,7 @@ From here on, each page is listed once.
 
 ### Puppeteer
 
+- [Animate a sidestep in Puppeteer](editor/puppeteer/puppeteer-sidestep.md) - an illustrated first animation with breakdowns and Ping-Pong
 - [Puppeteer Editor Guide](editor/puppeteer/puppeteer-editor-guide.md) - using the animation editor, from the first keyframe to export
 - [Puppeteer JES Timeline DSL Reference](editor/puppeteer/puppeteer-jes-dsl.md) - the code that Puppeteer exports
 - [Puppeteer Motifs](editor/puppeteer/puppeteer-motifs.md) - reusable animations with parameters
