@@ -684,7 +684,8 @@ public final class VnTopicMapView extends StackPane {
       long done = lessons.stream().filter(lesson -> lesson.completed(activeScene)).count();
       var tile = new Button(branch.title() + "\n" + done + " of " + lessons.size() + " completed");
       tile.getStyleClass().add("topic-map-index");
-      tile.setPrefSize(252, 78);
+      tile.setGraphic(graphic(branch.icon(), 38));
+      tile.setPrefSize(288, 82);
       tile.setWrapText(true);
       tintCard(tile, branchAccent(branch), 0.34);
       tile.setOnAction(event -> {

@@ -2,7 +2,7 @@
 @include /definitions/characters.vns
 @label start
 @include /definitions/juniper_motion.vns
-[bgm_crossfade assets/tutorial/in-the-margins.mp3 2400 true]
+[bgm_crossfade assets/tutorial/paper-boats-at-dusk.mp3 2400 true]
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg lakeside]

@@ -50,7 +50,7 @@ Juniper’s outlines move in three held drawings at six frames per second. Choos
 
 **Start tutorial** fades through white as the first lesson opens. Adjust `storyEntryFadeMs` in `config/menu/theme/menu.theme` or set it to `0` for an instant start.
 
-The title piano fades in over 1.6 seconds. Change `bgmFadeInMs` in `menu.theme` to adjust it. The piano continues until the `bgm_crossfade` command at the start of `scripts/story/tutorial_hub.vns` blends in *In the Margins* over 2.4 seconds. The guitar theme loops across topics and lessons. To change it, edit the track path in that command. The next two values set the crossfade time in milliseconds and whether the track loops.
+The title piano fades in over 1.6 seconds. Change `bgmFadeInMs` in `menu.theme` to adjust it. The piano continues until the `bgm_crossfade` command at the start of `scripts/story/tutorial_hub.vns` blends in *Paper Boats at Dusk* over 2.4 seconds. The piano theme loops across topics and lessons. To change it, edit the track path in that command. The next two values set the crossfade time in milliseconds and whether the track loops.
 
 ## Menu sounds
 

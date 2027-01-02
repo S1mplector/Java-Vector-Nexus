@@ -17,7 +17,8 @@ class TutorialAssetTest {
     var initial = service.scan(root);
     var labeled = initial.assets().stream().filter(a -> a.status() == LabelStatus.LABELED)
         .map(a -> a.relativePath()).toList();
-    assertEquals(25, labeled.size());
+    assertEquals(44, labeled.size());
+    assertEquals(19, labeled.stream().filter(path -> path.startsWith("assets/tutorial/categories/")).count());
     assertTrue(labeled.contains("assets/tutorial/juniper_portrait.png"));
     try (var artwork = TutorialProject.class.getResourceAsStream(TutorialProject.PAINTING)) {
       assertArrayEquals(artwork.readAllBytes(), Files.readAllBytes(root.resolve("assets/icon.png")));

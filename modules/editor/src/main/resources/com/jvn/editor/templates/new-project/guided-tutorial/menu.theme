@@ -8,7 +8,7 @@ backgroundColor=#FFFFFF
 # endregion
 # Fade through the background color when the player starts the tutorial.
 storyEntryFadeMs=1100
-# Keep the piano playing until the opening script crossfades to the guitar.
+# Keep the piano playing until the opening script crossfades to the lesson theme.
 bgm=assets/tutorial/light-between-leaves.mp3
 bgmFadeInMs=1600
 continueBgmInGame=true

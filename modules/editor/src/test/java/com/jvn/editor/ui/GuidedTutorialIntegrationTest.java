@@ -335,11 +335,16 @@ class GuidedTutorialIntegrationTest {
       try (var reader = Files.newBufferedReader(project.resolve("config/ui/tutorial-topics.properties"))) {
         tree.load(reader);
       }
-      assertFalse(tree.stringPropertyNames().stream().anyMatch(key -> key.endsWith(".icon")));
+      assertEquals(19, tree.stringPropertyNames().stream().filter(key -> key.endsWith(".icon")).count());
+      Set<String> categoryIcons = new HashSet<>();
       Set<String> visitedTopics = new HashSet<>();
       Set<String> visitedGroups = new HashSet<>();
       for (int page = 1; page <= 19; page++) {
         String parent = "topics_page_" + page;
+        String icon = tree.getProperty(parent + ".icon");
+        assertNotNull(icon, parent);
+        assertTrue(categoryIcons.add(icon), icon);
+        assertTrue(Files.isRegularFile(project.resolve(icon)), icon);
         var pageScene = open(loader, "story/tutorial_hub.vns", Map.of());
         goToChoice(pageScene, parent, "board");
         pick(pageScene, parent);
@@ -492,7 +497,7 @@ class GuidedTutorialIntegrationTest {
     scene.setInterop(new DefaultVnInterop());
     scene.setAudioFacade(new AudioFacade() {
       @Override public void playBgm(String path, boolean loop) { fail("Expected a crossfade"); }
-      @Override public void stopBgm() { fail("Keep the piano until the guitar enters"); }
+      @Override public void stopBgm() { fail("Keep the title music until the lesson theme enters"); }
       @Override public void playSfx(String path) { }
       @Override public void crossfadeBgm(String path, long ms, boolean loop, float volume) {
         assertEquals(2400, ms);
@@ -501,9 +506,9 @@ class GuidedTutorialIntegrationTest {
     });
     scene.onEnter();
     assertEquals("lakeside", scene.getState().getCurrentBackgroundId());
-    var guitar = new VnMusic(GuidedTutorial.LESSON_MUSIC, true, 1f);
-    assertEquals(List.of(guitar), changes);
-    assertEquals(guitar, scene.getState().getMusic());
+    var lessonTheme = new VnMusic(GuidedTutorial.LESSON_MUSIC, true, 1f);
+    assertEquals(List.of(lessonTheme), changes);
+    assertEquals(lessonTheme, scene.getState().getMusic());
     assertEquals(VnNodeType.DIALOGUE, scene.getState().getCurrentNode().getType());
   }
 
@@ -654,6 +659,7 @@ class GuidedTutorialIntegrationTest {
         for (String level : List.of(".topic-map-branch", ".topic-map-group", ".topic-map-section", ".topic-map-lesson")) {
           for (var node : view.lookupAll(level)) {
             var card = (javafx.scene.control.Button) node;
+            if (level.equals(".topic-map-branch")) assertNotNull(card.getGraphic(), card.getText());
             assertFalse(card.isTextTruncated(), card.getText());
           }
         }
@@ -671,6 +677,7 @@ class GuidedTutorialIntegrationTest {
         assertEquals(19, tiles.size());
         for (var node : tiles) {
           var tile = (javafx.scene.control.Button) node;
+          assertInstanceOf(javafx.scene.image.ImageView.class, tile.getGraphic());
           assertFalse(tile.isTextTruncated(), tile.getText());
         }
         if (directory != null) ImageIO.write(SwingFXUtils.fromFXImage(view.snapshot(null, null), null),

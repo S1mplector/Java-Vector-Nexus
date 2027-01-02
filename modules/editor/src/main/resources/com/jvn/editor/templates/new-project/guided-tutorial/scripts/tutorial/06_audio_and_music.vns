@@ -14,7 +14,7 @@
 [set tutorial_source scripts/tutorial/06_audio_and_music.vns]
 [set tutorial_excerpt before]
 [set ui.dialogueFacet tutorial_code]
-narrator: A sound effect can play over the guitar theme. Listen to the two channels separately as you adjust their volume.
+narrator: A sound effect can play over the piano theme. Listen to the two channels separately as you adjust their volume.
 > Play a sound cue -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
