@@ -32,7 +32,15 @@ into either scope, disable a bundle, or move it to the trash. Disabled bundles u
 verification does not load, construct, or start plugin code; the editor performs the complete
 entrypoint preflight when it reloads the project.
 
-Set `-Djvn.plugins.disabled=true` to start JVN without loading plugins during recovery or diagnosis.
+The builder adds the user folder first and appends project and custom folders as
+configured. Discovery visits those directories in order, followed by bundled service
+providers. When two candidates share an ID the first accepted one wins. Check
+`duplicate-id` before assuming a project JAR replaced a user installation.
+
+Discovery constructs external entrypoints before initialization. Keep constructors
+free of side effects even when `initialize` performs a dependency check. Setting
+`-Djvn.plugins.disabled=true` skips automatic discovery, including bundled services.
+A host can still supply a provider explicitly with `addBundled`.
 
 Bundled applications implement `BundledPluginProvider` and register its class in:
 

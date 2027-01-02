@@ -67,48 +67,42 @@ choiceBorderColor=#4A4A8AAA
 textBoxButton.ids=auto,skip,log,save,load,hide
 
 textBoxButton.auto.label=Auto
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
+textBoxButton.auto.action=toggle_auto
 textBoxButton.auto.x=0.52
 textBoxButton.auto.y=0.82
 textBoxButton.auto.width=0.075
 textBoxButton.auto.height=0.14
 
 textBoxButton.skip.label=Skip
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
+textBoxButton.skip.action=toggle_skip
 textBoxButton.skip.x=0.60
 textBoxButton.skip.y=0.82
 textBoxButton.skip.width=0.075
 textBoxButton.skip.height=0.14
 
 textBoxButton.log.label=Log
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
+textBoxButton.log.action=toggle_history
 textBoxButton.log.x=0.68
 textBoxButton.log.y=0.82
 textBoxButton.log.width=0.075
 textBoxButton.log.height=0.14
 
 textBoxButton.save.label=Save
-textBoxButton.save.action=save
-textBoxButton.save.target=quick
+textBoxButton.save.action=quick_save
 textBoxButton.save.x=0.76
 textBoxButton.save.y=0.82
 textBoxButton.save.width=0.075
 textBoxButton.save.height=0.14
 
 textBoxButton.load.label=Load
-textBoxButton.load.action=save
-textBoxButton.load.target=menu
+textBoxButton.load.action=load_menu
 textBoxButton.load.x=0.84
 textBoxButton.load.y=0.82
 textBoxButton.load.width=0.075
 textBoxButton.load.height=0.14
 
 textBoxButton.hide.label=Hide
-textBoxButton.hide.action=ui
-textBoxButton.hide.target=hide
+textBoxButton.hide.action=toggle_ui
 textBoxButton.hide.x=0.92
 textBoxButton.hide.y=0.82
 textBoxButton.hide.width=0.06
@@ -132,7 +126,7 @@ textBoxButton.hide.height=0.14
 - [ ] Log opens the backlog overlay
 - [ ] Save triggers quick save
 - [ ] Load opens the load menu
-- [ ] Hide hides the textbox (click to restore)
+- [ ] Hide hides the textbox (press H to restore)
 - [ ] Name box expands for long names and shrinks back for short ones
 
 ### Variations
@@ -154,6 +148,8 @@ textBoxButton.auto.height=0.12
 
 textBoxButton.skip.x=0.92
 textBoxButton.skip.y=0.19
+textBoxButton.skip.width=0.06
+textBoxButton.skip.height=0.12
 # ... and so on with y increments of 0.14
 ```
 
@@ -330,7 +326,7 @@ item.gallery.enabled=false
 item.credits.label=Credits
 item.credits.action=open_menu:credits
 item.back.label=Back
-item.back.action=main_menu
+item.back.action=back
 ```
 
 ### Priority Order
@@ -453,7 +449,7 @@ titleColor=#FFFFFF
 titleFontFamily=Georgia
 titleFontWeight=BOLD
 titleFontSize=40
-titleShadowColor=#000000AA
+titleShadowColor=#AA000000
 
 hintsColor=#889AAA
 hintsFontFamily=Segoe UI
@@ -502,9 +498,9 @@ item.quit.action=quit
 
 ---
 
-## Scenario 6: Chapter Select with Scrolling
+## Scenario 6: Chapter Select on Two Pages
 
-A chapter select screen with many entries that scroll when the visible limit is reached.
+Ordinary menus do not scroll. Use two screens with five chapters each, linked by More and Back.
 
 ### File: `config/menu/layouts/chapters.layout`
 
@@ -515,7 +511,6 @@ listWidthFactor=0.60
 textAlign=left
 titleY=0.08
 hintsBottomMargin=24
-maxVisibleItems=6
 ```
 
 ### File: `config/menu/menus/chapter_select.menu`
@@ -527,7 +522,7 @@ layout=chapters
 defaultItemStyle=submenu
 wrapSelection=true
 
-items=ch1,ch2,ch3,ch4,ch5,ch6,ch7,ch8,ch9,ch10,back
+items=ch1,ch2,ch3,ch4,ch5,more,back
 
 item.ch1.label=Chapter 1: The Beginning
 item.ch1.action=run_script:scripts/chapter1.vns
@@ -543,6 +538,20 @@ item.ch4.action=run_script:scripts/chapter4.vns
 
 item.ch5.label=Chapter 5: Revelations
 item.ch5.action=run_script:scripts/chapter5.vns
+
+item.more.label=More Chapters
+item.more.action=open_menu:later_chapters
+item.back.label=Back
+item.back.action=back
+```
+
+### File: `config/menu/menus/later_chapters.menu`
+
+```properties
+titleText=Chapters 6–10
+layout=chapters
+defaultItemStyle=submenu
+items=ch6,ch7,ch8,ch9,ch10,back
 
 item.ch6.label=Chapter 6: The Decision
 item.ch6.action=run_script:scripts/chapter6.vns
@@ -570,31 +579,13 @@ item.back.action=back
 
 ### How `maxVisibleItems` Works
 
-With `maxVisibleItems=6`, only 6 items are visible at a time out of 11 total. As the
-player moves the selection cursor down past the 6th visible item, the visible window
-scrolls to keep the selected item in view.
-
-```
-Visible window (6 items):
-┌─────────────────────────────┐
-│ Chapter 1: The Beginning    │  ← selected
-│ Chapter 2: First Contact    │
-│ Chapter 3: Rising Tension   │
-│ Chapter 4: The Turning Point│
-│ Chapter 5: Revelations      │
-│ Chapter 6: The Decision     │
-└─────────────────────────────┘
-  Chapter 7: Consequences        (hidden, scroll down to see)
-  Chapter 8: Point of No Return  (hidden)
-  ...
-```
-
-With `wrapSelection=true`, pressing Down on "Back" wraps to "Chapter 1".
+This layout key sets the page size for Load and History. It has no effect on the chapter list.
 
 ### Runtime Checklist
 
-- [ ] Only 6 items visible at a time
-- [ ] Scrolling works when moving past the last visible item
+- [ ] More Chapters opens the second page
+- [ ] Back returns to the first page
+
 - [ ] Wrapping from last to first item works
 - [ ] Each chapter launches the correct VNS script
 - [ ] Disabled chapters are visually distinct and can't be selected
@@ -634,6 +625,7 @@ item.no.action=back
 
 ```properties
 titleText=Reset All Settings?
+# This example requires a custom reset_settings handler.
 hintsText=Enter: Confirm    Esc: Cancel
 layout=submenu
 defaultItemStyle=submenu
@@ -646,7 +638,7 @@ item.warning.enabled=false
 item.warning.fontSize=18
 
 item.yes.label=Yes, Reset
-item.yes.action=settings_menu
+item.yes.action=reset_settings
 
 item.no.label=Cancel
 item.no.action=back
@@ -679,8 +671,7 @@ menus=main,load,save,settings,extras,confirm_exit,confirm_reset
   be selected. Use per-item font overrides to style it differently from the buttons.
 - "Yes" uses `fontWeight=BOLD` to draw attention.
 - "No" uses `action=back` so it returns to wherever the user came from.
-- The "Yes" action for confirm_exit is `quit`; for confirm_reset it's `settings_menu`
-  (which causes the settings screen to reinitialize).
+- `quit` in `confirm_exit` exits the application. `reset_settings` is a [custom action](../structure/menu-actions.md#custom-actions) that needs a Java handler. Keep this second dialog out of the menu until your host implements it. The built-in `settings_menu` only opens settings.
 
 ### Runtime Checklist
 
@@ -704,7 +695,7 @@ config/menu/menus/
   extras.menu              # Hub screen
   gallery.menu             # CG gallery (nested)
   music_room.menu          # Music room (nested)
-  credits.menu             # Credits scroll (nested)
+  credits.menu             # Credits screen (nested)
 ```
 
 ### File: `config/menu/menus/extras.menu`
@@ -723,12 +714,13 @@ item.gallery.action=open_menu:gallery
 
 item.music_room.label=Music Room
 item.music_room.action=open_menu:music_room
+item.music_room.enabled=true
 
 item.credits.label=Credits
 item.credits.action=open_menu:credits
 
 item.back.label=Return to Main Menu
-item.back.action=main_menu
+item.back.action=back
 ```
 
 ### File: `config/menu/menus/gallery.menu`
@@ -738,7 +730,6 @@ extends=extras
 titleText=CG Gallery
 hintsText=Enter: View    Esc: Back
 backgroundAsset=assets/backgrounds/gallery_bg.png
-maxVisibleItems=8
 
 items=cg_ch1,cg_ch2,cg_ch3,cg_ch4,cg_ch5,cg_bonus,back
 
@@ -887,7 +878,7 @@ layout=settings
 defaultItemStyle=submenu
 wrapSelection=true
 
-items=hdr_display,text_speed,auto_delay,hdr_audio,bgm_vol,sfx_vol,voice_vol,hdr_controls,skip_unread,fullscreen,back
+items=hdr_display,text_speed,auto_play_delay,hdr_audio,bgm_volume,sfx_volume,voice_volume,hdr_controls,skip_unread,text_to_speech,back
 
 # Section headers — disabled, bold, smaller
 item.hdr_display.label=── Display ──
@@ -897,7 +888,7 @@ item.hdr_display.fontWeight=BOLD
 item.hdr_display.fontSize=18
 
 item.text_speed.label=Text Speed: {value}
-item.auto_delay.label=Auto Advance: {value}
+item.auto_play_delay.label=Auto Advance: {value}
 
 item.hdr_audio.label=── Audio ──
 item.hdr_audio.action=noop
@@ -905,9 +896,9 @@ item.hdr_audio.enabled=false
 item.hdr_audio.fontWeight=BOLD
 item.hdr_audio.fontSize=18
 
-item.bgm_vol.label=BGM Volume: {value}
-item.sfx_vol.label=SFX Volume: {value}
-item.voice_vol.label=Voice Volume: {value}
+item.bgm_volume.label=BGM Volume: {value}
+item.sfx_volume.label=SFX Volume: {value}
+item.voice_volume.label=Voice Volume: {value}
 
 item.hdr_controls.label=── Controls ──
 item.hdr_controls.action=noop
@@ -916,7 +907,7 @@ item.hdr_controls.fontWeight=BOLD
 item.hdr_controls.fontSize=18
 
 item.skip_unread.label=Skip Unread: {value}
-item.fullscreen.label=Fullscreen: {value}
+item.text_to_speech.label=Read Aloud: {value}
 
 item.back.label=Done
 item.back.action=back
@@ -929,8 +920,7 @@ item.back.fontWeight=BOLD
 - The `── Display ──` prefix uses box-drawing characters for visual separation
 - `{value}` placeholders are filled by the runtime with the current setting value
 - "Done" gets `fontWeight=BOLD` to stand out as the primary action
-- `maxVisibleItems` on the layout (from the `settings` built-in) prevents the long
-  list from rendering off-screen
+- Settings do not scroll. If these rows reach the bottom edge, reduce `lineHeight` or [split the settings into pages](../screens/settings-screen.md#groups-and-pages).
 
 ---
 
@@ -948,8 +938,7 @@ Ideal for a clean, modern aesthetic.
 textBoxButton.ids=auto,skip,log
 
 textBoxButton.auto.label=
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
+textBoxButton.auto.action=toggle_auto
 textBoxButton.auto.asset=assets/ui/icons/ic_auto.png
 textBoxButton.auto.hoverAsset=assets/ui/icons/ic_auto_hover.png
 textBoxButton.auto.disabledAsset=assets/ui/icons/ic_auto_off.png
@@ -959,8 +948,7 @@ textBoxButton.auto.width=0.035
 textBoxButton.auto.height=0.08
 
 textBoxButton.skip.label=
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
+textBoxButton.skip.action=toggle_skip
 textBoxButton.skip.asset=assets/ui/icons/ic_skip.png
 textBoxButton.skip.hoverAsset=assets/ui/icons/ic_skip_hover.png
 textBoxButton.skip.x=0.92
@@ -969,8 +957,7 @@ textBoxButton.skip.width=0.035
 textBoxButton.skip.height=0.08
 
 textBoxButton.log.label=
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
+textBoxButton.log.action=toggle_history
 textBoxButton.log.asset=assets/ui/icons/ic_log.png
 textBoxButton.log.hoverAsset=assets/ui/icons/ic_log_hover.png
 textBoxButton.log.x=0.96
@@ -981,7 +968,7 @@ textBoxButton.log.height=0.08
 
 ### Design Notes
 
-- **Empty `label=`** suppresses text rendering — only the image is shown.
+- A loaded image replaces the label. If the image fails to load, the ID doubles as the fallback label.
 - Small button size (3.5% × 8% of textbox) keeps icons unobtrusive.
 - `hoverAsset` provides visual feedback on mouse-over.
 - `disabledAsset` is optional — only needed if buttons can be conditionally disabled.
@@ -999,7 +986,7 @@ These scenarios are composable. A typical polished game might combine:
   main menu
 - **Scenario 4** (per-item fonts) + **Scenario 7** (confirmation dialogs) for
   settings and exit flows
-- **Scenario 6** (chapter select with scroll) as an extras sub-screen within
+- **Scenario 6** (two-page chapter select) as an extras sub-screen within
   **Scenario 8** (gallery hub)
 
 The properties DSL is intentionally flat and composable. Every key is independent, so
@@ -1016,7 +1003,7 @@ Properties introduced in recent updates that may not appear in older project tem
 | `nameBoxAutoWidth` | `dialogue.layout` | Dynamic name box width based on speaker name |
 | `listXCenter` | `.layout` (menu) | Explicit horizontal center for item list |
 | `titleX` | `.layout` (menu) | Explicit horizontal center for title text |
-| `maxVisibleItems` | `.layout` (menu) | Scrollable item list limit |
+| `maxVisibleItems` | `.layout` (menu) | Load and History page size |
 | `backgroundAsset` | `.menu` (screen) | Per-screen background override |
 | `item.<id>.fontFamily` | `.menu` (screen) | Per-item font family |
 | `item.<id>.fontWeight` | `.menu` (screen) | Per-item font weight |

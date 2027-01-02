@@ -22,7 +22,7 @@ No extra `-PuseSimp3` toggles are needed.
 
 Lock-heavy environments (especially Linux) should:
 - run with VFS watch disabled (`org.gradle.vfs.watch=false`)
-- isolate Gradle user home when running from tools (editor already does this)
+- choose **Compatibility** in the editor’s Gradle Launch Options to isolate the Gradle user home. **Fast Launch** reuses the daemon and caches.
 
 ## Runtime Performance
 

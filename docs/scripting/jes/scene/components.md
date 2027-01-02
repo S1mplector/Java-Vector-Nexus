@@ -72,7 +72,7 @@ An image sprite with optional source-region cropping. Core building block for ch
 | `dw` | number | `w` | Destination draw width (when using region) |
 | `dh` | number | `h` | Destination draw height (when using region) |
 
-Region properties (`sx`, `sy`, `sw`, `sh`, `dw`, `dh`) are **optional**. If any region property is set, the sprite uses region rendering mode — drawing a sub-rectangle of the source image.
+Region properties (`sx`, `sy`, `sw`, `sh`, `dw`, `dh`) are **optional**. If `sx` or `sw` is present, the sprite uses region rendering mode — drawing a sub-rectangle of the source image.
 
 ### Examples
 
@@ -387,7 +387,7 @@ An animated sprite-sheet character with tile-based movement, directional animati
 | `startAnim` | string | `null` | Initial animation name |
 | `dialogueId` | string | `null` | NPC dialogue call handler ID |
 | `z` | number | `0.0` | Draw order (higher = on top) |
-| `controllable` | boolean | `false` | If true, this entity receives player input |
+| `controllable` | boolean | `false` | Selects the player. Add [movement bindings](../systems/jes-input.md#movehero) for keyboard control. |
 
 ### Animation Format
 
@@ -412,8 +412,8 @@ entity "hero" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 5
-    startTileY: 10
+    x: 160
+    y: 320
     speed: 90
     controllable: true
     animations: "down:0-3,up:4-7,left:8-11,right:12-15"
@@ -433,8 +433,8 @@ entity "shopkeeper" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 8
-    startTileY: 3
+    x: 256
+    y: 96
     dialogueId: "shop_talk"
     animations: "down:0-3,up:4-7,left:8-11,right:12-15"
     startAnim: "down"
@@ -467,7 +467,7 @@ RPG stat block for HP, MP, attack, defense, speed. Attach to any entity for comb
 
 ```jes
 entity "hero" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/hero.png" x: 120 y: 160 controllable: true }
   component Stats {
     maxHp: 100
     hp: 100
@@ -480,7 +480,7 @@ entity "hero" {
 }
 
 entity "slime" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/slime.png" x: 200 y: 160 }
   component Stats {
     maxHp: 20
     hp: 20
@@ -514,7 +514,7 @@ item "potion" { name: "Health Potion" type: "consumable" maxStack: 10 healAmount
 item "key" { name: "Dungeon Key" type: "quest" maxStack: 1 }
 
 entity "hero" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/hero.png" x: 120 y: 160 controllable: true }
   component Inventory {
     slots: 20
     items: "potion*3,key"
@@ -540,7 +540,7 @@ item "leather_armor" { name: "Leather Armor" type: "equipment" defBonus: 4 equip
 item "speed_ring" { name: "Speed Ring" type: "equipment" speedBonus: 3 equipSlot: "accessory" }
 
 entity "hero" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/hero.png" x: 120 y: 160 controllable: true }
   component Stats { maxHp: 100 hp: 100 atk: 10 def: 5 }
   component Equipment {
     weapon: "iron_sword"
@@ -567,7 +567,7 @@ AI behavior controller. Attach to an entity with `Character2D` for automated NPC
 | `attackIntervalMs` | number | `1000` | Milliseconds between attacks |
 | `attackAmount` | number | `0` | Damage per attack |
 | `moveSpeed` | number | `0` | Movement speed |
-| `attackCooldownMs` | number | — | Alias for `attackIntervalMs` |
+| `attackCooldownMs` | number | — | Accepted by the parser but ignored by the loader. Set `attackIntervalMs`. |
 | `patrolRadius` | number | `0` | Radius of patrol area (patrol type) |
 | `patrolIntervalMs` | number | `1500` | Pause between patrol waypoints |
 | `requiresLineOfSight` | boolean | `false` | Only act when target is visible |
@@ -587,7 +587,7 @@ AI behavior controller. Attach to an entity with `Character2D` for automated NPC
 
 ```jes
 entity "goblin" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/goblin.png" x: 200 y: 160 }
   component Stats { maxHp: 30 hp: 30 atk: 6 onDeathCall: "goblinDead" removeOnDeath: true }
   component Ai2D {
     type: "chase"
@@ -606,7 +606,7 @@ entity "goblin" {
 
 ```jes
 entity "guard_npc" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/guard_npc.png" x: 200 y: 160 }
   component Ai2D {
     type: "guard"
     target: "hero"
@@ -623,7 +623,7 @@ entity "guard_npc" {
 
 ```jes
 entity "rabbit" {
-  component Character2D { ... }
+  component Character2D { spriteSheet: "assets/characters/rabbit.png" x: 200 y: 160 }
   component Ai2D {
     type: "flee"
     target: "hero"
@@ -765,8 +765,8 @@ entity "hero" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 5
-    startTileY: 10
+    x: 160
+    y: 320
     speed: 90
     controllable: true
     animations: "down:0-3,up:4-7,left:8-11,right:12-15"
@@ -833,7 +833,7 @@ entity "ball_2" {
 ## Notes for Script Authors
 
 - **Unknown property on a known component type is a parse error.** This catches typos at parse time.
-- Unknown component **types** are tolerated for extension flexibility.
+- The parser accepts unknown component **types**. The standard loader skips them. Check spelling and case when an entity is missing.
 - `Equipment` and timeline `call` use free-form properties (any key is allowed).
 - Prefer explicit numeric values for dimensions/positions.
 - Keep entity names stable if timelines or call handlers reference them.

@@ -1,6 +1,6 @@
 # VNS Dialogue & Text
 
-This document covers all dialogue forms, inline text markup, and text rendering behavior in VNS.
+How to write dialogue, style and time its text, and control how it appears.
 
 ---
 
@@ -24,7 +24,9 @@ hero: I need to find the key.
 guard: Halt! Who goes there?
 ```
 
-If `hero` has a `@character hero "Aria"` declaration, the renderer shows **"Aria"** as the speaker name.
+If `hero` has a `@character hero "Aria"` declaration before this line, the player sees **"Aria"** as the speaker name.
+
+Every dialogue line needs a speaker. A line without a colon, quotes or brackets is a syntax error. The speaker may contain spaces, and the text may contain more colons: only the first one ends the speaker.
 
 ### Quoted Form
 
@@ -45,19 +47,20 @@ guard "This is a line with a\nnewline."
 Escape sequences:
 - `\"` — literal quote
 - `\\` — literal backslash
-- `\n` — newline (behavior depends on renderer)
+- `\n` — line break
+- `\t` — tab
 
 ### When to Use Which
 
 - **Colon form** — everyday dialogue, simpler to read and write.
-- **Quoted form** — when your text contains colons or you need escape sequences.
+- **Quoted form** — when you need a line break. The speaker ID can't contain spaces here.
 
 ```vns
 # Colon form works fine here
 hero: Let's go!
 
-# Quoted form needed when text has special needs
-narrator "The sign read: \"No Entry\""
+# Two lines in one dialogue box
+narrator "The sign read:\n\"No Entry\""
 ```
 
 ## Dialogue Window Fade Timing
@@ -92,7 +95,7 @@ dialogue fade.
 VNS supports inline markup tags inside dialogue text for animation and styling.
 
 Parser: `modules/core/src/main/java/com/jvn/core/vn/text/TextParser.java`
-Renderer: `modules/fx/src/main/java/com/jvn/fx/vn/VnRenderer.java`
+Renderer: `modules/fx/src/main/java/com/jvn/fx/vn/VnStyledText.java`
 
 ### Tag Syntax
 
@@ -100,6 +103,8 @@ Renderer: `modules/fx/src/main/java/com/jvn/fx/vn/VnRenderer.java`
 {tag}affected text{/tag}
 {tag=value}affected text{/tag}
 ```
+
+Everything that looks like a tag is removed from the text, even if its name is misspelled. A tag with a value that can't be read is ignored.
 
 ### Animation Tags
 
@@ -141,6 +146,12 @@ narrator: The word {b}DANGER{/b} was carved into the wall.
 
 ```vns
 narrator: She whispered, {i}follow me{/i}.
+```
+
+**`{ruby=<text>}`** — small text above the characters, such as furigana.
+
+```vns
+narrator: The sign says {ruby=とうきょう}東京{/ruby}.
 ```
 
 **`{color=#RRGGBB}`** — colored text span.
@@ -196,13 +207,15 @@ narrator: This message remains briefly, then continues.{nw=1.0}
 
 ### Combining Tags
 
-Tags can be nested for compound effects:
+Color, speed and ruby text can be combined with one effect:
 
 ```vns
 narrator: {color=#ff0000}{shake}DANGER! SYSTEM OVERLOAD!{/shake}{/color}
 narrator: {color=#4a9eff}{wave}The ocean whispered its secrets.{/wave}{/color}
 narrator: {b}{color=#ffd700}ACHIEVEMENT UNLOCKED{/color}{/b}
 ```
+
+Only one of `shake`, `wave`, `bounce`, `rainbow`, `b` and `i` is active at a time. In `{b}{shake}text`, the text shakes but isn't bold, and the next closing tag of any of these ends the effect.
 
 ### Full Scene Example with Text Effects
 
@@ -225,7 +238,7 @@ narrator: {wave}A warm light surrounded Aria.{/wave}
 
 hero: {color=#ffd700}{bounce}For everyone who believed in me!{/bounce}{/color}
 
-[screen flash 0.8 200 255 255 200]
+[screen flash 0.8 200 1 1 0.8]
 narrator: {rainbow}The darkness shattered into a thousand colors.{/rainbow}
 
 narrator: {speed=0.4}And then...{/speed} {delay=800}peace.
@@ -237,41 +250,18 @@ narrator: {speed=0.4}And then...{/speed} {delay=800}peace.
 
 ## Variable Interpolation in Dialogue
 
-Runtime interpolation uses `${variableName}` syntax inside dialogue, choice text, and HUD messages. This allows authors to surface VN variables without custom Java code.
+`${variableName}` shows the value of a variable in dialogue, choice text, and HUD messages.
 
 ```vns
 [set player_name "Alice"]
 [set score 42]
 [set coins 150]
 
-narrator: Welcome back, ${player_name}!
-narrator: You have ${coins} gold coins.
-narrator: Current score: ${score}
-
-> Spend ${cost} coins on potion -> buy_potion
-> Keep saving -> skip_shop
-
-[hud Score: ${score} | Lives: ${lives}]
+narrator: Welcome back, ${player_name}! You have ${coins} gold coins.
+[hud Score: ${score}]
 ```
 
-### Behavior
-
-- Missing variables resolve to **empty string** (no error).
-- Interpolation is **single-pass** (no nested `${}` evaluation).
-- Use `${...}` form to avoid collisions with text-effect tags like `{shake}`.
-- Dialogue text is interpolated **before** being added to history, so history contains the resolved values.
-
-### Advanced: Plurals, Gender Selection, Number Formatting
-
-For more complex text transformations (plural agreement, gender-aware pronouns, number formatting), use ICU-style syntax:
-
-```vns
-narrator: {score, plural, one{# point} other{# points}} earned!
-narrator: {gender, select, male{He} female{She} other{They}} smiled.
-narrator: Distance: {miles, number} leagues away.
-```
-
-See **[Text Formatting & ICU](vns-text-formatting.md)** for complete reference and examples.
+A variable that isn't set shows nothing. For plurals, text that depends on a value, and number formats, see [Text Formatting & ICU](vns-text-formatting.md).
 
 ### Difference from `@define`
 
@@ -286,11 +276,11 @@ See **[Text Formatting & ICU](vns-text-formatting.md)** for complete reference a
 
 ## Text Reveal (Typewriter Effect)
 
-The VN renderer reveals dialogue text character-by-character.
+Dialogue text appears character by character.
 
 ### Speed Control
 
-Default speed is set in `VnSettings.textSpeed` (ms per character). Override in-script:
+The player's text speed is the time per character in milliseconds: `30` by default, `0` for instant text and `200` at most. A script can change this setting, which then stays changed:
 
 ```vns
 [textspeed 20]
@@ -302,19 +292,37 @@ narrator: This text appears slowly.
 
 ### Player Interaction
 
-- **Click/Enter during reveal** — completes the current line instantly.
-- **Click/Enter after reveal** — advances to the next node.
-- The `clickRevealBeforeAdvance` setting (in save data) controls whether a click during reveal finishes text or also advances.
+- **Click while text appears** — shows the rest of the line, or up to the next `{w}` tag. The next click goes on. Players can turn this off in the settings; then the first click goes on.
+- **Space or Enter** — goes on at once, even while text appears.
+- At a `{w}` tag, both continue the line.
 
 ### Skip and Auto Modes
 
 ```vns
-[skip on]     # enables skip mode (fast-forward through read text)
-[skip off]    # disables skip mode
-[auto on]     # enables auto-advance mode
-[auto off]    # disables auto-advance
-[autodelay 2000]  # set ms between auto-advance lines
+# fast-forward through lines that were read before
+[skip on]
+[skip off]
+# go on without input, 2 seconds after each line
+[auto on]
+[autodelay 2000]
 ```
+
+See [Settings & Player Modes](../runtime/vns-settings-modes.md).
+
+### NVL And Speech Bubbles
+
+```vns
+[mode nvl on]
+narrator: This line and the ones after it fill the screen like a page.
+[mode nvl off]
+
+[mode bubble on]
+[char hero bubble right]
+hero: This appears in a speech bubble.
+[mode dialogue standard]
+```
+
+`[char <id> bubble left|center|right|auto]` chooses the side of the bubble, and `[char <id> bubble_offset <x> <y>]` moves it. The [dialogue layout](../../ui/layout/components/dialogue-layout.md) controls how each mode looks.
 
 ---
 
@@ -323,14 +331,16 @@ narrator: This text appears slowly.
 All dialogue lines are recorded in the history for player review.
 
 ```vns
-[history show]     # open backlog overlay
-[history hide]     # close backlog overlay
-[history toggle]   # toggle overlay
-[history scroll 5] # scroll back 5 lines
-[history clear]    # clear all history entries
+[history show]
+[history hide]
+[history toggle]
+# scroll 5 lines towards older text
+[history scroll 5]
+# scroll back to the latest line; no entries are deleted
+[history clear]
 ```
 
-Tags are stripped from history entries via `TextParser.stripTags()`.
+The history shows lines with their variables filled in and without text tags.
 
 ---
 
@@ -344,16 +354,13 @@ Short temporary messages shown on-screen (save confirmations, tips, etc.).
 [hud Score: ${score}]
 ```
 
-HUD messages support `${var}` interpolation and auto-expire after a fixed duration.
+HUD messages support `${var}` and disappear after 2 seconds.
 
 ---
 
 ## Performance Notes
 
-- Animation effects (`shake`, `wave`, `bounce`, `rainbow`) are rendered per visible character per frame.
-- Long fully-animated lines cost more than plain text.
-- Avoid `{shake}` or `{wave}` on very long paragraphs in performance-constrained targets.
-- Plain text with occasional effect spans is the recommended pattern.
+`shake`, `wave`, `bounce` and `rainbow` draw each character separately in every frame, so they cost more than plain text. Use them for words and short lines.
 
 ---
 

@@ -16,7 +16,7 @@ Source files:
 
 ## Pipeline Overview
 
-Each stage has distinct responsibilities and error reporting. Errors at any stage halt processing with source position information.
+Tokenizer and parser errors carry source positions. The loader can skip an unknown component type or leave a layer empty if the CSV cannot be read. Check asset paths and component names even when parsing succeeds.
 
 ---
 
@@ -28,7 +28,7 @@ The `JesTokenizer` converts raw source text into a flat list of `JesToken` value
 
 | Token Type | Pattern | Examples |
 |-----------|---------|---------|
-| `IDENT` | Letter/underscore start, then letters/digits/underscores/dots | `scene`, `Panel2D`, `ease_out_back` |
+| `IDENT` | Letter/underscore start, then letters/digits/underscores/dots/hyphens | `scene`, `Panel2D`, `ease_out_back` |
 | `STRING` | Double-quoted, with escape sequences | `"Hello"`, `"assets/img.png"` |
 | `NUMBER` | Optional minus, digits, optional decimal point | `42`, `-3.5`, `0.75` |
 | `LBRACE` | `{` | |
@@ -41,7 +41,7 @@ The `JesTokenizer` converts raw source text into a flat list of `JesToken` value
 
 ### Tokenizer Rules
 
-- **Identifiers** start with a letter or `_`, followed by letters, digits, `_`, or `.` (dots allow `rgb` function names and dotted identifiers)
+- **Identifiers** start with a letter or `_`, followed by letters, digits, `_`, `.` or `-`
 - **Numbers** support negative values (`-3`), integers (`42`), and decimals (`0.75`)
 - **Strings** use `"..."` delimiters with escape sequences: `\\`, `\"`, `\n`, `\t`
 - **Comments** use `//` to end-of-line (skipped entirely during tokenization)
@@ -55,7 +55,7 @@ scene "Demo" { @ }
 ```
 
 ```text
-JesParseException: Unexpected character '@' at line 1, col 17
+JesParseException: Unexpected character '@' at 1:16
 ```
 
 ```jes
@@ -63,7 +63,7 @@ scene "Unterminated string {
 ```
 
 ```text
-JesParseException: Unterminated string literal at line 1, col 7
+JesParseException: Unterminated string literal at 1:7
 ```
 
 ---
@@ -75,7 +75,7 @@ The `JesParser` consumes the token stream and builds an AST (`JesAst.Program`).
 ### Grammar (Informal BNF)
 
 ```text
-program        = scene+
+program        = scene*
 scene          = "scene" STRING "{" scene_body* "}"
 scene_body     = tileset | item | map | entity | input_binding | timeline | scene_prop
 
@@ -93,14 +93,17 @@ timeline       = "timeline" "{" timeline_action* "}"
 timeline_action = action_type target? prop_block?
                | "wait" NUMBER
                | "parallel" "{" timeline_action* "}"
-               | "loop" prop_block? "{" timeline_action* "}"
-               | "label" prop_block
-               | "jump" prop_block
+               | "loop" (NUMBER | "until" STRING)? "{" timeline_action* "}"
+               | "label" STRING
+               | "jump" STRING
+               | "waitForCall" STRING
 
 action_type    = "move" | "rotate" | "scale" | "fade" | "visible"
                | "cameraMove" | "cameraZoom" | "cameraShake" | "cameraFollow"
                | "playAudio" | "stopAudio" | "emitParticles"
-               | "damage" | "heal" | "waitForCall" | "call"
+               | "damage" | "heal" | "call" | "event"
+               | "brightness" | "exposure" | "depth" | "property"
+               | "show" | "hide" | "replace" | "expression" | "scene"
                | "walkToTile" | "pivot" | "setParallax"
 
 target         = STRING
@@ -113,18 +116,18 @@ scene_prop     = IDENT ":" value
 
 ### AST Structure
 
-The parser produces these AST node types:
+An empty script parses to a program without scenes. `JesLoader.load` requires at least one scene. The parser produces these AST node types.
 
 | Node | Fields | Description |
 |------|--------|-------------|
-| `Program` | `List<SceneDecl>` | Root — one or more scenes |
+| `Program` | `List<SceneDecl>` | Root of the parsed scene list |
 | `SceneDecl` | `name`, `entities`, `bindings`, `timeline`, `tilesets`, `items`, `maps`, `props` | One scene block |
 | `EntityDecl` | `name`, `List<ComponentDecl>` | An entity with components |
 | `ComponentDecl` | `type`, `Map<String, Object> props` | A component with properties |
 | `TilesetDecl` | `name`, `props` | Tileset definition |
 | `ItemDecl` | `id`, `props` | Item definition |
-| `MapDecl` | `name`, `props`, `List<LayerDecl>` | Tile map with layers |
-| `LayerDecl` | `name`, `props` | Map layer |
+| `MapDecl` | `name`, `props`, `List<MapLayerDecl>` | Tile map with layers |
+| `MapLayerDecl` | `name`, `props` | Map layer |
 | `InputBinding` | `key`, `action`, `props` | Input key binding |
 | `TimelineAction` | `type`, `target`, `props`, `children` | Timeline action |
 
@@ -168,32 +171,44 @@ Each known component type has an explicit set of allowed properties:
 
 ### Timeline Action Validation
 
-| Action | Allowed Properties |
-|--------|--------------------|
-| `move` | `x`, `y`, `dur`, `easing` |
-| `rotate` | `deg`, `dur`, `easing` |
-| `scale` | `sx`, `sy`, `dur`, `easing` |
-| `fade` | `alpha`, `dur`, `easing` |
-| `visible` | `value` |
-| `pivot` | `ox`, `oy`, `dur`, `easing` |
-| `walkToTile` | `tx`, `ty`, `x`, `y`, `dur`, `easing` |
-| `cameraMove` | `x`, `y`, `dur`, `easing` |
-| `cameraZoom` | `zoom`, `dur`, `easing` |
-| `cameraShake` | `ampX`, `ampY`, `dur` |
-| `cameraFollow` | `target`, `lerp`, `offsetX`, `offsetY`, `deadZoneW`, `deadZoneH` |
-| `playAudio` | `id`, `volume`, `loop`, `bgm` |
-| `stopAudio` | `id` |
-| `emitParticles` | `count` |
-| `damage` | `amount`, `source` |
-| `heal` | `amount`, `source` |
-| `waitForCall` | `name` |
-| `setParallax` | `px`, `py` |
-| `loop` | `count`, `until` |
-| `parallel` | (none — only contains children) |
-| `label` | `name` |
-| `jump` | `target` |
+`JesParser.timelineActions()` lists the supported names. `timelineProperties(name)` includes aliases. Where the action takes a positional argument, follow the [scene timeline syntax](../timeline/jes-timeline.md), for example `playAudio "bell.ogg"`.
 
-**Free-form actions:** `call` allows any property (call handler props are user-defined).
+| Action | Keys or syntax |
+|--------|----------------|
+| `brightness` | `brightness`, `dur`, `duration`, `easing`, `exposure`, `interp`, `value` |
+| `call` | Handler-defined properties |
+| `cameraFollow` | `deadZoneH`, `deadZoneW`, `lerp`, `offsetX`, `offsetY`, `target` |
+| `cameraMove` | `dur`, `duration`, `easing`, `interp`, `x`, `y` |
+| `cameraShake` | `ampX`, `ampY`, `dur` |
+| `cameraZoom` | `dur`, `duration`, `easing`, `interp`, `zoom` |
+| `damage` | `amount`, `source` |
+| `depth` | `dur`, `duration`, `easing`, `interp`, `z` |
+| `emitParticles` | `count` |
+| `event` | Event-defined properties |
+| `exposure` | `brightness`, `dur`, `duration`, `easing`, `exposure`, `interp`, `value` |
+| `expression` | `expression`, `layers`, `path`, `position`, `target`, `value` |
+| `fade` | `alpha`, `dur`, `duration`, `easing`, `interp` |
+| `heal` | `amount`, `source` |
+| `hide` | `target` |
+| `jump` | `jump "again"` |
+| `label` | `label "again"` |
+| `loop` | Optional count or `until "event"`, then child actions |
+| `move` | `dur`, `duration`, `easing`, `interp`, `x`, `y` |
+| `parallel` | Child actions |
+| `pivot` | `dur`, `duration`, `easing`, `interp`, `ox`, `oy` |
+| `playAudio` | `bgm`, `channel`, `fade_in`, `fadein`, `fadein_ms`, `fadeinms`, `id`, `loop`, `path`, `volume` |
+| `property` | `dur`, `duration`, `easing`, `interp`, `key`, `value` |
+| `replace` | `expression`, `layers`, `path`, `target`, `value` |
+| `rotate` | `angle`, `deg`, `dur`, `duration`, `easing`, `interp`, `rotation` |
+| `scale` | `dur`, `duration`, `easing`, `interp`, `scale_x`, `scale_y`, `sx`, `sy`, `x`, `y` |
+| `scene` | `id`, `path`, `target`, `value` |
+| `setParallax` | `px`, `py` |
+| `show` | `expression`, `layer`, `layers`, `path`, `position`, `target`, `value` |
+| `stopAudio` | `channel`, `id` |
+| `visible` | `easing`, `interp`, `value`, `visible` |
+| `wait` | `wait 500` |
+| `waitForCall` | `waitForCall "ready"` |
+| `walkToTile` | `dur`, `duration`, `easing`, `interp`, `tx`, `ty`, `x`, `y` |
 
 ---
 
@@ -210,7 +225,7 @@ scene "Demo" {
 ```
 
 ```text
-JesParseException: Unknown property 'bogus' for component 'Sprite2D' at line 3, col 30
+JesParseException: Unknown property 'bogus' for component 'Sprite2D' at 3:31
 ```
 
 ### Unknown timeline action
@@ -224,7 +239,7 @@ scene "Demo" {
 ```
 
 ```text
-JesParseException: Unknown timeline action 'fly' at line 3, col 5
+JesParseException: Unknown timeline action 'fly' at 3:5
 ```
 
 ### Unterminated block
@@ -236,7 +251,7 @@ scene "Demo" {
 ```
 
 ```text
-JesParseException: Unterminated component block at line 3
+JesParseException: Unterminated component block at 4:1
 ```
 
 ### Missing expected token
@@ -248,7 +263,7 @@ scene "Demo" {
 ```
 
 ```text
-JesParseException: Expected '{' at line 3
+JesParseException: Expected '{' but found 'component' at 3:5
 ```
 
 ### Unexpected character in tokenizer
@@ -258,7 +273,7 @@ scene "Demo" { $ }
 ```
 
 ```text
-JesParseException: Unexpected character '$' at line 1, col 16
+JesParseException: Unexpected character '$' at 1:16
 ```
 
 ---

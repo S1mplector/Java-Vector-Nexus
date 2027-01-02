@@ -10,7 +10,7 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/VersionControlView.java`
 
 The Version Control panel provides a complete Git workflow without leaving the editor. It is designed around plain-language actions: save a local snapshot, check online for incoming work, get updates, and send saved snapshots online. It also handles repository initialization, remote configuration (including direct GitHub repo creation via the GitHub REST API), branching, staging, committing, pushing, pulling, stashing, and per-file diff viewing.
 
-- **Default side:** Right
+- **Open it:** **View → Panels → Workspace → Version Control**
 - **Tab name:** Version Control
 - **Backend:** `GitVcsService`, implemented on top of [JGit](https://www.eclipse.org/jgit/) (no shell-out to a `git` or `gh` executable, no LFS)
 - **GitHub integration:** `GitHubApiClient` (REST calls) and `GitHubTokenStore` (credential persistence)
@@ -50,7 +50,7 @@ the shared `RefreshIcon`; the remaining Version Control roles are supplied by `V
 | Label | Description |
 |-------|-------------|
 | **Repo** | Project directory name |
-| **Git** | Detected Git version (e.g., "Git: 2.43.0") or "Git: not found" |
+| **Git** | `Git: ok` or `Git: missing` |
 | **Branch** | Current branch name (e.g., "Branch: main") |
 | **Incoming** | Whether the remote has snapshots this local copy does not have |
 | **Sync** | Local snapshots that have not been uploaded yet |
@@ -303,7 +303,7 @@ A `ListView` showing all files with uncommitted changes. Each entry shows:
 4. The commit message field is cleared on success
 5. Status refreshes automatically
 
-The commit stages all changes (`-A`) before committing, ensuring nothing is accidentally left unstaged.
+**Review the full changed-files list first.** Save Snapshot stages all eligible changes, including new files and deletions. Selecting rows or using **Unstage** does not limit what the snapshot includes. To commit only selected changes, use a separate Git client. A blank message becomes `Update project files`. Use **Send Online** when you want to push the saved commits.
 
 ---
 

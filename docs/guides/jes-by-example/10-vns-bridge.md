@@ -1,26 +1,12 @@
 # JES By Example — VNS Bridge Integration
 
-Launch JES scenes from VNS scripts, pass parameters in, and return gameplay data back to the story — the core pattern for hybrid visual novel + gameplay projects.
+Open a challenge from a story, return a score with a key press, and branch on it. This first example needs only two files. Run it from the story in the desktop runtime. Launching the JES file by itself with `--jes` leaves no story to return to.
 
 **Difficulty:** Advanced
-**Time:** 25 minutes
-**Concepts:** `[jes push]`, `[jes replace]`, launch parameters, `init` handler, `return` handler, VN variables from JES, scene stack lifecycle
-
----
 
 ## Overview
 
-The VNS-JES bridge enables two-way communication:
-
-```text
-VNS ──[jes push]──→ JES scene receives parameters via "init" handler
-                      ↓
-                    Player interacts with JES scene
-                      ↓
-JES ──[return]────→ VNS resumes with new variables
-```
-
----
+Put the first block into your entry VNS script and the second into `scripts/arena.jes`. On the challenge screen, **Space** returns 150 points and **L** returns 25. Try both routes. You should see the result and a different response for each score.
 
 ## VNS Script
 
@@ -30,7 +16,8 @@ JES ──[return]────→ VNS resumes with new variables
 
 @label before_game
 narrator: Time for a challenge!
-[jes push game/scenes/arena.jes label after_game with difficulty=hard rounds=3]
+[jes push scripts/arena.jes label after_game]
+narrator: Waiting for the arena.
 
 @label after_game
 narrator: You scored ${arena_score} points in ${arena_rounds} rounds!
@@ -57,77 +44,37 @@ narrator: Thanks for playing.
 
 ```jes
 scene "Arena" {
-  entity "bg" {
-    component Panel2D {
-      x: 0
-      y: 0
-      w: 800
-      h: 600
-      fill: rgb(0.1, 0.05, 0.15, 1)
-    }
-  }
-
-  entity "score_label" {
+  entity "instructions" {
     component Label2D {
-      text: "Score: 0"
-      x: 10
-      y: 10
-      size: 18
-      bold: true
+      text: "Space to win, L to lose"
+      x: 100 y: 150 size: 24
       color: rgb(1, 1, 1, 1)
     }
   }
-
-  entity "round_label" {
-    component Label2D {
-      text: "Round: 1"
-      x: 10
-      y: 35
-      size: 14
-      color: rgb(0.7, 0.7, 0.7, 1)
-    }
-  }
-
-  on key "SPACE" do scorePoint
-  on key "ESCAPE" do endGame
-  on key "D" do toggleDebug
+  on key "SPACE" do return { arena_score: 150 arena_rounds: 1 }
+  on key "L" do return { arena_score: 25 arena_rounds: 1 }
 }
 ```
 
----
+`[jes push]` opens the scene and advances the story command pointer. The story can still process commands up to its next wait, so the line before `@label after_game` gives it somewhere to stop. The return call skips that line by jumping to the label after setting the variables.
 
 ## Java Wiring
 
+The runtime installs the `return` handler for a scene launched from VNS. To calculate a score in your own Java host, wire the following handlers to that same scene and replace the two key bindings with `on key "SPACE" do scorePoint` and `on key "L" do endGame`. A standalone Java example does not run automatically when a project loads.
+
 ```java
-scene.registerCall("init", props -> {
-    String difficulty = (String) props.getOrDefault("difficulty", "normal");
-    int rounds = Integer.parseInt(String.valueOf(props.getOrDefault("rounds", "1")));
-    scene.invokeCall("setLabelText", Map.of(
-        "target", "round_label",
-        "text", "Round: 1 / " + rounds + " (" + difficulty + ")"
-    ));
-});
-
 int[] score = {0};
-int[] round = {1};
-
 scene.registerCall("scorePoint", props -> {
     score[0] += 10;
     scene.invokeCall("setLabelText", Map.of(
-        "target", "score_label",
-        "text", "Score: " + score[0]
+        "target", "instructions",
+        "text", "Score: " + score[0] + " (L to finish)"
     ));
 });
-
-scene.registerCall("endGame", props -> {
-    scene.invokeCall("return", Map.of(
-        "arena_score", String.valueOf(score[0]),
-        "arena_rounds", String.valueOf(round[0])
-    ));
-});
+scene.registerCall("endGame", props -> scene.invokeCall("return", Map.of(
+    "arena_score", score[0], "arena_rounds", 1
+)));
 ```
-
----
 
 ## The `[jes]` Command
 
@@ -158,24 +105,22 @@ Replaces the VNS scene entirely. The VNS scene is **removed** from the stack —
 
 ## Launch Parameters
 
-Parameters in the `with` clause become the `props` map in the `init` handler:
+For a custom Java integration, `with` sends key-value pairs to `init` during loading, before the scene goes on the stack. The runtime only sends the call when it has at least one property. Your loader needs to register the handler before the call. A plain JES scene has no `init` function declaration or automatic parameter storage.
 
 ```vns
-[jes push arena.jes with difficulty=hard rounds=3 playerName=Hero]
+[jes push scripts/arena.jes with difficulty=hard rounds=3 practice=false]
 ```
 
 ```java
 scene.registerCall("init", props -> {
-    // props = { "difficulty": "hard", "rounds": "3", "playerName": "Hero" }
     String difficulty = (String) props.get("difficulty");
-    int rounds = Integer.parseInt((String) props.get("rounds"));
-    String name = (String) props.get("playerName");
+    int rounds = ((Number) props.get("rounds")).intValue();
+    boolean practice = Boolean.TRUE.equals(props.get("practice"));
+    System.out.println(difficulty + " / " + rounds + " / practice=" + practice);
 });
 ```
 
-All values arrive as strings. Parse numbers explicitly.
-
----
+The runtime parses literal numbers and booleans. Other values are text. Do not rely on dialogue interpolation such as `${hp}` in the launch payload.
 
 ## Returning Data to VNS
 
@@ -196,11 +141,18 @@ After return, VNS has these variables available:
 narrator: Score was ${arena_score}.
 [if arena_result == "victory" goto won]
 [if arena_result == "defeat" goto lost]
+[end]
+@label won
+narrator: We won!
+[end]
+@label lost
+narrator: Try again.
+[end]
 ```
 
 ### Return Keys Become VN Variables
 
-Every key in the `return` map becomes a VN variable accessible via `${key}` interpolation and `[if key ...]` conditions.
+`label` and `goto` select the destination. Every other property becomes a story variable. A returned `label` takes priority over `goto`, then the label from `push`. Without any label, the story continues from its current position.
 
 ### Return Without Data
 
@@ -210,7 +162,7 @@ If you just want to pop the JES scene with no data:
 scene.invokeCall("return", Map.of());
 ```
 
-VNS resumes at the `label` specified in the `[jes push]` command (or continues from the next line if no label was specified).
+VNS resumes at the `label` specified in the `[jes push]` command (or stays at its current position without a label).
 
 ---
 
@@ -254,7 +206,9 @@ narrator: No luck today.
 
 @label caught_fish
 narrator: You caught ${fish_caught} fish!
-[inc gold fish_caught]
+[eval gold = gold + fish_caught]
+@label continue
+narrator: Back to the village.
 ```
 
 ### Exploration with Discovery
@@ -269,17 +223,34 @@ VNS launches an exploration scene, gets discovered items/flags back:
 [if found_secret == "true" goto secret]
 narrator: You explored the dungeon but found nothing special.
 [jump continue]
+@label treasure
+narrator: A chest!
+[jump continue]
+@label secret
+narrator: A hidden passage!
+@label continue
+narrator: Back outside.
 ```
 
 ### Battle with Outcome
 
 ```vns
-[jes push game/battle.jes label battle_done with enemy=goblin_king hero_hp=${hp}]
+[jes push game/battle.jes label battle_done with enemy=goblin_king hero_hp=100]
 
 @label battle_done
 [if battle_result == "victory" goto victory]
 [if battle_result == "defeat" goto defeat]
 [if battle_result == "flee" goto fled]
+[end]
+@label victory
+narrator: The way is clear.
+[end]
+@label defeat
+narrator: We need a new plan.
+[end]
+@label fled
+narrator: We escaped!
+[end]
 ```
 
 ### Cutscene (No Return Data)
@@ -308,82 +279,34 @@ narrator: The world opens before you.
 
 ## Passing VN State to JES
 
-VN variables can be passed as launch parameters:
+For a small set of difficulty levels, branch in VNS and send literal values to a custom host. Keep a waiting line before the return label on each route.
 
 ```vns
-@var player_level = 5
-@var player_gold = 200
-
-[jes push game/shop.jes label shop_done with level=${player_level} gold=${player_gold}]
+[if player_level >= 5 goto veteran]
+[jes push scripts/shop.jes label shop_done with tier=basic]
+narrator: Visiting the shop.
+[jump shop_done]
+@label veteran
+[jes push scripts/shop.jes label shop_done with tier=advanced]
+narrator: Visiting the shop.
+@label shop_done
+narrator: You have ${player_gold} gold remaining.
 ```
 
-The JES scene receives interpolated values:
-
-```java
-scene.registerCall("init", props -> {
-    int level = Integer.parseInt((String) props.getOrDefault("level", "1"));
-    int gold = Integer.parseInt((String) props.getOrDefault("gold", "0"));
-    // Set up shop inventory based on level, deduct gold on purchase
-});
-```
-
-And returns updated state:
+The shop's host code can pass the new balance directly.
 
 ```java
 scene.invokeCall("return", Map.of(
-    "player_gold", String.valueOf(remainingGold),
+    "player_gold", remainingGold,
     "items_bought", String.join(",", purchasedItems)
 ));
 ```
 
-```vns
-@label shop_done
-[set gold ${player_gold}]
-narrator: You have ${gold} gold remaining.
-```
-
----
-
-## Data Flow Diagram
-
-```text
-VNS                              JES
- │                                │
- │ [jes push arena.jes            │
- │   label after_game             │
- │   with difficulty=hard         │
- │         rounds=3]              │
- │ ─────────────────────────────→ │
- │                                │ init handler receives:
- │                                │   { difficulty: "hard",
- │                                │     rounds: "3" }
- │                                │
- │        (VNS paused)            │ Player interacts...
- │                                │
- │                                │ invokeCall("return",
- │                                │   { arena_score: "150",
- │ ←───────────────────────────── │     arena_rounds: "3" })
- │                                │
- │ Resumes at @label after_game   │ (JES scene popped)
- │ Variables:                     │
- │   arena_score = 150            │
- │   arena_rounds = 3             │
- │                                │
- │ [if arena_score >= 100 ...]    │
-```
-
----
-
 ## Key Takeaways
 
-1. `[jes push file.jes label return_label with key=value]` launches JES from VNS
-2. `[jes replace file.jes]` permanently switches to JES (no return)
-3. The `init` call handler receives launch parameters as `Map<String, Object>`
-4. The `return` call handler pops the JES scene and passes data back as VN variables
-5. VN variables from `return` are accessible via `${key}` and `[if key ...]`
-6. All parameter values are strings — parse numbers explicitly in Java
-7. Use `push` for temporary gameplay segments, `replace` for permanent mode switches
-8. VN state can be forwarded to JES via `${variable}` interpolation in `with` clauses
+- Use `push` to keep the story beneath the scene and `replace` to leave it.
+- Use `return` to send typed values back to a story. Reserve `label` and `goto` for navigation.
+- Use `startVns` to open a new story from JES. [The runtime bridge](../../runtime/core/interop.md) explains which calls exist in each direction.
 
 ## Next
 

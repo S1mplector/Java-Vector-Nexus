@@ -3,8 +3,8 @@
 **Module:** `modules/render-api/`  
 **Package:** `com.jvn.render`  
 **Purpose:** Abstract graphics rendering interfaces. JavaFX and Swing are
-usable desktop backends; Web has an executable Canvas 2D bootstrap; Android and
-iOS remain non-deployable scaffolds.
+desktop backends. Swing is limited to JES and 2D scenes. The Web module runs a
+Canvas demo. Android and iOS remain scaffolds.
 
 ---
 
@@ -24,19 +24,18 @@ The render-api module defines the contract between JVN's scene graph and platfor
 
 ## Architecture
 
+In a host using the registry, the scene and renderer meet at the blitter.
+
+```text
+Host → RendererRegistry → RendererFactory
+                                ↓
+                compatible RenderSurface
+                                ↓
+       Scene2D.render(...) → Blitter2D
 ```
-Application (Editor/Runtime)
-          ↓
-     Engine.java (core)
-          ↓
-   RendererRegistry (render-api)
-          ↓ (discovers)
-   RendererFactory implementations
-     (deployable status varies)
-          ↓
-  RenderSurface (window/framebuffer)
-  + Blitter2D (drawing commands)
-```
+
+A host can also create its blitter directly. For example, `SwingLauncher`
+constructs `SwingBlitter2D` from a Java2D graphics context.
 
 Service discovery proves that a factory is on the classpath; it does not prove
 that the target has a build pipeline or implemented native bindings. See the
@@ -123,7 +122,9 @@ JavaFX blitter (or vice versa) is rejected explicitly.
 
 ```java
 public interface RendererFactory {
-  default RendererCapabilities getCapabilities();
+  default RendererCapabilities getCapabilities() {
+    return RendererCapabilities.baseline(getRendererName());
+  }
   Blitter2D createBlitter2D(RenderSurface surface);
   String getRendererName();
 }
@@ -136,7 +137,9 @@ public interface RendererFactory {
 - `modules/android-runtime/...` — Android-shaped scaffold; no Android build
 - `modules/ios-runtime/...` — CoreGraphics-shaped scaffold; no iOS build
 
-**Pattern:** Each platform module implements `RendererFactory` and registers itself via ServiceLoader config file.
+JavaFX, Web, Android and iOS include a `RendererFactory` service descriptor.
+Swing has its own desktop launch path and `SwingBlitter2D`. Selecting `--ui swing`
+does not require a provider named `Swing` in `RendererRegistry`.
 
 ---
 
@@ -211,8 +214,3 @@ Desktop JavaFX and Swing have working launch paths. The browser module produces 
   - [Web Runtime](../../runtime/platforms/web-runtime.md)
 - **System Architecture:** [docs/architecture/core/system-architecture.md](system-architecture.md) — how renderer fits into Engine
 - **Interop:** [docs/runtime/core/interop.md](../../runtime/core/interop.md) — Java↔native integration
-
----
-
-**Last Updated:** May 2026  
-**Module Status:** Stable API, used by all platforms

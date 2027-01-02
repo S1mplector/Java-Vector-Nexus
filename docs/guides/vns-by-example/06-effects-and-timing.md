@@ -71,10 +71,12 @@ narrator: There was no escape.
 Shakes the screen to convey impact, earthquakes, or dramatic tension.
 
 ```vns
-[screen shake]                # defaults: intensity=8, duration=300ms
-[screen shake 12 500]         # strong shake for 500ms
-[screen shake 4 200]          # subtle shake for 200ms
+[screen shake]
+[screen shake 12 500]
+[screen shake 4 200]
 ```
+
+The first line uses the defaults: 8 pixels for 300 milliseconds. The second is strong, the third subtle.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -139,54 +141,55 @@ for preset aliases, positional syntax, and defaults.
 Overlays a colored flash on the screen.
 
 ```vns
-[screen flash]                        # white flash, defaults
-[screen flash 0.8 200]               # strong white flash for 200ms
-[screen flash 0.6 300 255 0 0]       # red flash
-[screen flash 0.5 150 0 0 255]       # blue flash
-[screen flash 0.3 400 255 255 0]     # yellow flash
+[screen flash]
+# Strong white flash
+[screen flash 0.8 200]
+# Red flash
+[screen flash 0.6 300 1 0 0]
+# Yellow flash
+[screen flash 0.3 400 1 1 0]
 ```
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| strength | `0.5` | Opacity of the flash (0.0–1.0) |
-| duration | `200` | Duration in milliseconds |
-| r g b | `255 255 255` | Color channels (0–255) |
+| strength | `0.7` | Opacity at the start (0.0–1.0) |
+| duration | `180` | Duration in milliseconds |
+| r g b | `1 1 1` | Red, green and blue, each from 0 to 1 |
 
 ### Common Flash Colors
 
 | Color | RGB | Use Case |
 |-------|-----|----------|
-| White | `255 255 255` | Lightning, magic, bright impact |
-| Red | `255 0 0` | Damage, danger, blood |
-| Blue | `0 0 255` | Ice, water, cold |
-| Yellow | `255 255 0` | Electricity, power-up |
-| Green | `0 255 0` | Heal, poison, nature |
+| White | `1 1 1` | Lightning, magic, bright impact |
+| Red | `1 0 0` | Damage, danger, blood |
+| Blue | `0 0 1` | Ice, water, cold |
+| Yellow | `1 1 0` | Electricity, power-up |
+| Green | `0 1 0` | Heal, poison, nature |
 
 ---
 
 ## Screen Clear
 
-Force-clears any active shake or flash effects:
+Stops a running shake or flash at once. It also closes all overlay screens opened with `[screen show]`:
 
 ```vns
 [screen clear]
 ```
 
-Use this to immediately cancel lingering effects.
-
 ---
 
 ## Wait (Timed Pause)
 
-Pauses script execution for a duration:
+Makes the story wait:
 
 ```vns
-[wait 500]       # pause 500ms
-[wait 1500]      # pause 1.5 seconds
-[wait 3000]      # pause 3 seconds
+[wait 500]
+[wait 1500]
 ```
 
-The player **cannot advance** during a `[wait]`. Use this for:
+The number is in milliseconds, so the second line waits one and a half seconds.
+
+A `[wait]` is a pause in the pacing, not a lock: a click or Enter skips it. Use it for:
 
 - Dramatic pauses between dialogue
 - Timing effects (flash → wait → shake)
@@ -219,20 +222,21 @@ narrator: The forest stretched endlessly.
 
 ### Keep Dialogue Visible During An Animation
 
-Dialogue now remains on screen after the reader advances it through intervening scene actions, including Puppeteer/JES timelines and `[wait]`. Write the line first, then start the animation and wait for its beat before the next line:
+A dialogue line stays on screen while the scene actions after it run, such as animations and `[wait]`. So write the line first and the animation below it:
 
 ```vns
 hero: Watch this.
 
 timeline {
-  move "hero" { x: 500 dur: 600 easing: ease_out_cubic }
+  move "hero" { x: 80 dur: 600 easing: ease_out_cubic }
 }
-[wait 600]
 
 hero: Did you see that?
 ```
 
-There is no special command or menu option to enable. The retained line is replaced by the next dialogue, and it does not remain behind choices or the end screen. Saving during a blocking animation also restores the retained line when loaded.
+The hero moves 80 pixels to the right of the usual place while the first line stays visible. The story waits for a `timeline` block to finish, so no `[wait]` is needed. The next dialogue replaces the line. It isn't kept behind choices or the end screen.
+
+You don't have to write such blocks by hand. Put the cursor on the line in the editor and press **Ctrl/Cmd+Shift+A** to animate the scene at that point in Puppeteer. **Apply & Return** writes the block into the script. See [Apply and refresh](../../editor/puppeteer/puppeteer-editor-guide.md#apply-and-refresh).
 
 ---
 
@@ -241,13 +245,14 @@ There is no special command or menu option to enable. The retained line is repla
 Controls how fast dialogue text reveals character by character.
 
 ```vns
-[textspeed 20]    # fast (20ms per character)
-[textspeed 50]    # normal (50ms per character)
-[textspeed 80]    # slow (80ms per character)
-[textspeed 0]     # instant (no reveal animation)
+[textspeed 20]
+[textspeed 80]
+[textspeed 0]
 ```
 
-Lower = faster. The player can always click/tap to instantly reveal the full text.
+The number is the time per character in milliseconds, up to 200. The default is 30. `80` is slow, and `0` shows the whole line at once. The command changes the same setting the player has in the settings menu.
+
+The player can always click to show the full line at once.
 
 ### Narrative Pacing
 
@@ -269,9 +274,11 @@ hero: What happened?!
 Controls how long auto-mode waits between lines:
 
 ```vns
-[autodelay 2000]     # 2 seconds between auto-advances
-[autodelay 4000]     # 4 seconds (slower reading)
+[autodelay 2000]
+[autodelay 4000]
 ```
+
+The number is in milliseconds. Values below 500 count as 500.
 
 Only affects auto-mode (`[auto on]`). Manual reading is unaffected.
 
@@ -282,9 +289,9 @@ Only affects auto-mode (`[auto on]`). Manual reading is unaffected.
 ### Auto Mode
 
 ```vns
-[auto on]        # enable auto-advance
-[auto off]       # disable auto-advance
-[auto toggle]    # toggle
+[auto on]
+[auto off]
+[auto toggle]
 ```
 
 When enabled, the game automatically advances dialogue after a delay.
@@ -292,12 +299,12 @@ When enabled, the game automatically advances dialogue after a delay.
 ### Skip Mode
 
 ```vns
-[skip on]        # enable fast-forward
-[skip off]       # disable fast-forward
-[skip toggle]    # toggle
+[skip on]
+[skip off]
+[skip toggle]
 ```
 
-Skip mode rapidly advances through already-read text. Useful for replays.
+Skip mode rushes through text the player has already read. It stops at unread lines unless the player turns on **Skip Unread** in the settings.
 
 ---
 
@@ -306,9 +313,9 @@ Skip mode rapidly advances through already-read text. Useful for replays.
 Show or hide the dialogue UI (textbox, name plate, etc.):
 
 ```vns
-[ui hide]        # hide UI (CG viewing mode)
-[ui show]        # restore UI
-[ui toggle]      # toggle visibility
+[ui hide]
+[ui show]
+[ui toggle]
 ```
 
 ### CG Viewing Pattern
@@ -348,7 +355,7 @@ Display temporary on-screen messages (toasts):
 [hud New item acquired!]
 ```
 
-HUD messages appear briefly and fade out automatically. They support variable interpolation.
+A HUD message disappears after two seconds. It can contain variables such as `${score}`.
 
 ---
 
@@ -357,11 +364,13 @@ HUD messages appear briefly and fade out automatically. They support variable in
 Control the dialogue history overlay:
 
 ```vns
-[history show]       # open history
-[history hide]       # close history
-[history toggle]     # toggle
-[history scroll 5]   # scroll back 5 entries
-[history clear]      # clear scroll position
+[history show]
+[history hide]
+[history toggle]
+# Scroll back 5 lines
+[history scroll 5]
+# Return to the newest line
+[history clear]
 ```
 
 ---
@@ -375,8 +384,10 @@ Control the in-scene audio visualizer:
 [visualizer on bars=48]
 [visualizer set color=#7de2ff z=-15]
 [visualizer off]
-[viz toggle]              # shorthand alias
+[viz toggle]
 ```
+
+`[viz]` is short for `[visualizer]`.
 
 ---
 
@@ -390,7 +401,7 @@ narrator: The house was completely empty.
 narrator: ...
 [wait 600]
 [sfx assets/audio/sfx/scream.ogg]
-[screen flash 0.9 100 255 0 0]
+[screen flash 0.9 100 1 0 0]
 [screen shake 16 600]
 [show ghost center scary]
 hero: AHHH!
@@ -400,9 +411,9 @@ hero: AHHH!
 
 ```vns
 hero: I can feel the power rising!
-[screen flash 0.5 300 255 255 0]
+[screen flash 0.5 300 1 1 0]
 [wait 200]
-[screen flash 0.7 200 255 255 255]
+[screen flash 0.7 200 1 1 1]
 [screen shake 8 400]
 [sfx assets/audio/sfx/power_up.ogg]
 [hud Power Level: Maximum!]
@@ -446,9 +457,9 @@ narrator: At last, the summit.
 1. `[screen shake intensity duration]` shakes the screen for impact
 2. `[particles preset ...]` starts atmospheric weather or ambience; `[particles stop]` ends emission
 3. `[screen flash strength duration r g b]` overlays a colored flash
-4. `[screen clear]` cancels active shake and flash effects immediately
-5. `[wait ms]` pauses execution (player cannot advance)
-6. `[textspeed ms]` controls text reveal speed (lower = faster)
+4. `[screen clear]` stops shake and flash and closes overlay screens
+5. `[wait ms]` makes the story wait; a click skips it
+6. `[textspeed ms]` sets the time per character (lower = faster)
 7. `[ui hide/show]` toggles the dialogue UI for CG viewing or cinematics
 8. `[hud message]` displays temporary on-screen toast messages
 9. Combine effects with timing for dramatic sequences: weather → flash → wait → shake → SFX

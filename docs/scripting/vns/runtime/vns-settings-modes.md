@@ -109,7 +109,7 @@ vnScene.toggleSkipMode();
 [skip off]
 ```
 
-**Default key binding:** **Ctrl** (hold) or **S** (toggle)
+**Default key binding:** **Ctrl** or **Cmd** (toggle). **S** opens settings.
 
 ### Auto-Play Mode
 
@@ -193,9 +193,12 @@ These are localized via `Localization.t("hud.skip")`, `Localization.t("hud.auto"
 
 ```vns
 # Set text speed (ms per character)
-[textspeed 20]   # Fast
-[textspeed 50]   # Slow
-[textspeed 30]   # Default
+# Fast
+[textspeed 20]
+# Slow
+[textspeed 50]
+# Default
+[textspeed 30]
 ```
 
 ### Volume

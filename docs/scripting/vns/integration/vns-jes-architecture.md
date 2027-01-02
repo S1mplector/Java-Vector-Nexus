@@ -77,12 +77,12 @@ RuntimeVnInterop.handle()
   │
   ▼
 Engine.scenes().push(jesScene)
-  │  VNS scene pauses (no more update() calls)
+  │  VNS can finish the current update. Use [wait 1] before the return label.
   │  JES scene starts receiving update() calls
   │
   ▼
 JES Scene active
-  │  Receives init call: props = { difficulty: "hard" }
+  │  The init call has already run during loading.
 ```
 
 ### RuntimeVnInterop JES Subcommands
@@ -164,7 +164,7 @@ This enables clean parent-child relationships without tight coupling.
 
 ## Timeline Runners in VNS
 
-JES timeline animations can run inside a VNS scene. This allows VNS scripts to use JES's keyframe animation system for character choreography, camera movements, and audio cues.
+JES timeline animations can run inside a VNS scene. This allows VNS scripts to use JES's keyframe animation system for character choreography and audio cues.
 
 ### How It Works
 
@@ -188,7 +188,7 @@ VnScene.update(deltaMs)
   │    For each track:
   │      entity = sceneAccessor.findEntity(track.entityName)
   │      Apply: position, rotation, scale, alpha
-  │      Apply: camera moves, audio cues, event cues
+  │      Apply audio and event cues. Camera moves require a JES scene.
   │  Finished runners are auto-removed
 ```
 

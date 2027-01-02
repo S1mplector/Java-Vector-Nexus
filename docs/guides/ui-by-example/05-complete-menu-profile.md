@@ -28,7 +28,7 @@ layouts=default
 styles=default
 ```
 
-The registry selects the initial screen and gives cross-file validation an explicit project map.
+The registry is optional in these standard directories. The game opens `main.menu` first. Keep `defaultMenu=main` so the first menu also gets the title presentation.
 
 ### 2. Define content and behavior
 
@@ -73,12 +73,9 @@ listWidthFactor=0.36
 listXCenter=0.78
 textAlign=left
 titleY=0.14
-titleX=0.08
 titleAlign=left
-hintsX=0.08
 hintsAlign=left
 hintsBottomMargin=34
-maxVisibleItems=8
 ```
 
 ### 4. Define presentation
@@ -114,13 +111,13 @@ menu.registry
        -> item actions            -> runtime navigation
 ```
 
-If a referenced source is missing, the runtime reports a diagnostic and falls back where possible. A fallback keeps the game runnable; it does not prove the authored source was applied.
+Check file names on disk. A listed layout or style without a file can silently fall back to built-in values. A menu ID alone does not create a screen. See [missing files](../../scripting/ui/layout/structure/menu-registry.md#when-something-is-missing).
 
 ---
 
 ## Add the Referenced Screens
 
-The example points to `extras`, plus built-in load and settings destinations. Before shipping, create or register every intended screen:
+The example points to `extras`, plus built-in load and settings destinations. Create `extras.menu` in the next lesson. Until then the Extras action points to an unknown screen. If you keep a registry, update it too.
 
 ```properties
 # revised menu.registry
@@ -136,7 +133,7 @@ JVN also auto-discovers supported files, but explicit registry entries make proj
 
 ## Key Takeaways
 
-1. The registry declares IDs and the initial screen.
+1. Keep the title screen in `main.menu`.
 2. `.menu` owns content and actions.
 3. `.layout` owns list and title geometry.
 4. `.style` owns typography, colors, backgrounds, and skins.

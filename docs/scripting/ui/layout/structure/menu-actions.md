@@ -1,295 +1,89 @@
 # Menu Actions & Navigation
 
-Complete guide to menu item actions — all built-in action types, navigation flow between screens, custom action handlers, and the action shorthand syntax.
-
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuActionSpec.java`
-Types: `modules/core/src/main/java/com/jvn/core/menu/config/MenuActionType.java`
-Loader: `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileLoader.java`
-
----
-
-## Overview
-
-Every selectable menu item has an **action** — what happens when the player activates it. Actions range from starting a new game, navigating between menu screens, running VNS scripts, to custom behaviors you define yourself.
-
----
-
-## Syntax
-
-Actions are specified in `.menu` files on a per-item basis.
-
-### Split Syntax (Recommended)
-
-Separate `action` and `target` fields:
+What a menu item does when the player picks it. Set it in the [`.menu` file](../../menus/menu-screens.md) with `action`
+and, for some actions, `target`:
 
 ```properties
 item.extras.action=open_menu
 item.extras.target=extras
 ```
 
-### Shorthand Syntax
-
-Action and target joined with a colon:
+The target can also follow the action after a colon, which means the same:
 
 ```properties
 item.extras.action=open_menu:extras
 ```
 
-Both forms produce identical results. The shorthand is concise; the split form is more readable for longer targets.
+If both are written, the `target` property counts. Case doesn't matter in action names, and `-` counts as `_`.
 
----
+## All Actions
 
-## Built-in Action Types
+| Action | Aliases | Effect |
+|---|---|---|
+| `new_game` | `new`, `start`, `start_game` | Starts the project's entry script |
+| `run_script` | `script`, `start_script`, `play_script` | Starts the VNS script named by the target |
+| `load_menu` | `load`, `continue` | Opens the load menu. It doesn't load the newest save by itself. |
+| `save_menu` | `save` | Opens the save menu |
+| `settings_menu` | `settings`, `options` | Opens the menu `settings`, or the settings page named by the target |
+| `open_menu` | `submenu`, `menu` | Opens the menu named by the target |
+| `back` | `return` | Closes the menu and returns to what was open before |
+| `main_menu` | `main`, `title`, `title_menu` | Opens the menu `main`. From the pause menu, it ends the story first, without asking or saving. |
+| `quit` | `exit` | Asks before quitting, see [Quitting](#quitting) |
+| `history` | `history_menu`, `backlog`, `toggle_history` | Opens the dialogue history |
+| `toggle_skip` | `skip` | Switches skipping on or off and closes the pause menu |
+| `toggle_auto` | `auto`, `auto_play` | Switches automatic advancing on or off and closes the pause menu |
+| `gallery` | `cg`, `cg_gallery` | Opens the built-in gallery of unlocked images, listed in `config/gallery/gallery.properties` |
+| `music_room` | `music`, `sound_room`, `jukebox` | Opens the built-in music room with the tracks in `config/gallery/music-room.properties` |
+| `noop` | `no_op`, `none` | Nothing. Use it for headings and text. |
 
-### NEW_GAME — Start a New Game
+Any other name is a [custom action](#custom-actions).
 
-Starts the VN from the beginning. Resets state and begins script execution.
+## Where Each Action Works
 
-```properties
-item.new_game.label=New Game
-item.new_game.action=new_game
-```
+An action does nothing in a menu where it makes no sense. Which ones work depends on how the menu was opened:
 
-**Aliases:** `new`, `start`, `start_game`
+| Action | Title menu and its submenus | Pause menu | Settings pages |
+|---|---|---|---|
+| `new_game`, `run_script` | yes | no | yes |
+| `load_menu`, `settings_menu`, `open_menu`, `main_menu`, `back`, `quit` | yes | yes | yes |
+| `save_menu` | no | yes | yes, while a story is open |
+| `history`, `toggle_skip`, `toggle_auto` | no | yes | no |
+| `gallery`, `music_room` | yes | no | no |
 
-**Example — Start with a specific script:**
+A menu that the pause menu opens with `open_menu` counts as a settings page. Put History, Skip and Auto directly into the
+`pause` menu for this reason.
 
-```properties
-item.new_game.label=Begin Story
-item.new_game.action=run_script
-item.new_game.target=scripts/story/prologue.vns
-```
+## Moving Between Menus
 
-Note: `new_game` uses the project's default start script. Use `run_script` if you need to specify which script to run.
-
----
-
-### LOAD_MENU — Open Load Screen
-
-Navigates to the load game screen.
-
-```properties
-item.load.label=Load Game
-item.load.action=load_menu
-```
-
-**Aliases:** `load`, `continue`
-
-**Example — "Continue" button that opens load screen:**
-
-```properties
-item.continue.label=Continue
-item.continue.action=continue
-```
-
----
-
-### SAVE_MENU — Open Save Screen
-
-Navigates to the save game screen. Only meaningful during gameplay (not from the main menu).
+Menus are stacked. `open_menu` puts a menu on top, and `back` or Esc removes it, so that the previous one appears again.
 
 ```properties
-item.save.label=Save Game
-item.save.action=save_menu
-```
-
-**Aliases:** `save`
-
----
-
-### SETTINGS_MENU — Open Settings
-
-Navigates to the settings screen.
-
-```properties
-item.settings.label=Settings
-item.settings.action=settings_menu
-```
-
-**Aliases:** `settings`, `options`
-
----
-
-### HISTORY_MENU — Open Dialogue History
-
-Opens the active VN scene's dialogue backlog without advancing the scene.
-
-```properties
-item.history.label=History
-item.history.action=history
-```
-
-**Aliases:** `history_menu`, `backlog`, `toggle_history`
-
-This action is intended for an in-game `pause` menu. The live scene remains
-under the history surface and its transition, particle, and dialogue-fade clocks
-remain suspended until gameplay resumes.
-
----
-
-### TOGGLE_SKIP — Resume in Skip Mode
-
-Toggles skip mode and closes the pause menu.
-
-```properties
-item.skip.label=Skip
-item.skip.action=toggle_skip
-```
-
-**Alias:** `skip`
-
-Enabling skip disables auto mode because the two playback modes are mutually
-exclusive.
-
----
-
-### TOGGLE_AUTO — Resume in Auto Mode
-
-Toggles automatic dialogue advancement and closes the pause menu.
-
-```properties
-item.auto.label=Auto
-item.auto.action=toggle_auto
-```
-
-**Aliases:** `auto`, `auto_play`
-
-Enabling auto disables skip mode and resets the auto-advance timer.
-
----
-
-### MAIN_MENU — Return to Main Menu
-
-Navigates back to the main menu screen.
-
-```properties
-item.title.label=Return to Title
-item.title.action=main_menu
-```
-
-**Aliases:** `main`, `title`, `title_menu`
-
----
-
-### OPEN_MENU — Navigate to Any Screen
-
-Opens a named sub-menu screen. **Requires a target.**
-
-```properties
-item.extras.label=Extras
-item.extras.action=open_menu
-item.extras.target=extras
-```
-
-**Aliases:** `submenu`, `menu`
-
-**Shorthand:**
-
-```properties
+# main.menu
 item.extras.action=open_menu:extras
-```
 
-**Examples:**
-
-```properties
-# Navigate to a custom gallery screen
-item.gallery.label=Gallery
-item.gallery.action=open_menu:gallery
-
-# Navigate to credits
-item.credits.label=Credits
+# extras.menu
 item.credits.action=open_menu:credits
+item.back.action=back
 
-# Navigate to a confirmation dialog
-item.quit.label=Quit
-item.quit.action=open_menu:confirm_exit
-```
-
-**Error:** If you omit the target, the engine logs:
-`OPEN_MENU action requires a target in <file> (item.<id>.action)`
-
----
-
-### RUN_SCRIPT — Execute a VNS Script
-
-Runs a VNS script file. **Requires a target** — the script path.
-
-```properties
-item.prologue.label=Play Prologue
-item.prologue.action=run_script
-item.prologue.target=scripts/story/prologue.vns
-```
-
-**Aliases:** `script`, `start_script`, `play_script`
-
-**Shorthand:**
-
-```properties
-item.prologue.action=run_script:scripts/story/prologue.vns
-```
-
-**Examples:**
-
-```properties
-# Main menu "New Game" that runs a specific script
-item.new_game.label=New Game
-item.new_game.action=play_script:scripts/chapter1.vns
-
-# Extras screen bonus scene
-item.bonus.label=Bonus Scene
-item.bonus.action=script:scripts/bonus/after_credits.vns
-```
-
-**Error:** If you omit the target, the engine logs:
-`RUN_SCRIPT action requires a script target in <file> (item.<id>.action)`
-
----
-
-### BACK — Go Back
-
-Returns to the previous screen in the navigation stack.
-
-```properties
-item.back.label=Back
+# credits.menu
 item.back.action=back
 ```
 
-**Aliases:** `return`
+Use `back` to leave a submenu. `main_menu` also shows the title menu, but opens it once more on top of the others.
 
-**Examples:**
-
-```properties
-# Return button in a submenu
-item.back.label=Return to Previous Menu
-item.back.action=return
-
-# Back button in settings
-item.back.label=Done
-item.back.action=back
-```
-
----
-
-### QUIT — Exit the Game
-
-Exits the application.
+`settings_menu` inside a settings page replaces the page instead of stacking it. This suits tabs, such as Audio and Text:
+Back then leaves the settings from any of them.
 
 ```properties
-item.quit.label=Quit Game
-item.quit.action=quit
+# settings.menu
+item.audio_tab.label=Audio
+item.audio_tab.action=settings_menu:settings_audio
 ```
 
-**Aliases:** `exit`
+## Quitting
 
-**Example — Confirmation before quit:**
-
-Instead of quitting directly, navigate to a confirmation screen:
-
-```properties
-# In main.menu
-item.quit.label=Quit
-item.quit.action=open_menu:confirm_exit
-```
+`quit` opens the menu `confirm_exit`, which every game has. In that menu, `quit` closes the game. To change the
+question, write your own `confirm_exit.menu`:
 
 ```properties
 # config/menu/menus/confirm_exit.menu
@@ -298,377 +92,71 @@ hintsText=Enter: Confirm    Esc: Cancel
 layout=submenu
 defaultItemStyle=submenu
 
-items=prompt,yes,no
+items=prompt,quit_yes,quit_no
 
 item.prompt.label=Leave this session?
 item.prompt.action=noop
 item.prompt.enabled=false
 
-item.yes.label=Yes, Quit
-item.yes.action=quit
+item.quit_yes.label=Quit
+item.quit_yes.action=quit
 
-item.no.label=No, Return
-item.no.action=main_menu
+item.quit_no.label=Cancel
+item.quit_no.action=back
 ```
 
----
-
-### NOOP — No Action
-
-Does nothing. Used for decorative or informational items.
-
-```properties
-item.divider.label=── Chapter Select ──
-item.divider.action=noop
-item.divider.enabled=false
-```
-
-**Aliases:** `none`, `no_op`
-
-**Examples:**
-
-```properties
-# Section header (non-interactive)
-item.header.label=Audio Settings
-item.header.action=noop
-item.header.enabled=false
-
-# Placeholder for future content
-item.coming_soon.label=Coming Soon...
-item.coming_soon.action=noop
-item.coming_soon.enabled=false
-
-# Credits line
-item.credit1.label=Engine by JVN Team
-item.credit1.action=none
-item.credit1.enabled=false
-```
-
----
+To ask with a different menu, name it as the target of `quit`, both where the player chooses Quit and on the item in that
+menu that confirms it. If the named screen is missing, the game exits immediately. Try both Cancel and Quit before shipping.
 
 ## Custom Actions
 
-Any action string that doesn't match a built-in type is preserved as a custom action. The engine treats it as `NOOP` by default, but the raw action key is accessible at runtime.
-
-### Defining a Custom Action
+A game with its own Java code can add actions. Write any name that isn't in the list above:
 
 ```properties
-item.credits.label=Show Credits
-item.credits.action=show_credits
-item.credits.target=credits_scene
-```
-
-The engine logs a diagnostic: `Unknown menu action 'show_credits' in <file>; falling back to noop`
-This is expected behavior, not an error.
-
-### Handling Custom Actions at Runtime
-
-Register a handler in your game code:
-
-```java
-engine.setMenuActionHandler((actionKey, target) -> {
-    switch (actionKey) {
-        case "show_credits" -> {
-            showCreditsAnimation(target);
-            return true; // handled
-        }
-        case "open_url" -> {
-            openExternalUrl(target);
-            return true;
-        }
-    }
-    return false; // not handled, let default processing continue
-});
-```
-
-### Non-Destructive Preservation
-
-Custom action keys and their targets are preserved exactly as written across all editing workflows:
-
-- **Loader round-trip** — `MenuProfileLoader` reads and writes custom action strings without normalizing or discarding them
-- **Editor round-trip** — Layout Studio edits the source without normalizing or discarding custom action keys
-- **Runtime delegation** — the engine delegates unrecognized actions to the registered `MenuActionHandler` before falling back to noop
-
-This means you can safely add game-specific actions like `show_credits` or `play_video` and they will never be silently removed by the tools.
-
-### Detecting Custom Actions
-
-```java
-MenuActionSpec action = item.action();
-if (action.isCustomAction()) {
-    String key = action.actionKey(); // "show_credits"
-    String target = action.target(); // "credits_scene"
-}
-```
-
-### Examples of Custom Actions
-
-```properties
-# Open an external URL
 item.website.label=Visit Website
 item.website.action=open_url
 item.website.target=https://example.com
-
-# Trigger a custom animation
-item.intro.label=Watch Intro
-item.intro.action=play_video
-item.intro.target=assets/video/intro.mp4
-
-# Toggle a game mode
-item.hardcore.label=Hardcore Mode
-item.hardcore.action=toggle_mode
-item.hardcore.target=hardcore
 ```
 
----
+Handle it with a `MenuActionHandler`:
 
-## Navigation Flow Patterns
-
-### Linear Menu Chain
-
-```text
-main → extras → gallery
-                ↓ back ↑
-main → extras → credits
-                ↓ back ↑
+```java
+engine.setMenuActionHandler(context -> {
+  MenuActionSpec action = context.action();
+  if ("open_url".equals(action.actionKey())) {
+    openInBrowser(action.target());
+    return true;
+  }
+  return false;
+});
 ```
 
-```properties
-# main.menu
-item.extras.action=open_menu:extras
+The `MenuActionContext` also has the engine, the IDs of the menu and the item, and the default script. Return `true` if
+the action was handled. Otherwise the item does nothing. Built-in actions never reach the handler.
 
-# extras.menu
-item.gallery.action=open_menu:gallery
-item.credits.action=open_menu:credits
-item.back.action=main_menu
+The loader reports a custom action as `Unknown menu action 'open_url' …; falling back to noop`. That message is expected
+for a custom handler. In Java, `action.type()` is `NOOP` for a custom action, but `action.isCustomAction()` is true and `action.actionKey()` retains the supplied name. Check the spelling if your handler never runs.
 
-# gallery.menu / credits.menu
-item.back.action=back
-```
+## Test a Menu Route
 
-### Hub-and-Spoke
+1. Follow each `open_menu` from the title screen. Make sure the target file exists and has a way back. A registry entry alone cannot create a screen.
+2. Visit a shared submenu from two different menus. Select Back, then repeat with Esc. Each path should return to its own caller.
+3. Test again from Pause if you reuse the menu during play. Check the [action table](#where-each-action-works) if a visible item does nothing.
+4. Launch each `run_script` once from a packaged game. Match the path and letter case to the packaged file.
 
-All submenus return to main:
+## Troubleshooting
 
-```properties
-# main.menu
-item.load.action=load_menu
-item.save.action=save_menu
-item.settings.action=settings_menu
-item.extras.action=open_menu:extras
-
-# Each submenu has:
-item.back.action=main_menu
-```
-
-### Nested with Back Stack
-
-Using `back` instead of `main_menu` preserves the navigation history:
-
-```properties
-# extras.menu
-item.gallery.action=open_menu:gallery
-
-# gallery.menu — "back" returns to extras, not main
-item.back.action=back
-```
-
-### Confirmation Dialogs
-
-Route through a confirmation screen before destructive actions:
-
-```properties
-# settings.menu
-item.reset.label=Reset All Settings
-item.reset.action=open_menu:confirm_reset
-
-# confirm_reset.menu
-titleText=Reset Settings?
-items=warning,yes,no
-
-item.warning.label=This will reset all settings to default.
-item.warning.action=noop
-item.warning.enabled=false
-
-item.yes.label=Yes, Reset
-item.yes.action=settings_menu
-
-item.no.label=Cancel
-item.no.action=back
-```
-
----
-
-## Complete Navigation Example
-
-A full game menu structure:
-
-```properties
-# config/menu/registry/menu.registry
-defaultMenu=main
-menus=main,load,save,settings,extras,gallery,credits,confirm_exit
-layouts=default,submenu,slots
-styles=default,submenu,slot
-```
-
-```properties
-# config/menu/menus/main.menu
-titleText=Echoes of Time
-hintsText=↑↓ Navigate    Enter Select
-layout=default
-defaultItemStyle=default
-items=new_game,load,extras,settings,quit
-
-item.new_game.label=New Game
-item.new_game.action=new_game
-
-item.load.label=Continue
-item.load.action=load_menu
-
-item.extras.label=Extras
-item.extras.action=open_menu:extras
-
-item.settings.label=Settings
-item.settings.action=settings_menu
-
-item.quit.label=Quit
-item.quit.action=open_menu:confirm_exit
-```
-
-```properties
-# config/menu/menus/extras.menu
-titleText=Extras
-hintsText=Enter: Select    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-items=gallery,credits,back
-
-item.gallery.label=Gallery
-item.gallery.action=open_menu:gallery
-
-item.credits.label=Credits
-item.credits.action=open_menu:credits
-
-item.back.label=Return to Main Menu
-item.back.action=main_menu
-```
-
-```properties
-# config/menu/menus/gallery.menu
-titleText=Gallery
-hintsText=Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-items=cg_1,cg_2,cg_3,back
-
-item.cg_1.label=Chapter 1 CGs
-item.cg_1.action=noop
-item.cg_1.enabled=false
-
-item.cg_2.label=Chapter 2 CGs
-item.cg_2.action=noop
-item.cg_2.enabled=false
-
-item.cg_3.label=Chapter 3 CGs
-item.cg_3.action=noop
-item.cg_3.enabled=false
-
-item.back.label=Back
-item.back.action=back
-```
-
----
-
-## Runtime Validation Checklist
-
-### Audit Menu Flow Without A Graph Editor
-
-Menu navigation is intentionally text-first. Treat each `.menu` file as a node and each
-`open_menu:<target>` action as a directed edge:
-
-1. Start from the profile's default screen.
-2. List every `open_menu` target reachable from that screen.
-3. Repeat for each newly reached screen until no new targets appear.
-4. Compare the reached set with the screens registered by the profile.
-5. Give every non-terminal screen a `back`, `main_menu`, or other deliberate exit.
-6. Run the project and inspect console diagnostics for missing targets and unknown actions.
-
-Example navigation inventory:
-
-```text
-main -> extras, load, settings
-extras -> gallery, credits
-gallery -> back
-credits -> back
-load -> back
-settings -> back
-```
-
-This small adjacency list is easier to review in version control than generated graph state. Keep it
-beside complex menu profiles as a comment or design note, then verify the `.menu` actions remain the
-source of truth.
-
-### Validation Sources
-
-- `MenuProfileValidator` reports undefined `OPEN_MENU` targets and missing required targets.
-- Layout Launcher screen cards report missing layout, style, and screen references.
-- Runtime navigation verifies stack behavior that static validation cannot prove, especially `back`.
-- Repository search such as `rg -n 'open_menu|target=' config/menu` provides a quick project-wide
-  edge inventory.
-
-- [ ] Every menu item triggers the correct action when activated
-- [ ] `open_menu` items navigate to the correct target screen
-- [ ] `back` items return to the previous screen (not always main)
-- [ ] `quit` exits the application
-- [ ] `new_game` starts the game from the beginning
-- [ ] `load_menu` / `save_menu` / `settings_menu` open the correct built-in screens
-- [ ] `run_script` items launch the specified VNS script
-- [ ] Disabled items cannot be activated
-- [ ] Custom action handlers fire for non-standard action strings
-- [ ] No "unknown action" warnings for intentional custom actions
-- [ ] No "requires a target" warnings in the console
-- [ ] Navigation cycles (A → B → A) work without stack overflow
-
----
-
-## Common Mistakes
-
-**Missing target for open_menu:**
-```properties
-# Wrong — no target specified
-item.extras.action=open_menu
-```
-Fix: Add `item.extras.target=extras` or use shorthand `action=open_menu:extras`.
-
-**Using main_menu when back is intended:**
-```properties
-# This always goes to main, even if you came from extras
-item.back.action=main_menu
-
-# This goes back to wherever you came from
-item.back.action=back
-```
-
-**Typo in action type:**
-```properties
-# Wrong — 'new game' with a space
-item.start.action=new game
-
-# Correct
-item.start.action=new_game
-```
-
-**Circular navigation without an exit:**
-```properties
-# A goes to B, B goes to A — no way out!
-# Always provide a back or main_menu escape
-```
-
----
+| Problem | Cause |
+|---|---|
+| `OPEN_MENU action requires a target` | Add `target` or use `open_menu:<id>` |
+| `targets unknown menu '…'` | No menu has this ID. Compare it with the file name. |
+| `Target for action '…' is ignored` | Use targets for `open_menu`, `run_script`, `settings_menu`, `quit` and custom actions. Avoid a target on `load_menu`. Despite the warning the title and settings menus pass it as the script for loading saves, while Pause ignores it. |
+| `Unknown menu action 'new game'` | Names have underscores: `new_game` |
+| The item can't be selected | It has `enabled=false`, possibly [inherited](menu-inheritance.md#files-that-replace-a-built-in-menu) from a built-in menu |
+| The item does nothing | The action doesn't work in this kind of menu, see [the table](#where-each-action-works) |
 
 ## Related Docs
 
 - [Menu Screens](../../menus/menu-screens.md)
 - [Menu Registry & File Discovery](menu-registry.md)
-- [Menu Inheritance & Composition](menu-inheritance.md)
-- [Text-First Layout Workflow](../workflow/text-first-layout-workflow.md)
+- [Textbox Action Buttons](../components/textbox-action-buttons.md), which have their own list of actions

@@ -119,7 +119,8 @@ Parse errors halt script loading entirely. The error message includes file path,
 ```vns
 @scenario chapter1
 # ... content ...
-@scenario chapter1_v2    # ERROR
+# ERROR
+@scenario chapter1_v2
 ```
 
 **Fix:** Remove the duplicate. Each file should have exactly one `@scenario`.
@@ -131,7 +132,8 @@ Parse errors halt script loading entirely. The error message includes file path,
 ```vns
 @label start
 narrator: Hello.
-@label start    # ERROR — duplicate
+# ERROR — duplicate
+@label start
 narrator: World.
 ```
 
@@ -142,7 +144,8 @@ narrator: World.
 **Cause:** A jump, choice, or conditional references a label that doesn't exist.
 
 ```vns
-> Go to park -> park_scene    # ERROR if @label park_scene doesn't exist
+# ERROR if @label park_scene doesn't exist
+> Go to park -> park_scene
 ```
 
 **Fix:** Add the missing `@label` or fix the typo. Common causes:
@@ -157,7 +160,8 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 **Cause:** Unrecognized `[command]` in brackets.
 
 ```vns
-[fadeout 1000]    # ERROR — not a valid command; use [bgm_fadeout 1000]
+# ERROR — not a valid command; use [bgm_fadeout 1000]
+[fadeout 1000]
 ```
 
 **Fix:** Check the [Commands Reference](../language/vns-commands.md) for correct syntax.
@@ -196,7 +200,8 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 **Cause:** Malformed boolean expression in `[if]`, `[elif]`, or choice condition.
 
 ```vns
-[if gold >> 100 goto rich]    # ERROR — >> is not a valid operator
+# ERROR — >> is not a valid operator
+[if gold >> 100 goto rich]
 ```
 
 **Fix:** Use supported operators: `==`, `!=`, `>`, `>=`, `<`, `<=`, `&&`, `||`, `!`
@@ -448,7 +453,8 @@ During testing, skip to a specific scene by adding a temporary jump at the top:
 
 ```vns
 @label start
-[jump debug_target]    # TEMP: skip to the scene under test
+# TEMP: skip to the scene under test
+[jump debug_target]
 
 # ... normal content ...
 

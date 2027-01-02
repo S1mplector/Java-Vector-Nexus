@@ -61,10 +61,10 @@ scene "SpriteDemo" {
 | `image` | string | required | Path to the image file (relative to project root) |
 | `x` | number | `0` | Horizontal position (pixels) |
 | `y` | number | `0` | Vertical position (pixels) |
-| `w` | number | image width | Display width (pixels) |
-| `h` | number | image height | Display height (pixels) |
+| `w` | number | `64` | Display width (pixels) |
+| `h` | number | `64` | Display height (pixels) |
 
-Supported image formats: PNG, JPG, GIF, BMP, WebP.
+For the sample sprite, use a PNG with a transparent background. Set both dimensions explicitly to preserve its aspect ratio.
 
 ---
 
@@ -74,9 +74,9 @@ The `timeline { }` block contains a sequence of actions that execute **top to bo
 
 ```jes
 timeline {
-  action1    // runs first
-  action2    // runs after action1 finishes
-  action3    // runs after action2 finishes
+  move "hero" { x: 420 dur: 500 }
+  wait 200
+  fade "hero" { alpha: 0 dur: 300 }
 }
 ```
 
@@ -285,7 +285,7 @@ timeline {
 1. `Sprite2D` renders images at a position with configurable display size
 2. `timeline { }` runs actions sequentially, top to bottom
 3. Core actions: `move`, `fade`, `scale`, `rotate`, `wait`
-4. Every action takes `dur` (milliseconds) and optional `easing`
+4. Use `dur` in milliseconds and optional `easing` on tweens. A pause takes a plain number, as in `wait 500`.
 5. Easing curves control motion feel — `ease_out_*` for natural deceleration, `ease_in_out_*` for smooth arcs
 6. `dur: 0` creates instant snaps
 

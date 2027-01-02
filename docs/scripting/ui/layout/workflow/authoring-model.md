@@ -80,7 +80,7 @@ responsive layout.
 |---|---|
 | Is the syntax parseable? | Layout Studio/runtime loader diagnostics |
 | Is this key supported? | Runtime loader key catalog |
-| Does this target exist? | Layout Editors cross-file validation |
+| Does this target exist? | Layout Launcher cross-file validation |
 | Which value wins? | Inheritance and loader resolution rules |
 | Does it render correctly? | Running project |
 | Does input/navigation work? | Running project |

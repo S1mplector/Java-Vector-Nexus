@@ -24,44 +24,45 @@ Go beyond static `[show]`/`[hide]` with smooth character slides, global position
 
 @background arena assets/backgrounds/training_arena.png
 
-@position ring_left 0.25 0.6
-@position ring_right 0.75 0.6
-@position ring_center 0.5 0.5
+@position ring_left 0.25
+@position ring_right 0.75
+@position clash_left 0.42
+@position clash_right 0.58
 
 @label start
 [bg arena]
 
-# Enable smooth sliding for both characters
+# Let both characters slide between positions
 [char hero global on]
 [char rival global on]
 
-# Enter from edges
+# They appear at the edges
 [show hero far_left neutral]
 [show rival far_right smug]
 [wait 300]
 
-# Slide to starting positions
+# They walk to their places
 [move hero ring_left determined ease_out_cubic 600]
-[move rival ring_center smug ease_out_cubic 600]
+[move rival clash_right smug ease_out_cubic 600]
 [wait 700]
 
 rival: Think you can beat me?
 
-# Hero charges forward
-[move hero ring_center determined ease_in_quad 300]
+# The hero charges
+[move hero clash_left determined ease_in_quad 300]
 [screen shake 8 300]
 [sfx assets/audio/sfx/impact.ogg]
 
-# Rival dodges
+# The rival dodges
 [move rival ring_right neutral ease_out_back 400]
 rival: Too slow!
 
-# Hero recovers
+# The hero steps back and tries again
 [move hero ring_left neutral ease_out_quad 400]
 hero: One more time!
 
-[move hero ring_center determined ease_in_expo 200]
-[move rival ring_right smug ease_out_elastic 500]
+[move hero clash_right determined ease_in_expo 200]
+[move rival far_right smug ease_out_elastic 500]
 
 [show hero center happy]
 hero: Got you!
@@ -72,14 +73,12 @@ hero: Got you!
 
 ## Global Position Mode
 
-By default, characters use **slot-based** positioning:
+By default, a character doesn't slide. `[move]` removes the character from the old position and fades it in at the new one:
 
 ```vns
 [show hero left neutral]
-[move hero right]           # hero disappears from left, fades in from right
+[move hero right]
 ```
-
-This is a **slot transition** — not a slide. The character exits one position and enters another.
 
 ### Enabling Global Mode
 
@@ -92,9 +91,14 @@ With global mode ON, characters **slide smoothly** between positions:
 ```vns
 [char hero global on]
 [show hero left neutral]
-[move hero right]           # hero slides from left to right
-[move hero center happy]    # hero slides to center
+[move hero right]
+[wait 400]
+[move hero center happy]
 ```
+
+Now the hero slides from left to right, and then to the center.
+
+`[move]` doesn't make the story wait. The next line runs while the character is still moving, so several characters can move together. Add a `[wait]` as long as the move when something should happen afterwards.
 
 ### When to Use
 
@@ -107,7 +111,7 @@ With global mode ON, characters **slide smoothly** between positions:
 
 ## The `[move]` Command
 
-```vns
+```text
 [move charId position]
 [move charId position expression]
 [move charId position expression easing]
@@ -131,7 +135,7 @@ With global mode ON, characters **slide smoothly** between positions:
 [move hero center happy]
 [move hero left neutral ease_out_cubic]
 [move hero far_right determined ease_out_back 500]
-[move hero at 0.3,0.5 smile ease_in_out_quad 600]
+[move hero at 0.3 smile ease_in_out_quad 600]
 ```
 
 ---
@@ -176,33 +180,36 @@ Easing controls the speed profile of the slide animation.
 Declare reusable positions:
 
 ```vns
-@position balcony 0.3 0.6
-@position doorway 0.8 0.55
-@position ring_center 0.5 0.5
+@position doorway 0.8
+@position balcony 0.3 0.7
 ```
 
 | Part | Description |
 |------|-------------|
-| Name | Unique identifier |
-| X | Horizontal fraction (0.0 = left, 1.0 = right) |
-| Y | Vertical fraction (0.0 = top, 1.0 = bottom) |
+| Name | Name to use in `[show]` and `[move]` |
+| X | Center of the character, from 0.0 (left edge) to 1.0 (right edge) |
+| Y | Where the feet are, from 0.0 (top edge) to 1.0 (bottom edge). Leave it out for the usual height |
+
+Change Y only for someone who really stands higher or lower, such as on a balcony. A value like `0.5` lifts the whole character by half a screen.
 
 Use in `[show]` and `[move]`:
 
 ```vns
+@position doorway 0.8
+@position balcony 0.3 0.7
 [show hero balcony neutral]
 [move hero doorway happy ease_out_cubic 500]
 ```
 
 ### Inline Positions (`at x,y`)
 
-Place characters at arbitrary coordinates without declaring:
+Use coordinates without declaring a name. X comes first, then optionally Y and the layer order:
 
 ```vns
-[show hero at 0.3,0.5]
-[show hero at 0.3,0.5 happy]
-[show hero at 0.3,0.5,10 happy]     # with layer order
-[move hero at 0.8,0.4 smile ease_out_back 500]
+[show hero at 0.3]
+[show hero at 0.3,0.95 happy]
+[show hero at 0.3,0.95,10 happy]
+[move hero at 0.8 smile ease_out_back 500]
 ```
 
 ### When to Use Each
@@ -217,12 +224,14 @@ Place characters at arbitrary coordinates without declaring:
 
 ## Layer Order
 
-Control which character renders in front:
+Where two characters overlap, the one with the higher layer number is in front:
 
 ```vns
-[show villain center neutral 0]      # behind
-[show hero center determined 10]     # in front
+[show villain center neutral 0]
+[show hero at 0.4 determined 10]
 ```
+
+Give them different positions. A character that is shown at or moved to a taken position replaces the one standing there.
 
 Default layer order by position:
 
@@ -253,22 +262,24 @@ Enable/disable global position mode:
 
 ### `[char charId at position]`
 
-Set the anchor position without animation:
+Sets the character's position. With global mode on, the character slides there. With global mode off, the position is only remembered and the character stays where it is:
 
 ```vns
 [char hero at center]
-[char hero at at 0.5,0.3]     # inline position
+[char hero at at 0.3]
 ```
 
 ### `[char charId move position ...]`
 
-Animated slide (same as `[move]` but provider-command form):
+Does the same as `[move]`:
 
 ```vns
 [char hero move right smile]
 [char hero move right smile ease_out_quad 500]
-[char hero move at 0.3,0.5 smile]
+[char hero move at 0.3 smile]
 ```
+
+Custom names from `@position` don't work in `[char]` commands. Use `[move]` for those.
 
 ### `[char charId show position expression]`
 
@@ -276,7 +287,7 @@ Show at position with expression:
 
 ```vns
 [char hero show center happy]
-[char hero show at 0.8,0.4 neutral]
+[char hero show at 0.8 neutral]
 ```
 
 ### `[char charId expression name]`
@@ -285,18 +296,15 @@ Change expression without moving:
 
 ```vns
 [char hero expression angry]
-[char hero expr surprised]       # shorthand
+[char hero expr surprised]
 [char hero expression worried dur=180]
-[char hero expression neutral 0] # instant switch, no crossfade
 ```
 
-Expression changes preserve the character's current slot, layer order, timeline
-offset, mirror state, and detached position. Expressions swap instantly by
-default; use a positive `dur` value to crossfade the old and new sprites.
+`expr` is short for `expression`. The character keeps its position and layer. Expressions change at once by default; `dur` crossfades from the old image to the new one in that many milliseconds.
 
 ### `[char charId hide]`
 
-Animated exit:
+Fades the character out, like `[hide hero]`:
 
 ```vns
 [char hero hide]
@@ -315,10 +323,10 @@ Animated exit:
 [show friend right neutral]
 
 hero: Did you hear what happened?
-[move hero at 0.3,0.5 neutral ease_out_quad 300]
+[move hero at 0.3 neutral ease_out_quad 300]
 
 friend: No, what?
-[move friend at 0.65,0.5 surprised ease_out_quad 300]
+[move friend at 0.65 surprised ease_out_quad 300]
 
 hero: The school festival is cancelled!
 [char friend expression shocked]
@@ -329,7 +337,7 @@ hero: The school festival is cancelled!
 ```vns
 [char villain global on]
 [screen shake 6 400]
-[show villain at -0.1,0.5 angry]
+[show villain at -0.1 angry]
 [move villain center angry ease_out_expo 400]
 villain: You thought you could hide?
 ```
@@ -337,9 +345,10 @@ villain: You thought you could hide?
 ### Fight Choreography
 
 ```vns
-@position start_left 0.2 0.6
-@position start_right 0.8 0.6
-@position clash_center 0.5 0.55
+@position start_left 0.2
+@position start_right 0.8
+@position clash_left 0.43
+@position clash_right 0.57
 
 [char hero global on]
 [char rival global on]
@@ -350,8 +359,8 @@ villain: You thought you could hide?
 [wait 500]
 
 # Charge
-[move hero clash_center determined ease_in_quad 250]
-[move rival clash_center smug ease_in_quad 250]
+[move hero clash_left determined ease_in_quad 250]
+[move rival clash_right smug ease_in_quad 250]
 [wait 260]
 
 # Impact
@@ -367,10 +376,10 @@ villain: You thought you could hide?
 ### Stage Blocking (3+ Characters)
 
 ```vns
-@position stage_l 0.15 0.6
-@position stage_cl 0.35 0.6
-@position stage_cr 0.65 0.6
-@position stage_r 0.85 0.6
+@position stage_l 0.15
+@position stage_cl 0.35
+@position stage_cr 0.65
+@position stage_r 0.85
 
 [char hero global on]
 [char friend global on]
@@ -383,10 +392,12 @@ villain: You thought you could hide?
 [show teacher stage_r neutral]
 
 teacher: Everyone, take your positions.
+# The friend leaves stage_cl before the hero takes it
+[move friend at 0.15 happy ease_out_quad 400]
 [move hero stage_cl determined ease_out_quad 400]
-[move friend stage_l happy ease_out_quad 400]
-# hero and friend swap positions
 ```
+
+The hero and the friend change places. `stage_l` is still taken when the friend starts, so the friend moves to the same spot by coordinates.
 
 ---
 
@@ -407,11 +418,12 @@ teacher: Everyone, take your positions.
 
 @background ballroom assets/backgrounds/ballroom.png
 
-@position dance_left 0.35 0.55
-@position dance_right 0.65 0.55
-@position dance_close 0.5 0.5
-@position dance_apart_l 0.2 0.6
-@position dance_apart_r 0.8 0.6
+@position dance_left 0.35
+@position dance_right 0.65
+@position dance_close_l 0.44
+@position dance_close_r 0.56
+@position dance_apart_l 0.2
+@position dance_apart_r 0.8
 
 @label start
 [bg ballroom]
@@ -436,8 +448,8 @@ hero: I... sure.
 narrator: The music swelled.
 
 # First step — close together
-[move hero dance_close neutral ease_in_out_sine 600]
-[move partner dance_close happy ease_in_out_sine 600]
+[move hero dance_close_l neutral ease_in_out_sine 600]
+[move partner dance_close_r happy ease_in_out_sine 600]
 [wait 700]
 
 # Spin apart
@@ -455,8 +467,8 @@ hero: You think so?
 [wait 700]
 
 # Final close
-[move hero dance_close happy ease_in_out_sine 800]
-[move partner dance_close wink ease_in_out_sine 800]
+[move hero dance_close_l happy ease_in_out_sine 800]
+[move partner dance_close_r wink ease_in_out_sine 800]
 
 narrator: In that moment, everything else faded away.
 [bgm_fadeout 3000]
@@ -465,14 +477,22 @@ narrator: In that moment, everything else faded away.
 
 ---
 
+## When `[move]` Isn't Enough
+
+For movement along several points, rotation, scaling or exact timing, animate the scene in Puppeteer instead of writing many `[move]` lines. Put the cursor on the line where the movement begins and press **Ctrl/Cmd+Shift+A**. Press **Apply & Return** to write the animation into the script at that line.
+
+The **Timing** menu in Puppeteer spaces selected keyframes evenly, reverses a movement or lets several characters start one after another. See [Author a first pose](../../editor/puppeteer/puppeteer-editor-guide.md#author-a-first-pose) and [Multi-Selection](../../editor/puppeteer/puppeteer-editor-guide.md#multi-selection).
+
+---
+
 ## Key Takeaways
 
-1. `[char hero global on]` enables smooth sliding (required for choreography)
+1. `[char hero global on]` makes a character slide instead of fading from place to place
 2. `[move charId position expression easing durationMs]` slides characters
-3. 25 easing curves from `linear` to `ease_in_out_bounce`
-4. `@position name x y` declares reusable custom positions
-5. `at x,y` provides inline arbitrary positioning
-6. Layer order (integer after expression) controls front/back rendering
+3. An easing curve such as `ease_out_cubic` decides how the movement speeds up and slows down
+4. `@position name x` declares a position of your own; Y is the height of the feet and optional
+5. `at x` or `at x,y` places a character without declaring a name
+6. Two characters can't hold the same position; the second one replaces the first
 7. `[char]` subcommands: `global`, `at`, `move`, `show`, `expression`, `hide`
 8. Combine moves with `[wait]`, `[screen shake]`, and `[sfx]` for cinematic choreography
 

@@ -1,282 +1,117 @@
 # Character Framing & Sprites
 
-Complete guide to configuring how character sprites are positioned and scaled in VN dialogue scenes — height factor, baseline positioning, and interaction with the dialogue textbox.
-
-Style spec: `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiStyleSpec.java`
-Loader: `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiLayoutLoader.java`
-
----
-
-## Overview
-
-Character framing controls how character sprites appear on screen relative to the viewport and the dialogue textbox. Two keys -- `characterHeightFactor` and `characterBaselineY` -- determine the vertical scaling and grounding of all character sprites in dialogue scenes.
-
-These keys are defined in the same `config/ui/dialogue.layout` file as the textbox and choice button settings.
-
----
-
-## Keys
+Set how large characters are in the story and where they stand. Two keys in
+[`dialogue.layout`](dialogue-layout.md#file-location) apply to all characters:
 
 ```properties
 characterHeightFactor=0.85
-characterBaselineY=0.95
+characterBaselineY=1.0
 ```
 
-| Key | Type | Default | Range | Description |
-|-----|------|---------|-------|-------------|
-| `characterHeightFactor` | Double | *(none)* | 0.1--3.0 | Character sprite height as fraction of viewport height |
-| `characterBaselineY` | Double | *(none)* | -0.5--2.0 | Baseline Y position where sprites are grounded (fraction of viewport) |
+| Key | Default | Range | Description |
+|-----|---------|-------|-------------|
+| `characterHeightFactor` | 0.85 | 0.1–3 | Height of a character's image as a fraction of the scene's height. The width follows, so the image keeps its proportions. |
+| `characterBaselineY` | 1 | -0.5–2 | Where the bottom edge of the image is, as a fraction of the scene's height. 0 is the top of the screen and 1 the bottom. |
 
-Both keys are **optional**. When omitted, the engine uses its internal defaults for sprite scaling and positioning.
+The height counts the whole image, including transparent space around the figure. Export all expressions of a character
+with the same canvas size, or the character changes size with its expression.
 
----
-
-## How Framing Works
-
-### characterHeightFactor
-
-Controls the vertical size of character sprites relative to the viewport:
-
-- `0.5` = character fills 50% of the viewport height
-- `0.85` = character fills 85% of the viewport height
-- `1.0` = character fills the entire viewport height
-- `1.5` = character is 150% of the viewport height (top cropped off-screen)
-
-The engine scales the sprite proportionally -- width scales with height to preserve aspect ratio.
-
-### characterBaselineY
-
-Controls the vertical anchor point -- where the character's "feet" sit:
-
-- `0.0` = top of the screen
-- `0.75` = at the top edge of a standard textbox (textBoxY=0.75)
-- `0.95` = near the bottom of the screen (slight margin)
-- `1.0` = bottom edge of the viewport
-
-The sprite is drawn with its bottom edge at `viewport_height * characterBaselineY`.
-
----
+> [!IMPORTANT]
+> An image with the same proportions as the scene, such as 1920 × 1080 in a 16:9 game, counts as already framed. It fills
+> the screen, and both keys are ignored for it. The character's own `scale` still applies.
 
 ## Examples
 
-### Standard VN (Characters Above Textbox)
-
-Characters fill most of the screen height, feet just above the textbox:
+### Standing at the Bottom Edge
 
 ```properties
-textBoxY=0.75
-textBoxHeight=0.25
-
 characterHeightFactor=0.85
-characterBaselineY=0.95
+characterBaselineY=1.0
 ```
 
-Result: Characters are tall (85% of screen), grounded near the bottom. Their lower body overlaps the textbox slightly (textbox is semi-transparent, so this is intentional).
+The whole figure is visible, with the textbox in front of its legs.
 
-### Characters Fully Above Textbox
-
-No overlap with the textbox:
+### Standing on the Textbox
 
 ```properties
 textBoxY=0.75
-textBoxHeight=0.25
-
 characterHeightFactor=0.70
 characterBaselineY=0.75
 ```
 
-Result: Characters are 70% screen height, feet exactly at the textbox top edge. No overlap.
+The textbox covers nothing, which suits an opaque one.
 
-### Tall Characters (Cropped at Top)
-
-For close-up, dramatic framing:
+### Waist-Up
 
 ```properties
-characterHeightFactor=1.2
-characterBaselineY=1.0
+characterHeightFactor=1.5
+characterBaselineY=1.6
 ```
 
-Result: Characters are 120% of screen height -- heads cropped at the top. Feet at the very bottom. Creates an intimate, imposing feel.
+The image is one and a half times as high as the screen and continues below it. The head is 10% below the top edge,
+because the top of the image is at `characterBaselineY - characterHeightFactor`.
 
-### Small Characters (Distant)
-
-For wide establishing shots or chibi-style:
+### Distant Figures
 
 ```properties
 characterHeightFactor=0.40
 characterBaselineY=0.85
 ```
 
-Result: Small characters in the lower portion of the screen.
+## Choosing Values
 
-### Centered Characters (ADV Style)
+The top of the image is at `characterBaselineY - characterHeightFactor`. If that is negative, the upper part is cut off.
 
-For full-screen text boxes where characters float in the middle:
+| To | Change |
+|---|---|
+| Show more of the legs | Lower `characterHeightFactor` or `characterBaselineY` |
+| Get a close-up | Raise both by the same amount, so that the head stays in place |
+| Make the textbox cover less | Lower `characterBaselineY`, or make the textbox smaller |
 
-```properties
-textBoxX=0.05
-textBoxY=0.05
-textBoxWidth=0.9
-textBoxHeight=0.9
-
-characterHeightFactor=0.60
-characterBaselineY=0.70
-```
-
-Result: Characters are moderately sized and centered vertically behind the text overlay.
-
-### Waist-Up Portraits
-
-Common in mobile VNs:
-
-```properties
-characterHeightFactor=0.55
-characterBaselineY=0.95
-```
-
-Result: Only the upper body is visible. The lower portion is "off-screen" below the viewport.
-
----
-
-## Interaction with Textbox
-
-Character sprites render **behind** the dialogue textbox. The textbox's `textBoxOpacity` and `textBoxColor` determine how visible characters are through the textbox area:
-
-```properties
-# Semi-transparent textbox -- characters visible through it
-textBoxColor=#000000AA
-textBoxOpacity=0.7
-characterHeightFactor=0.90
-characterBaselineY=0.95
-```
-
-```properties
-# Opaque textbox -- characters only visible above it
-textBoxColor=#1A1A2EFF
-textBoxOpacity=1.0
-characterHeightFactor=0.70
-characterBaselineY=0.75
-```
-
-### Recommended Combinations
-
-| Style | textBoxY | textBoxOpacity | heightFactor | baselineY | Notes |
-|-------|----------|----------------|-------------|-----------|-------|
-| Classic VN | 0.75 | 0.85 | 0.85 | 0.95 | Characters peek through textbox |
-| No overlap | 0.75 | 1.0 | 0.70 | 0.75 | Clean separation |
-| Dramatic | 0.80 | 0.70 | 1.10 | 1.0 | Large sprites, slight crop |
-| Mobile | 0.70 | 0.90 | 0.55 | 0.90 | Compact, waist-up |
-| ADV | 0.05 | 0.92 | 0.60 | 0.70 | Full-screen text overlay |
-
----
-
-## Interaction with VNS Show Command
-
-The VNS `[show]` command positions characters at named positions (left, center, right, etc.). `characterHeightFactor` and `characterBaselineY` apply globally to all positions:
-
-```vns
-[show hero center]
-[show villain right]
-```
-
-Both `hero` and `villain` use the configured `characterHeightFactor`, with feet
-at `characterBaselineY`. A character-level `scale=` multiplier can adjust either
-character's final base size.
-
-### Layering
-
-When multiple characters are on screen, their left-to-right order determines default z-order. The VNS `[show]` command supports explicit layer control:
-
-```vns
-[show hero center happy 2]
-[show villain right angry 1]
-```
-
-Layer order is independent of character framing -- framing controls size/position, layering controls draw order.
-
----
+Characters are drawn behind the textbox. How much shines through it depends on the opacity of
+[`textBoxColor`](dialogue-layout.md#textbox-visual-style).
 
 ## Per-Character Scale
 
-The layout file establishes the global framing base. To give a specific
-character a persistent relative size, declare `scale=` in VNS:
+Give a character a size relative to the others with `scale` in VNS:
 
 ```vns
 @character hero "Aria" scale=1.12
 @character companion "Kai" scale=0.94
 ```
 
-The allowed range is `0.1`--`3.0`; omitted scales default to `1.0`. The
-multiplier applies automatically whenever the character is rendered, including
-after hide/show cycles and expression changes.
+The range is 0.1–3, and the default is 1. The height is then:
 
 ```text
-final base height = viewport height × characterHeightFactor × character scale
+scene height × characterHeightFactor × scale
 ```
 
-`characterBaselineY` remains global. Use positioning, sprite-canvas padding, or
-timeline transforms when an individual character also needs a different visual
-grounding. Timeline `scaleX`/`scaleY` values multiply the already-scaled base and
-are appropriate for temporary animation rather than default proportions.
+Use `scale` for how tall someone is. For a movement or a temporary zoom, use a timeline, whose `scaleX` and `scaleY`
+multiply this size.
 
----
+## Changing the Framing in a Scene
 
-## Complete Example
+A script can override both values, for example for a close-up:
 
-```properties
-# config/ui/dialogue.layout -- character framing section
-
-# ── Textbox (for context) ──
-textBoxX=0.0
-textBoxY=0.75
-textBoxWidth=1.0
-textBoxHeight=0.25
-textBoxColor=#0A0A1ADD
-textBoxOpacity=0.88
-
-# ── Character Framing ──
-# Characters fill 85% of screen height
-characterHeightFactor=0.85
-
-# Feet positioned near the bottom (overlapping textbox slightly)
-characterBaselineY=0.95
+```vns
+[set ui.characterHeightFactor 1.28]
+[set ui.characterBaselineY 1.4]
 ```
 
----
+See [VNS Variables](../../../vns/language/vns-variables.md).
 
-## Runtime Validation Checklist
+## Position and Order
 
-- [ ] Character sprites appear at the expected size relative to the viewport
-- [ ] Characters are grounded at the expected vertical position
-- [ ] With multiple characters on screen, they all use the same scaling
-- [ ] Characters don't clip awkwardly at the top of the screen (if heightFactor > 1.0, this is intentional)
-- [ ] The relationship between character feet and textbox top looks correct
-- [ ] Semi-transparent textbox shows characters behind it
-- [ ] Opaque textbox cleanly separates from characters above
-- [ ] At different window sizes, character proportions remain consistent
-- [ ] Sprite position names (left, center, right) distribute correctly
+Where characters stand from left to right, and who is in front, is decided by the script and not by this file:
 
----
+```vns
+[show hero center happy 2]
+[show villain right angry 1]
+```
 
-## Common Mistakes
-
-**Characters too small:**
-`characterHeightFactor=0.3` makes characters tiny. For standard VN, use 0.7--0.9.
-
-**Characters floating above the ground:**
-`characterBaselineY` is too low (e.g., 0.5). Increase it toward 0.9--1.0.
-
-**Characters hidden behind opaque textbox:**
-If `textBoxOpacity=1.0` and `characterBaselineY > textBoxY`, the lower portion of characters is invisible. Either reduce opacity or raise the baseline above the textbox.
-
-**Unexpected cropping:**
-`characterHeightFactor=1.5` means the top 33% of the character is above the viewport. This is valid for dramatic effect but surprising if unintentional.
-
----
+See [VNS Characters & Sprites](../../../vns/presentation/vns-characters.md).
 
 ## Related Docs
 
 - [Dialogue Layout & Style](dialogue-layout.md)
-- [Choice Buttons](choice-buttons.md)
 - [VNS Characters & Sprites](../../../vns/presentation/vns-characters.md)
-- [VNS Transitions](../../../vns/presentation/vns-transitions.md)

@@ -5,7 +5,22 @@ JVN menu presentation is driven by two complementary systems:
 1. **Theme layer** (`menu.theme`) for shared visual styling.
 2. **Menu profile layer** (`menu.registry`, `*.menu`, `*.layout`, `*.style`) for dynamic screen/content/action structure.
 
-This page covers both.
+## Set the title picture
+
+Put the picture in your project and add this line to **`config/menu/menus/main.menu`**.
+Keep the menu's existing items and actions.
+
+```properties
+backgroundAsset=assets/backgrounds/title.png
+```
+
+Restart the game and check the title before entering a story. For an ordinary title
+the renderer tries the screen image, then the style image, then the style color.
+A default color can cover the fallback `backgroundImage` in `menu.theme`.
+A custom theme with blur or reduced image opacity can take a separate backdrop
+path, as can the tutorial. Check for a conflicting screen asset before testing it.
+See [menu backgrounds](../../scripting/ui/menus/menu-styles.md#background) for the
+submenu and gameplay exceptions.
 
 ## Theme File (`config/menu/theme/menu.theme`)
 
@@ -69,7 +84,8 @@ label.quit=Quit
 ### Title assets
 
 ```properties
-backgroundImage=game/images/title_bg.png
+backgroundImage=assets/backgrounds/title.png
+backgroundImageOpacity=0.85
 logoImage=game/images/logo.png
 logoX=0.5
 logoY=0.15
@@ -182,7 +198,8 @@ itemSelectedColor=#8cff66
 
 Action parsing supports aliases and `action:target` shorthand.
 
-Core action types:
+Check [which actions work on each screen](../../scripting/ui/layout/structure/menu-actions.md#where-each-action-works) before wiring a button. The available actions include
+- `gallery` and `music_room`
 - `new_game`
 - `run_script`
 - `load_menu`

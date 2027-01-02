@@ -63,7 +63,7 @@ studio.example.tools.dialogue-report
 
 `ScriptCommandInvocation.arguments()` contains tokens after VNS quoting and escaping have been processed. A command must validate count, type, range, and project state itself.
 
-Treat `variables()` as read-only. Return assignments in `ScriptCommandResult.variables()`:
+Treat `variables()` as read-only. The host can pass a live map. Return assignments in `ScriptCommandResult.variables()`.
 
 ```java
 return new ScriptCommandResult(
@@ -72,7 +72,7 @@ return new ScriptCommandResult(
     Map.of("inventory.lastCreated", createdItemId));
 ```
 
-JVN applies returned assignments after successful execution. Exceptions enter normal interop error reporting. Commands execute synchronously, so blocking I/O will block scene progress.
+The runtime copies each returned assignment into VNS state. It does not display `value()` as dialogue. Use a returned variable in a dialogue line to show it. Exceptions enter normal interop error reporting. Commands execute synchronously, so blocking I/O will block scene progress.
 
 ## Threading matrix
 
@@ -93,7 +93,7 @@ Thread assignments beyond those documented are not compatibility guarantees. Plu
 - Optional text in descriptors is normalized to an empty string.
 - Optional collections are normalized to immutable empty collections.
 - Registry IDs, implementations, required descriptor fields, and dependency IDs reject `null` or blank values.
-- Snapshot collections returned by the API are immutable.
+- The invocation copies the argument list. Its variables map can reference live state, so copy the values needed for any later work.
 
 ## Error behavior
 

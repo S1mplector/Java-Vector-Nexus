@@ -20,8 +20,8 @@ Source reference:
 | JES → VNS (dialogue) | `call "startVns" { ... }` | JesVnBridge, BridgedVnScene |
 | VNS → Java | `[java Class#method args]` | Reflection |
 | JES → Java | `call "handler"` | registerCall / setActionHandler |
-| Java → JES | `JesLoader.load()` + `engine.push()` | Direct API |
-| Java → VNS | `VnScenarioLoader` + `engine.push()` | Direct API |
+| Java → JES | `JesLoader.load()` + `engine.scenes().push(scene)` | Direct API |
+| Java → VNS | `VnScenarioLoader` + `engine.scenes().push(scene)` | Direct API |
 | VNS ↔ JES (animation) | `timeline { ... }` | Inline timeline / TimelineRunner |
 
 ---
@@ -49,10 +49,11 @@ The most common pattern — a VNS story launches a JES gameplay scene, gets resu
 [show hero center neutral]
 hero: Time to set a new high score!
 
-# Push a JES scene — VNS pauses, JES takes over
+# Push a JES scene and stop on a dialogue node until it returns
 # "label arcade_done" — where VNS resumes after JES returns
 # "with difficulty=hard lives=3" — launch parameters sent to JES
 [jes push game/minigames/shooter.jes label arcade_done with difficulty=hard lives=3]
+narrator: The game is starting.
 
 # ── VNS resumes here when JES calls "return" ──
 @label arcade_done
@@ -61,7 +62,7 @@ hero: Time to set a new high score!
 hero: I scored ${score} points! Rank: ${rank}!
 
 [if score > best_score]
-  [set best_score score]
+  [eval best_score = score]
   [hud New High Score!]
 [endif]
 
@@ -109,71 +110,54 @@ scene "Shooter" {
     playAudio "assets/audio/bgm/arcade.ogg" { volume: 0.6 loop: true bgm: true }
     wait 1000
     call "spawnWave" { count: 5 speed: 80 }
-    waitForCall { name: "waveCleared" }
+    waitForCall "waveCleared"
     wait 500
     call "spawnWave" { count: 8 speed: 120 }
-    waitForCall { name: "waveCleared" }
+    waitForCall "waveCleared"
     wait 500
     call "spawnWave" { count: 12 speed: 160 }
-    waitForCall { name: "allDone" }
+    waitForCall "allDone"
   }
 }
 ```
 
 ### Java Glue
 
+First test the round trip without a game controller. Replace the shooter timeline with this
+block inside its scene. After one second Yuki should report 1200 points and rank A.
+
+```jes
+timeline {
+  wait 1000
+  call "return" { score: 1200 rank: "A" time_ms: 1000 }
+}
+```
+
+The shooter above is a game design example. Wire movement, fire and exit to your own handlers. To run the waves, a Java host must provide
+`spawnWave`, signal `waveCleared` after each of the first two waves, and end the game.
+The stock `[jes push]` loader has no callback for installing your own handlers before
+`init`. In a custom loader, keep scores in your game controller. For a scene with the
+runtime return handler installed, a completion handler can forward its values like this.
+
 ```java
-// Register handlers before the scene is pushed
-// (RuntimeVnInterop does this automatically for "init" and "return",
-//  but you register game-specific handlers from Java)
-
-scene.registerCall("init", props -> {
-    // Receive launch params from VNS [jes push ... with difficulty=hard lives=3]
-    String difficulty = (String) props.getOrDefault("difficulty", "normal");
-    int lives = Integer.parseInt(String.valueOf(props.getOrDefault("lives", "3")));
-    
-    setupDifficulty(difficulty);
-    scene.setVar("lives", lives);
-    scene.setVar("score", 0);
-});
-
-scene.registerCall("spawnWave", props -> {
-    int count = Integer.parseInt(String.valueOf(props.getOrDefault("count", "5")));
-    double speed = Double.parseDouble(String.valueOf(props.getOrDefault("speed", "100")));
-    waveManager.spawn(count, speed, () -> {
-        // When all enemies in this wave are defeated:
-        scene.invokeCall("waveCleared", Map.of());
-    });
-});
-
 scene.registerCall("endGame", props -> {
-    double score = scene.getVar("score");
-    long timeMs = System.currentTimeMillis() - startTime;
-    String rank = score >= 1000 ? "S" : score >= 500 ? "A" : "B";
-    
-    // Return to VNS — this pops JES, injects variables, jumps to label
+    int score = ((Number) props.getOrDefault("score", 0)).intValue();
     scene.invokeCall("return", Map.of(
-        "score", String.valueOf((int) score),
-        "rank", rank,
-        "time_ms", String.valueOf(timeMs)
+        "score", score,
+        "rank", score >= 1000 ? "S" : score >= 500 ? "A" : "B",
+        "time_ms", props.getOrDefault("time_ms", 0)
     ));
 });
 ```
 
 ### What Happens at Runtime
 
-```text
-1. VNS hits [jes push shooter.jes label arcade_done with difficulty=hard lives=3]
-2. RuntimeVnInterop loads shooter.jes → creates JesScene2D
-3. Registers "return" handler (pops JES, copies props to VNS vars, jumps to label)
-4. Pushes JES scene onto Engine scene stack
-5. Fires "init" call with { difficulty: "hard", lives: "3" }
-6. VNS pauses (no update() calls)
-7. JES runs gameplay...
-8. Player finishes → "endGame" handler fires → invokeCall("return", {...})
-9. "return" handler: pops JES, sets VNS vars (score, rank, time_ms), jumps to @label arcade_done
-10. VNS resumes with ${score}, ${rank}, ${time_ms} available
-```
+1. The runtime loads the scene and installs the return handler. If `with` supplied
+   properties, it invokes `init` before pushing the scene.
+2. VNS can still process commands in the same update. The narrator line stops it
+   before it reads a score that has yet to arrive.
+3. The scene calls `return`. The runtime copies its values into story variables,
+   pops the scene and jumps to `arcade_done`, skipping the waiting line.
 
 ---
 
@@ -187,15 +171,13 @@ A JES gameplay scene launches a VNS dialogue segment when the player interacts w
 scene "Town" {
   entity "player" {
     component Character2D {
+      controllable: true
       spriteSheet: "assets/characters/hero_walk.png"
-      x: 400 y: 300 w: 32 h: 48
+      x: 400 y: 300 drawW: 32 drawH: 48
       frameW: 32 frameH: 48
-      animations: {
-        idle: { row: 0 frames: 1 speed: 0 }
-        walk_down: { row: 0 frames: 4 speed: 8 }
-        walk_up: { row: 3 frames: 4 speed: 8 }
-      }
-      currentAnim: "idle"
+      cols: 4
+      animations: "idle:0-0,down:0-3,left:4-7,right:8-11,up:12-15"
+      startAnim: "idle"
     }
   }
 
@@ -206,53 +188,26 @@ scene "Town" {
     }
   }
 
-  on key "ARROW_UP" do moveUp
-  on key "ARROW_DOWN" do moveDown
-  on key "ARROW_LEFT" do moveLeft
-  on key "ARROW_RIGHT" do moveRight
-  on key "SPACE" do interact
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
+  on key "SPACE" do talkToElder
 }
 ```
 
 ### Java — NPC Interaction Handler
 
-```java
-scene.registerCall("interactNpc", props -> {
-    String npcId = (String) props.get("npc");
-    
-    switch (npcId) {
-        case "npc_elder" -> {
-            // Launch VNS dialogue — JES pauses, VNS takes over
-            jesVnBridge.startVns(
-                "scripts/dialogue/elder.vns",  // VNS script to load
-                "greeting",                     // label to jump to
-                Map.of(                         // properties passed to VNS
-                    "npc", "elder",
-                    "player_level", String.valueOf(playerLevel)
-                ),
-                true    // push (not replace) — JES stays on stack
-            );
-        }
-        case "npc_merchant" -> {
-            jesVnBridge.startVns(
-                "scripts/dialogue/merchant.vns",
-                "shop",
-                Map.of("gold", String.valueOf(playerGold)),
-                true
-            );
-        }
-    }
-});
+For a scene you loaded in Java, attach the bridge once before pushing the scene.
+The Space binding in the town sends `talkToElder`. Your game can check which NPC is
+nearby before choosing a script.
 
-// When VNS dialogue ends, this fires automatically
-scene.registerCall("vnsEnded", props -> {
-    // VNS is done — JES resumes
-    // Check if VNS set any variables we care about
-    String result = (String) props.getOrDefault("result", "");
-    if ("bought_item".equals(result)) {
-        playerGold -= Integer.parseInt((String) props.getOrDefault("cost", "0"));
-    }
-});
+```java
+new JesVnBridge(engine).attach(scene);
+scene.registerCall("talkToElder", props -> scene.invokeCall("startVns", Map.of(
+    "script", "scripts/dialogue/elder.vns", "label", "greeting")));
+scene.registerCall("vnsEnded", props ->
+    System.out.println("Finished " + props.get("script")));
 ```
 
 ### VNS Script (`scripts/dialogue/elder.vns`)
@@ -265,22 +220,18 @@ scene.registerCall("vnsEnded", props -> {
 @charimg elder neutral assets/characters/elder/neutral.png
 @charimg elder wise assets/characters/elder/wise.png
 
-@background none
 
 @label greeting
 [show elder center neutral]
 elder: Ah, young adventurer. What brings you here?
 
+[menu]
 > Ask about the forest
   [show elder center wise]
   elder: The forest to the north is dangerous.
   elder: You'll need at least level 5 to survive.
-  [if player_level < 5]
-    elder: You're only level ${player_level}. Train more first.
-  [else]
-    elder: At level ${player_level}, you should be fine.
-    [flag elder_approved_forest]
-  [endif]
+  elder: Come back when you're ready.
+
   [jump farewell]
 
 > Ask about the town
@@ -290,6 +241,7 @@ elder: Ah, young adventurer. What brings you here?
 
 > Leave
   [jump farewell]
+[/menu]
 
 @label farewell
 elder: Safe travels, young one.
@@ -300,26 +252,10 @@ elder: Safe travels, young one.
 
 ### What Happens at Runtime
 
-```text
-1. Player walks near NPC, presses SPACE → "interact" action
-2. JES detects NPC collision → fires "interactNpc" handler
-3. Java calls jesVnBridge.startVns("elder.vns", "greeting", props, true)
-4. JesVnBridge:
-   a. Loads VnScenario from elder.vns
-   b. Creates BridgedVnScene (extends VnScene)
-   c. Sets onExit: resume JES + fire "vnsEnded"
-   d. Injects launch props as VNS variables (player_level, npc)
-   e. Jumps to @label greeting
-   f. Pushes BridgedVnScene onto Engine stack
-   g. Pauses JES scene
-5. VNS dialogue plays normally...
-6. Player reaches [end]
-7. BridgedVnScene.onExit fires:
-   a. Pops VNS from stack
-   b. Resumes JES (setPaused(false))
-   c. Fires "vnsEnded" call on JES scene
-8. JES gameplay continues
-```
+The bridge pushes a new story and pauses the town. When the story finishes,
+the town resumes and receives `vnsEnded` with the script and optional starting label.
+Extra properties on `startVns` do not initialize story variables. For a custom transfer
+of inventory or quest state, construct a story as in recipe 5.
 
 ---
 
@@ -347,9 +283,11 @@ A JES overworld where the player can enter VNS story segments and return, with s
 [show hero center neutral]
 narrator: Welcome to the hub town.
 
+[menu]
 > Explore the world
   # Launch JES overworld — hero moves around, talks to NPCs, fights
-  [jes push game/overworld/town.jes label returned_from_world with gold=${gold} level=${level}]
+  [jes push game/overworld/town.jes label returned_from_world with gold=500 level=1]
+  [wait 1]
 
 > Visit the shop
   [gosub shop_scene]
@@ -362,12 +300,13 @@ narrator: Welcome to the hub town.
 
 > Quit
   [end]
+[/menu]
 
 # ── JES returns here with updated state ──
 @label returned_from_world
 # JES set these vars on return:
 narrator: Back in town. Gold: ${gold}, Level: ${level}
-[if quest_completed == "true"]
+[if quest_completed]
   [inc quests_done]
   narrator: Quest complete! Total: ${quests_done}
 [endif]
@@ -384,17 +323,13 @@ narrator: The shop is under construction.
 scene "TownOverworld" {
   entity "player" {
     component Character2D {
+      controllable: true
       spriteSheet: "assets/characters/hero_overworld.png"
-      x: 400 y: 300 w: 32 h: 48
+      x: 400 y: 300 drawW: 32 drawH: 48
       frameW: 32 frameH: 48
-      animations: {
-        idle: { row: 0 frames: 1 speed: 0 }
-        walk_down: { row: 0 frames: 4 speed: 8 }
-        walk_left: { row: 1 frames: 4 speed: 8 }
-        walk_right: { row: 2 frames: 4 speed: 8 }
-        walk_up: { row: 3 frames: 4 speed: 8 }
-      }
-      currentAnim: "idle"
+      cols: 4
+      animations: "idle:0-0,down:0-3,left:4-7,right:8-11,up:12-15"
+      startAnim: "idle"
     }
   }
 
@@ -413,62 +348,31 @@ scene "TownOverworld" {
     }
   }
 
-  on key "ARROW_UP" do moveUp
-  on key "ARROW_DOWN" do moveDown
-  on key "ARROW_LEFT" do moveLeft
-  on key "ARROW_RIGHT" do moveRight
-  on key "SPACE" do interact
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
+  on key "SPACE" do talkToElder
   on key "ESCAPE" do returnToHub
 }
 ```
 
 ### Java — Overworld Bridge
 
+Keep the overworld values in the game controller. Register the `talkToElder` handler from recipe 2 on the overworld too. That conversation
+has its own story state. Its completion event identifies the script that ended.
+Use an explicit return from the overworld to send results to the hub.
+
 ```java
-scene.registerCall("init", props -> {
-    int gold = Integer.parseInt(String.valueOf(props.getOrDefault("gold", "0")));
-    int level = Integer.parseInt(String.valueOf(props.getOrDefault("level", "1")));
-    scene.setVar("gold", gold);
-    scene.setVar("level", level);
-    
-    // Update HUD
-    scene.findEntity("gold_label", Label2D.class)
-        .ifPresent(l -> l.setText("Gold: " + gold));
-});
-
-scene.registerCall("interactNpc", props -> {
-    String npc = (String) props.get("npc");
-    if ("quest_npc".equals(npc)) {
-        // Launch quest dialogue in VNS
-        jesVnBridge.startVns(
-            "scripts/dialogue/quest.vns",
-            "quest_offer",
-            Map.of(
-                "gold", String.valueOf((int) scene.getVar("gold")),
-                "level", String.valueOf((int) scene.getVar("level"))
-            ),
-            true
-        );
-    }
-});
-
-scene.registerCall("vnsEnded", props -> {
-    // VNS dialogue finished — check if quest was accepted
-    String accepted = (String) props.getOrDefault("quest_accepted", "false");
-    if ("true".equals(accepted)) {
-        startQuestGameplay();
-    }
-});
-
-scene.registerCall("returnToHub", props -> {
-    // Return to VNS hub with current state
-    scene.invokeCall("return", Map.of(
-        "gold", String.valueOf((int) scene.getVar("gold")),
-        "level", String.valueOf((int) scene.getVar("level")),
-        "quest_completed", String.valueOf(questCompleted)
-    ));
-});
+// Inside the controller, with the runtime return handler installed
+scene.registerCall("returnToHub", props -> scene.invokeCall("return", Map.of(
+    "gold", gold, "level", level, "quest_completed", questCompleted)));
 ```
+
+To try this without a controller, add a timeline with
+`call "return" { gold: 550 level: 2 quest_completed: true }` after a short wait.
+Use a short wait after the push, as in recipe 1, to keep story execution
+from reaching the result before the scene returns.
 
 ---
 
@@ -491,35 +395,31 @@ Embed JES-style animation directly in a VNS script for cinematic moments without
 @label start
 [bg cliff]
 [char hero global on]
-[show hero far_left neutral]
+[show hero center neutral]
 narrator: The wind howled at the cliff's edge.
 
-# Inline timeline — runs inside VNS, no JES scene needed
 timeline {
-  entity "hero" {
-    0ms { x: 100, y: 396 }
-    600ms { x: 640, y: 396, easing: ease_out_cubic }
-  }
-  cameraMove 600ms 0 0 0.95
-  playAudio "assets/audio/sfx/footsteps_run.ogg"
+  move "hero" { x: -540 dur: 0 }
+  wait 50
+  move "hero" { x: 0 dur: 600 easing: ease_out_cubic }
+  playAudio "assets/audio/sfx/footsteps_run.ogg" { volume: 0.7 }
 }
 
-[wait 700]
 [show hero center determined]
 hero: I made it!
 
-# Another inline timeline for dramatic camera
+# Move the hero closer as the wind picks up
 timeline {
-  cameraMove 500ms 0 -20 1.1
-  playAudio "assets/audio/sfx/wind_strong.ogg"
+  scale "hero" { sx: 1.1 sy: 1.1 dur: 500 }
+  playAudio "assets/audio/sfx/wind_strong.ogg" { volume: 0.8 }
 }
 
 [wait 600]
 narrator: The view was breathtaking.
 
-# Reset camera
+# Reset the scale
 timeline {
-  cameraMove 400ms 0 0 1.0
+  scale "hero" { sx: 1 sy: 1 dur: 400 }
 }
 [wait 500]
 
@@ -530,7 +430,7 @@ timeline {
 
 | Approach | Best For |
 |----------|----------|
-| Inline `timeline {}` | Quick camera moves, character slides, audio cues **within VNS** |
+| Inline `timeline {}` | Character scaling, slides, audio cues **within VNS** |
 | `[jes push]` | Full gameplay, physics, input handling, complex scenes |
 | Puppeteer export | Pre-authored complex animations (many entities, many keyframes) |
 
@@ -542,87 +442,35 @@ For maximum control, Java code can create, configure, and push both scene types.
 
 ### Creating and Pushing a JES Scene
 
+These fragments run inside a Java host with an `Engine engine`. Handle loading
+exceptions at the call site. Attach the bridge to enable `startVns` and timeline audio.
+
 ```java
-public class GameLauncher {
-    
-    public void startMinigame(Engine engine, String difficulty) {
-        // Load JES scene
-        InputStream in = getClass().getResourceAsStream("/game/scenes/puzzle.jes");
-        JesScene2D scene = JesLoader.load(in);
-        
-        // Register handlers
-        scene.registerCall("init", props -> {
-            setupPuzzle(difficulty);
-        });
-        
-        scene.registerCall("puzzleSolved", props -> {
-            int score = (int) scene.getVar("score");
-            
-            // Pop JES and push a VNS reward scene
-            engine.scenes().pop();
-            startRewardScene(engine, score);
-        });
-        
-        // Set audio callback
-        scene.setAudioCallback((path, volume, loop, isBgm) -> {
-            engine.getAudio().play(path, volume, loop, isBgm);
-        });
-        
-        // Push onto engine
-        engine.scenes().push(scene);
-        
-        // Fire init
-        scene.invokeCall("init", Map.of("difficulty", difficulty));
-    }
-    
-    public void startRewardScene(Engine engine, int score) {
-        // Load VNS script
-        VnScenario scenario = new VnScenarioLoader().load("scripts/rewards/puzzle_complete.vns");
-        VnScene vnScene = new VnScene(scenario);
-        
-        // Configure
-        vnScene.setInterop(engine.getVnInteropFactory().create(engine));
-        vnScene.setAudioFacade(engine.getAudio());
-        
-        // Inject variables
-        vnScene.getState().getVariables().put("score", score);
-        vnScene.getState().getVariables().put("rank", score >= 100 ? "S" : "A");
-        
-        // Push
-        engine.scenes().push(vnScene);
-    }
-}
+JesScene2D scene = JesLoader.load(Files.newInputStream(Path.of("game/scenes/puzzle.jes")));
+new JesVnBridge(engine).attach(scene);
+scene.registerCall("puzzleSolved", props -> scene.invokeCall("startVns", Map.of(
+    "script", "scripts/rewards/puzzle_complete.vns")));
+engine.scenes().push(scene);
 ```
 
 ### Creating and Pushing a VNS Scene
 
+When the reward script needs the puzzle score, set it directly before pushing.
+This example assumes the host provides an audio facade and an integer score.
+
 ```java
-public void startDialogue(Engine engine, String scriptPath, String label,
-                           Map<String, Object> variables) {
-    VnScenario scenario = new VnScenarioLoader().load(scriptPath);
-    VnScene vnScene = new VnScene(scenario);
-    
-    // Wire up interop and audio
-    vnScene.setInterop(engine.getVnInteropFactory().create(engine));
-    vnScene.setAudioFacade(engine.getAudio());
-    
-    // Apply settings from engine
-    VnSettings s = vnScene.getState().getSettings();
-    s.setTextSpeed(engine.getSettings().getTextSpeed());
-    s.setBgmVolume(engine.getSettings().getBgmVolume());
-    s.setSfxVolume(engine.getSettings().getSfxVolume());
-    
-    // Inject variables
-    variables.forEach((k, v) -> vnScene.getState().getVariables().put(k, v));
-    
-    // Jump to label if specified
-    if (label != null) {
-        vnScene.jumpToLabel(label);
-    }
-    
-    engine.scenes().push(vnScene);
-}
+String script = "scripts/rewards/puzzle_complete.vns";
+VnScenario scenario = new VnScenarioLoader().load(script);
+VnScene reward = new VnScene(scenario);
+reward.getState().setSourceScriptName(script);
+reward.getState().setVariable("score", score);
+reward.setInterop(new RuntimeVnInterop(engine));
+reward.setAudioFacade(audio);
+engine.scenes().push(reward);
 ```
+
+The host owns the lifetime of this plain `VnScene`. Use the bridge for automatic
+return to a paused JES scene.
 
 ---
 
@@ -687,8 +535,9 @@ scene "HUD" {
 scene "DungeonFloor1" {
   entity "player" {
     component Character2D {
+      controllable: true
       spriteSheet: "assets/characters/hero.png"
-      x: 100 y: 300 w: 32 h: 48
+      x: 100 y: 300 drawW: 32 drawH: 48
       frameW: 32 frameH: 48
     }
     component PhysicsBody2D { shape: "box" w: 28 h: 44 }
@@ -699,17 +548,19 @@ scene "DungeonFloor1" {
   entity "enemy_goblin" {
     component Character2D {
       spriteSheet: "assets/enemies/goblin.png"
-      x: 500 y: 300 w: 32 h: 32
+      x: 500 y: 300 drawW: 32 drawH: 32
       frameW: 32 frameH: 32
     }
     component PhysicsBody2D { shape: "box" w: 28 h: 28 }
     component Stats { hp: 30 maxHp: 30 atk: 8 def: 3 }
-    component Ai2D { behavior: "chase" target: "player" speed: 60 range: 200 }
+    component Ai2D { type: "chase" target: "player" moveSpeed: 60 aggroRange: 200 }
   }
 
-  on key "ARROW_UP" do moveUp
-  on key "ARROW_DOWN" do moveDown
-  on key "SPACE" do attack { target: "nearest_enemy" }
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
+  on key "SPACE" do attack
   on key "I" do openInventory
   on key "ESCAPE" do returnToVns
 
@@ -730,14 +581,14 @@ A JES scene where specific gameplay events trigger VNS cutscenes mid-gameplay.
 ```jes
 scene "BossArena" {
   entity "player" {
-    component Character2D { ... }
+    component Character2D { spriteSheet: "assets/characters/hero.png" x: 150 y: 300 }
     component Stats { hp: 100 maxHp: 100 atk: 20 def: 10 }
   }
 
   entity "boss" {
-    component Character2D { ... }
+    component Character2D { spriteSheet: "assets/characters/boss.png" x: 450 y: 300 }
     component Stats { hp: 500 maxHp: 500 atk: 30 def: 15 }
-    component Ai2D { behavior: "guard" target: "player" speed: 40 range: 300 attackRange: 50 }
+    component Ai2D { type: "guard" target: "player" moveSpeed: 40 aggroRange: 300 attackRange: 50 }
   }
 
   timeline {
@@ -748,49 +599,17 @@ scene "BossArena" {
 
 ### Java — Phase Transitions
 
+Install this handler once on the bridged scene. The boss controller should invoke
+`phaseTwo` once as HP crosses half its maximum. Track the phase in the controller
+so a later update below the threshold cannot open the same cutscene again.
+
 ```java
-scene.registerCall("init", props -> {
-    bossPhase = 1;
-    bossMaxHp = 500;
-});
-
-// Called every frame in update loop
-public void checkBossPhase(JesScene2D scene) {
-    double bossHp = scene.getEntityStat("boss", "hp");
-    
-    // Phase 2 cutscene at 50% HP
-    if (bossPhase == 1 && bossHp <= bossMaxHp * 0.5) {
-        bossPhase = 2;
-        
-        // Pause JES and show a VNS cutscene
-        jesVnBridge.startVns(
-            "scripts/boss/phase2_cutscene.vns",
-            "phase2",
-            Map.of("boss_hp", String.valueOf((int) bossHp)),
-            true  // push — JES stays underneath
-        );
-    }
-    
-    // Victory cutscene at 0 HP
-    if (bossHp <= 0) {
-        jesVnBridge.startVns(
-            "scripts/boss/victory.vns",
-            "victory",
-            Map.of(
-                "player_hp", String.valueOf((int) scene.getEntityStat("player", "hp")),
-                "time_elapsed", String.valueOf(elapsedSeconds)
-            ),
-            true
-        );
-    }
-}
-
-// VNS cutscene finishes → gameplay resumes
+String cutscene = "scripts/boss/phase2_cutscene.vns";
+scene.registerCall("phaseTwo", props -> scene.invokeCall("startVns",
+    Map.of("script", cutscene, "label", "phase2")));
 scene.registerCall("vnsEnded", props -> {
-    if (bossPhase == 2) {
-        // Boss enrages after cutscene
-        scene.setEntityStat("boss", "atk", 45);
-        scene.setEntityStat("boss", "speed", 80);
+    if (cutscene.equals(props.get("script")) && scene.getStats("boss") != null) {
+        scene.getStats("boss").setAtk(45);
     }
 });
 ```
@@ -828,55 +647,26 @@ The `JesVnBridge` is the runtime bridge that JES scenes use to launch VNS segmen
 
 ### startVns (Push)
 
+Use the call registered by `JesVnBridge.attach(scene)`. The runtime already attaches
+the bridge to scenes it opens. The Java method that handles this call is private.
+
 ```java
-// Minimal — just load a script
-jesVnBridge.startVns("scripts/dialogue/intro.vns", null, Map.of(), true);
-
-// With label
-jesVnBridge.startVns("scripts/dialogue/intro.vns", "greeting", Map.of(), true);
-
-// With label and variables
-jesVnBridge.startVns(
-    "scripts/dialogue/shop.vns",
-    "shop_menu",
-    Map.of("gold", "500", "has_vip", "true"),
-    true    // push (JES stays on stack)
-);
+scene.invokeCall("startVns", Map.of(
+    "script", "scripts/dialogue/intro.vns", "label", "greeting"));
 ```
 
 ### startVns (Replace)
 
 ```java
-// Replace JES with VNS — JES is removed from stack
-jesVnBridge.startVns(
-    "scripts/story/ending.vns",
-    "credits",
-    Map.of("final_score", "9999"),
-    false   // replace (JES is gone)
-);
+scene.invokeCall("startVns", Map.of(
+    "script", "scripts/story/finale.vns", "replace", true));
 ```
 
 ### Lifecycle Hooks
 
-```java
-// The BridgedVnScene created by JesVnBridge has:
-//
-// onEnter: inherits audio facade from parent VN scene (if any)
-// onExit:
-//   1. Resumes JES (jes.setPaused(false))
-//   2. Fires "vnsEnded" call on JES scene
-//
-// At [end], the VNS scene pops itself from the engine stack (if popOnExit=true), which triggers onExit.
-//
-// You don't configure these directly — JesVnBridge sets them up.
-// React to them via the "vnsEnded" handler on your JES scene:
-
-scene.registerCall("vnsEnded", props -> {
-    // VNS dialogue ended
-    // props may contain variables set during the VNS segment
-    System.out.println("VNS segment ended");
-});
-```
+With a push, `popOnExit` defaults to true. With a replacement the scene is gone and
+the story stays by default. On exit, the bridge calls `vnsEnded` with `script` and,
+if supplied, `label`. For an example of handling this event, see recipe 7.
 
 ---
 
@@ -884,13 +674,13 @@ scene.registerCall("vnsEnded", props -> {
 
 ### VNS → JES (Multiple Parameters)
 
-```vns
-[set player_name "Yuki"]
-[set player_level 5]
-[set equipped_weapon "flame_sword"]
-[set party_size 3]
+Supply literal values after `with`. The runtime does not expand `${player_name}`
+here. To choose different parameters, branch before the push or set up a
+Java-controlled scene.
 
-[jes push game/battle.jes label after_battle with name=${player_name} level=${player_level} weapon=${equipped_weapon} party=${party_size}]
+```vns
+[jes push game/battle.jes label after_battle with name=Yuki level=5 weapon=flame_sword party=3]
+[wait 1]
 ```
 
 ### JES Init Handler
@@ -912,30 +702,32 @@ scene.registerCall("init", props -> {
 ```java
 scene.invokeCall("return", Map.of(
     "battle_result", victory ? "victory" : "defeat",
-    "damage_dealt", String.valueOf(totalDamage),
-    "damage_taken", String.valueOf(damageTaken),
-    "items_found", String.valueOf(itemsFound),
-    "gold_earned", String.valueOf(goldEarned),
-    "exp_earned", String.valueOf(expEarned),
-    "turns_taken", String.valueOf(turnCount),
-    "party_survived", String.valueOf(partySurvived)
+    "damage_dealt", totalDamage,
+    "damage_taken", damageTaken,
+    "items_found", itemsFound,
+    "gold_earned", goldEarned,
+    "exp_earned", expEarned,
+    "turns_taken", turnCount,
+    "party_survived", partySurvived
 ));
 ```
 
 ### VNS Processes Return Data
 
+Initialize `gold` and `exp` before the battle. Use `[eval]` to add values from variables. The delta in `[inc]` must be a numeric literal.
+
 ```vns
 @label after_battle
 [if battle_result == "victory"]
   narrator: Victory! You dealt ${damage_dealt} damage in ${turns_taken} turns.
-  [inc gold gold_earned]
-  [inc exp exp_earned]
+  [eval gold = gold + gold_earned]
+  [eval exp = exp + exp_earned]
   
   [if items_found > 0]
     narrator: You found ${items_found} items!
   [endif]
   
-  [if party_survived == "false"]
+  [if !party_survived]
     narrator: But some party members fell in battle...
   [endif]
 [else]
@@ -955,10 +747,11 @@ Use Puppeteer-authored animations inside VNS via the timeline registry.
 
 ```java
 // Load timeline data (exported from Puppeteer)
-TimelineData data = TimelineData.load("animations/hero_entrance.timeline");
+TimelineData data = TimelineDataParser.parse("hero_entrance",
+    Files.readString(Path.of("scripts/timelines/hero_entrance.jes")));
 
 // Register in the global registry
-TimelineRegistry.register("hero_entrance", data);
+TimelineRegistry.register(data);
 ```
 
 ### Use in VNS
@@ -969,14 +762,14 @@ TimelineRegistry.register("hero_entrance", data);
 narrator: The doors burst open.
 
 # Play a registered timeline animation
-[call jes_timeline hero_entrance]
-
-[wait 800]
 [show hero center determined]
+[call jes_timeline hero_entrance wait]
 hero: I've come to end this.
 ```
 
 ### Use in JES
+
+The next example requires a host to register `playTimeline` and `beginDialogue` as custom calls.
 
 ```jes
 timeline {
@@ -990,21 +783,17 @@ timeline {
 
 ## Data Type Quick Reference
 
-All cross-boundary data is string-typed. Parse on the receiving side:
+For `with` parameters the runtime parses simple values before calling the handler.
 
-| VNS Value | Arrives in Java as | Parse With |
-|-----------|-------------------|------------|
-| `difficulty=hard` | `String "hard"` | Direct use |
-| `level=5` | `String "5"` | `Integer.parseInt()` |
-| `ratio=1.5` | `String "1.5"` | `Double.parseDouble()` |
-| `flag=true` | `String "true"` | `Boolean.parseBoolean()` |
-| `${variable}` | Interpolated string | Depends on variable type |
+| Source token | Java value | Reading the value |
+|---|---|---|
+| `difficulty=hard` | String | `String.valueOf(props.get("difficulty"))` |
+| `level=5` | Number | `((Number) props.get("level")).intValue()` |
+| `ratio=1.5` | Double | `((Number) props.get("ratio")).doubleValue()` |
+| `flag=true` | Boolean | `Boolean.TRUE.equals(props.get("flag"))` |
 
-| Java Return Value | Arrives in VNS as | Use With |
-|-------------------|-------------------|----------|
-| `"victory"` | String variable | `[if result == "victory"]` |
-| `"1500"` | String variable | `[if score >= 1000]` (auto-coerced) |
-| `"true"` | String variable | `[if flag]` (truthy check) |
+On return the runtime copies the supplied objects into VNS, except for the
+routing keys `label` and `goto`. Pass a number for a score and a Boolean for a flag.
 
 ---
 
@@ -1028,7 +817,7 @@ scene.invokeCall("return", Map.of("label", "nonexistent_label", "score", "100"))
 
 ```jes
 call "unregistered_handler" { key: "value" }
-# If no handler registered and no actionHandler fallback: silently ignored
+// If no handler registered and no actionHandler fallback: silently ignored
 ```
 
 ### Defensive Java Handler

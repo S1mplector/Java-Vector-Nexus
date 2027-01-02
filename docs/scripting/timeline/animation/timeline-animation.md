@@ -289,6 +289,10 @@ Pivot keyframes (`PIVOT_X`, `PIVOT_Y`) only apply to `Sprite2D` and `CharacterEn
 
 ### Camera Track
 
+The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
+Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
+To bring a character closer in VNS, animate its scale.
+
 Camera properties live on a special internal track named `"__camera__"`. The runner checks for `CAMERA_X`, `CAMERA_Y`, `CAMERA_ZOOM` keyframes on every track and routes them to `SceneAccessor` methods instead of entity properties:
 
 ```java
@@ -454,7 +458,7 @@ TimelineRegistry.clear();
 VNS scripts can play registered timelines via the `jes_timeline` interop provider:
 
 ```vns
-[external jes_timeline intro_animation]
+[jes_timeline intro_animation]
 ```
 
 This looks up `"intro_animation"` in the `TimelineRegistry` and creates a `TimelineRunner` to play it on the current scene.
@@ -464,24 +468,21 @@ This looks up `"intro_animation"` in the `TimelineRegistry` and creates a `Timel
 VNS also supports inline timeline blocks:
 
 ```vns
-[timeline_start hero_entrance]
-move "hero" {
-  x: 640
-  y: 468
-  dur: 400
-  easing: ease_out_back
+timeline {
+  move "hero" { x: 140 y: 0 dur: 400 easing: ease_out_back }
+  wait 200
+  fade "hero" { alpha: 0.4 dur: 300 }
 }
-wait 200
-fade "hero" {
-  alpha: 1.0
-  dur: 300
-}
-[timeline_end]
 ```
 
-This creates a `TimelineData` from the inline block via `TimelineDataParser`, registers it, and plays it immediately.
+The fade begins 200 ms into the move. The story resumes when both finish, after 500 ms.
+Use `timeline async {` to let dialogue continue while the animation plays. Put the modifier
+before the opening brace. A named call such as `[jes_timeline intro_animation]` continues
+immediately unless you add `wait` inside the brackets.
 
-### Effects and Depth in VNS Stories
+---
+
+## Effects and Depth in VNS Stories
 
 Stories draw `effect.blur`, `effect.brightness`, the color matrix, the transform matrix and `depth` as Puppeteer's
 preview does. They work on a whole character and on single layers and layer groups.
@@ -670,7 +671,7 @@ Safe **only if** the timelines don't animate overlapping properties. The runner 
 If two concurrent timelines animate the same property on the same entity, the **last one to write wins** each frame. The result depends on the order runners are stored in `VnState.activeTimelines`:
 
 ```vns
-// ❌ CONFLICT — both animate hero's X position
+# CONFLICT — both animate hero's X position
 [call jes_timeline hero_walk_right]
 [call jes_timeline hero_walk_left]
 // Result: unpredictable jitter

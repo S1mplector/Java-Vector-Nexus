@@ -1,6 +1,6 @@
 # Asset Management & Path Resolution
 
-Complete guide to how JVN discovers, loads, and resolves assets at runtime — the `AssetCatalog`, filesystem vs classpath loading, path conventions, and troubleshooting missing assets.
+Where JVN looks for images, sounds, scripts and configuration files, and what to check when one isn't found.
 
 Core classes:
 - `modules/core/src/main/java/com/jvn/core/assets/AssetCatalog.java`
@@ -11,7 +11,13 @@ Core classes:
 
 ## Overview
 
-JVN assets (images, audio, scripts, config files) are loaded through a layered resolution system. At runtime, assets can come from the **filesystem** (project directory) or the **classpath** (bundled JAR). The `--assets` CLI flag controls which source is used. Understanding this system is essential for reliable asset loading in both development and production.
+A game's files come from two places:
+
+- the **project folder**, given with `--assets`
+- the **class path**, which holds what comes with the engine
+
+The project folder is asked first. The editor, `./jvnw runtime --assets …` and packaged games all work this way. Scripts
+and menu files name a file by its path in the project, such as `assets/backgrounds/park.png`.
 
 ---
 
@@ -19,14 +25,19 @@ JVN assets (images, audio, scripts, config files) are loaded through a layered r
 
 The `AssetType` enum classifies assets for path construction:
 
-| Type | Prefix | Typical Content |
+| Type | Standard folder | Typical Content |
 |------|--------|----------------|
 | `IMAGE` | `game/images/` | Backgrounds, sprites, CG |
 | `AUDIO` | `game/audio/` | BGM, SFX, voice |
 | `SCRIPT` | `game/scripts/` | VNS and JES scripts |
+| `FONT` | `game/fonts/` | TTF and OTF fonts |
 | `UI` | `game/ui/` | UI elements, button skins |
-| `VIDEO` | `game/video/` | Cutscene video files |
+| `VIDEO` | `game/video/` | Video files |
 | `CONFIG` | `game/config/` | Configuration files |
+| `OTHER` | `game/` | Everything else |
+
+You don't need these folders in a project. They are the first place where the engine looks, and the only one on the class
+path.
 
 `AssetPaths.build(type, id)` constructs a canonical path:
 
@@ -40,31 +51,30 @@ AssetPaths.build(AssetType.AUDIO, "bgm/title.ogg")
 
 ---
 
-## Resolution Modes
+## Resolution Order
 
-### Mode 1: Classpath Only (Default)
+With `--assets <projectDir>`, a file is searched in this order:
 
-When no `--assets` flag is provided, all assets are loaded from the classpath (JAR resources). This is the production/distribution mode.
+1. `<projectDir>/game/<type folder>/<path>`
+2. `<projectDir>/<path>`. This is how `assets/backgrounds/park.png` is found.
+3. Other usual folders of the type:
+
+   | Type | Folders |
+   | --- | --- |
+   | Image | `assets/`, `assets/images/` |
+   | Audio | `assets/audio/`, `audio/` |
+   | Script | `scripts/` |
+   | Font | `assets/fonts/`, `fonts/` |
+
+4. The standard folder on the class path
+
+Without `--assets`, only step 4 remains.
 
 ```bash
-./gradlew :runtime:run --args='--script demo.vns'
+./jvnw runtime --assets /path/to/MyProject --script scripts/story/prologue.vns
 ```
 
-Assets must be bundled inside the JAR at the canonical `game/` prefix paths.
-
-### Mode 2: Filesystem + Classpath Overlay
-
-When `--assets <projectDir>` is provided, the runtime creates a filesystem overlay that checks the project directory first, then falls back to classpath:
-
-```bash
-./gradlew :runtime:run --args='--assets /path/to/MyProject --script scripts/story/prologue.vns'
-```
-
-Resolution order:
-1. `<projectDir>/<asset_path>` — filesystem first
-2. Classpath resource — fallback
-
-This is the **development/iteration mode** used by the editor's Run button.
+On Windows, see [Basic Launch](../core/runtime.md#basic-launch).
 
 ---
 
@@ -124,28 +134,25 @@ MyProject/
 │   ├── menu/               # Menu configuration
 │   ├── settings/           # VN settings
 │   └── story/              # Story map
-├── save/                   # Save files (gitignored)
 ├── jvn.project             # Project manifest
 └── README.md
 ```
 
 ---
 
+Player saves and preferences live [outside the project](save-system.md#storage-format).
+
 ## Audio Path Resolution (Detailed)
 
-Audio files go through an extensive multi-step resolution in the Simp3 backend:
+All audio backends find files with `AudioAssetResolver`. It tries:
 
-1. **Direct path** — treat the ID as an absolute or relative file path
-2. **Project root** — `<projectRoot>/<normalizedPath>`
-3. **Strip project name** — handles `MyProject/assets/audio/bgm.ogg`
-4. **CWD strip** — handles accidental CWD prefix duplication
-5. **Demo audio paths** — `assets/demo/audio/<id>`
-6. **Standard audio paths** — `assets/audio/<id>`
-7. **AssetPaths.build** — construct canonical `game/audio/<id>` path
-8. **Classpath candidates** — try all path variants as classpath resources
-9. **Classpath extraction** — extract JAR resource to temp file for playback
+1. the path as it is, from the working folder
+2. the path in the project folder
+3. the path without the project's or the working folder's name at its start, such as `MyProject/assets/audio/theme.ogg`
+4. the file in `game/audio/`, `audio/`, `assets/audio/` and `assets/demo/audio/`
 
-This extensive chain ensures audio plays in development, production, and demo modes.
+So `bgm/theme.ogg` finds `assets/audio/bgm/theme.ogg`. Sounds from the class path are copied to a temporary file if the
+backend needs a file.
 
 ---
 
@@ -184,10 +191,12 @@ scripts/story/prologue.vns
 ```
 
 With `--locale ja`, the loader tries:
-1. `scripts/story/prologue.ja.vns`
-2. `scripts/story/prologue.vns`
 
-This enables localized script variants without changing references.
+1. `scripts/story/prologue.ja.vns`
+2. `scripts/ja/story/prologue.vns`
+3. `scripts/story/prologue.vns`
+
+For `en`, it only uses the third one. See [Localization Workflow](../../project-setup/content/localization.md).
 
 ---
 
@@ -204,46 +213,38 @@ See [Menu Registry & File Discovery](../../scripting/ui/layout/structure/menu-re
 
 ---
 
-## Editor Run vs. Direct Run
+## Editor, Command Line And Packaged Games
 
-### Editor Run
+| Start | Where files come from |
+| --- | --- |
+| **Run** in the editor | The editor passes `--assets <project>` |
+| `./jvnw runtime` | You pass `--assets <project>` |
+| A packaged game | The launcher passes `--assets` with the `game` folder of the package |
 
-The editor passes `--assets <projectRoot>` automatically when you click Run. This means all project files are directly accessible by path — no packaging needed.
-
-### Direct Gradle Run
-
-```bash
-./gradlew :runtime:run --args='--assets /Users/me/MyProject --script scripts/story/prologue.vns --ui fx --audio auto'
-```
-
-### Production Run (Packaged JAR)
-
-Assets must be included in the classpath at their canonical paths. No `--assets` flag is needed.
+Files that the [package filters](../../project-setup/release/build-system.md#controlling-shipped-files) leave out are missing only in
+the packaged game.
 
 ---
 
 ## AssetCatalog Logging
 
-At startup, the runtime logs asset discovery:
+At startup, the runtime logs:
 
 ```text
-Assets -> images=24, audio=12, scripts=8, config=6
+Assets -> images=0, audio=0, scripts=0, fonts=0
 ```
 
-If you see `images=0, audio=0`, check:
-1. `--assets` points to the correct project root
-2. The directory contains `assets/` and `scripts/` subdirectories
-3. Paths are relative, not absolute
+The numbers count what is directly inside `game/images`, `game/audio`, `game/scripts` and `game/fonts`. Projects with the usual `assets/`
+and `scripts/` folders show zeros although everything works.
 
 ---
 
 ## Case Sensitivity
 
-- **macOS/Windows:** File paths are case-insensitive. `Assets/BG/Park.PNG` works.
-- **Linux:** File paths are **case-sensitive**. `assets/bg/park.png` must match exactly.
-- **Classpath (JAR):** Always case-sensitive regardless of OS.
+- **Windows and most Macs** ignore upper and lower case. `Assets/BG/Park.PNG` works there.
+- **Linux** doesn't. The path must match the file exactly.
 
-**Best practice:** Always use lowercase paths with consistent casing. This prevents cross-platform issues.
+Use lowercase paths everywhere. Otherwise a game can work for you and fail for players on Linux.
 
 ---
 
@@ -255,28 +256,22 @@ If you see `images=0, audio=0`, check:
 - [ ] UI assets load (textbox, button images)
 - [ ] Menu backgrounds display
 - [ ] Save slot thumbnails appear
-- [ ] No "file not found" warnings in console
-- [ ] Asset count at startup is non-zero
-- [ ] Scripts load by name (no fallback to demo scenario)
+- [ ] No warnings about missing files in the log
+- [ ] No story says "Unable to load script"
 
 ---
 
 ## Common Mistakes
 
-**Assets count is zero:**
-The `--assets` flag points to the wrong directory. It should point to the project root (the directory containing `assets/` and `scripts/`), not to `assets/` itself.
+**Nothing is found:**
+`--assets` must name the folder that contains `jvn.project`, `assets/` and `scripts/`, not `assets/` itself.
 
-**Works in editor but not in direct run:**
-Forgot `--assets <projectDir>` in the Gradle command. The editor adds this automatically.
+**Works in the editor but not from the command line:**
+`--assets <projectDir>` is missing. On macOS and Linux, check also that you didn't use `--args` with `./jvnw runtime`.
 
-**Case mismatch on Linux:**
-`assets/BG/Park.png` in the script but `assets/bg/park.png` on disk. Fix casing to match exactly.
-
-**Leading slash in path:**
-`/assets/audio/bgm.ogg` is an absolute path. Use `assets/audio/bgm.ogg` (no leading slash).
-
-**Asset works locally but not in production:**
-The file exists on disk but wasn't bundled into the JAR. Ensure your build process includes all assets in the classpath.
+**Works on your computer but not on Linux or in a package:**
+Upper and lower case differ, as in `assets/BG/Park.png` for `assets/bg/park.png`. The project scan in **Build & Publish** finds
+this. Or a filter in `.jvnignore` or in the release profile leaves the file out.
 
 ---
 

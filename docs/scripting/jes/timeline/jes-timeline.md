@@ -21,13 +21,13 @@ scene "Demo" {
 }
 ```
 
-Timelines execute one action at a time. An action that has a `dur` (duration) property blocks until it completes, then the next action starts.
+A timed action such as `move` normally finishes before the next action starts. A `parallel` block starts its children and immediately lets the outer sequence continue. Insert a `wait` after the block to delay the next cue.
 
 The length of a frame doesn't change how long a timeline takes. If an action ends in the middle of a frame, the next one starts with the time that is left. Instant actions, such as `playAudio`, `label` or a `move` without `dur`, take no time, so several of them can run in the same frame.
 
 ### Puppeteer-Compatible Timeline Dialect
 
-JES scene timelines accept the same core action vocabulary used by Puppeteer exports. Generated Puppeteer snippets can be pasted into a `.jes` scene `timeline { ... }` block without hand-converting common keys.
+JES scene timelines accept the same core action vocabulary used by Puppeteer exports. Copy the actions into a scene timeline. A named Puppeteer timeline and its motif declarations use a separate parser. A scene expects `timeline { ... }` without a name. See [the accepted action keys](../internals/jes-parsing.md#timeline-action-validation).
 
 | Purpose | Preferred JES key | Accepted aliases |
 |---------|-------------------|------------------|

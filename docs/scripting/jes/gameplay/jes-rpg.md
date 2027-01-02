@@ -107,6 +107,7 @@ The death handler receives:
 **Java handler:**
 
 ```java
+int[] kills = {0};
 scene.registerCall("enemyDied", props -> {
     String enemy = (String) props.get("entity");
     String killer = (String) props.get("source");
@@ -119,7 +120,7 @@ scene.registerCall("enemyDied", props -> {
     scene.giveItem(killer, "gold_coin", 5);
     
     // Update quest
-    scene.incrementVar("kills", 1);
+    kills[0]++;
 });
 ```
 
@@ -336,6 +337,9 @@ When equipment changes, the engine scans all equipped items and sums their bonus
 
 ```jes
 scene "RPGDemo" {
+  tileset "grid" { tileW: 32 tileH: 32 }
+  map "field" { tileset: "grid" }
+
   // Item database
   item "health_potion" {
     name: "Health Potion"
@@ -445,6 +449,10 @@ scene "RPGDemo" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "I" do openInventory
   on key "D" do toggleDebug

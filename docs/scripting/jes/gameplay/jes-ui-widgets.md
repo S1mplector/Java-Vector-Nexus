@@ -47,7 +47,7 @@ entity "start_btn" {
 
 - **Hover detection** — checks mouse position against button bounds each frame
 - **Click detection** — triggers on mouse press while hovering
-- **Call invocation** — on click, invokes the named handler with `{ x, y, value: 1.0 }` plus any extra button props
+- **Call invocation** — on click, invokes the named handler with `{ x, y, value: 1.0 }` plus any properties added by Java. The coordinates are pointer coordinates, even when the button is transformed.
 
 ### Example: Menu Buttons
 
@@ -158,8 +158,8 @@ entity "volume_slider" {
 
 - **Mouse interaction** — click and drag to adjust value
 - **Value mapping** — mouse X position is mapped to `min`–`max` range
-- **Continuous callback** — the handler is called each frame while dragging (not just on release)
-- **Callback props** — `{ value: <currentValue> }` plus any extra slider props
+- **Continuous callback** — dragging sends a call only when the value changes by more than `0.000001`. Holding still sends no further calls.
+- **Callback props** — `{ value: <currentValue> }` plus any properties added by Java
 
 ### Example: Settings Panel
 
@@ -322,7 +322,7 @@ scene "GameHUD" {
 
 ### Fixing HUD to Screen
 
-Use `setParallax` with factor 0 to keep HUD elements fixed regardless of camera movement:
+Set both parallax factors to zero to cancel camera translation. Camera zoom still affects the HUD.
 
 ```jes
 timeline {

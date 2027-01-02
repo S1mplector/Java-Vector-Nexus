@@ -62,7 +62,7 @@ hero: Time to head home.
 | Option | Values | Default | Description |
 |--------|--------|---------|-------------|
 | `loop` | `true`/`false`/`on`/`off` | `true` | Loop the track |
-| `vol` / `volume` | `0.0`–`1.0` | current | Set volume |
+| `vol` / `volume` | `0.0`–`1.0` | current | Sets the music volume, like `[volume bgm ...]`. Later tracks keep it |
 
 Only **one BGM** plays at a time. Starting a new BGM stops the previous one.
 
@@ -71,7 +71,7 @@ Only **one BGM** plays at a time. Starting a new BGM stops the previous one.
 | Command | Description |
 |---------|-------------|
 | `[bgm_stop]` | Stop BGM immediately |
-| `[bgm_fadeout 2000]` | Fade out over 2 seconds |
+| `[bgm_fadeout 2000]` | Fade out over 2 seconds. The story goes on meanwhile |
 | `[bgm_pause]` | Pause playback |
 | `[bgm_resume]` | Resume paused playback |
 | `[bgm_seek 30.5]` | Seek to position (seconds) |
@@ -124,7 +124,7 @@ hero: I won't give up!
 | `[voice path]` | Play a voice clip |
 | `[voice_stop]` | Stop current voice |
 
-Voice clips are typically synced with dialogue lines.
+Put `[voice]` directly before its dialogue line. The clip starts with the line and stops when the player advances.
 
 ---
 
@@ -133,10 +133,12 @@ Voice clips are typically synced with dialogue lines.
 Adjust channel volumes at runtime:
 
 ```vns
-[volume bgm 0.5]       # background music at 50%
-[volume sfx 0.8]       # sound effects at 80%
-[volume voice 1.0]     # voice at full volume
+[volume bgm 0.5]
+[volume sfx 0.8]
+[volume voice 1.0]
 ```
+
+`0.5` is half the volume and `1.0` is full volume. These are the same values the player sets in the settings menu.
 
 ---
 
@@ -154,19 +156,23 @@ Adjust channel volumes at runtime:
 
 Visual transitions when changing backgrounds:
 
-```vns
+```text
 [transition TYPE duration]
 [transition TYPE duration bgId]
 ```
 
+The duration is in milliseconds; 500 is used if you leave it out. The story waits until the transition is over, or until the player clicks.
+
 | Type | Description |
 |------|-------------|
-| `FADE` | Fade to black, then to new scene |
-| `DISSOLVE` | Gradually blend to new scene |
-| `CROSSFADE` | Direct cross-dissolve |
-| `SLIDE_LEFT` | Slide new scene in from right |
-| `SLIDE_RIGHT` | Slide new scene in from left |
+| `FADE` | The new scene appears out of black |
+| `DISSOLVE` | Like `FADE`, but it starts less dark and changes more smoothly |
+| `CROSSFADE` | The new background appears gradually over the old one |
+| `SLIDE_LEFT` | The new background comes in from the right and pushes the old one out |
+| `SLIDE_RIGHT` | The new background comes in from the left and pushes the old one out |
 | `WIPE` | Uncover the new scene from left to right |
+| `PIXELATE` | Dark blocks cover the view and disappear |
+| `BLINDS` | Black horizontal stripes cover the view and become narrower |
 | `IRIS_IN` | Black screen with a circle that opens on the new scene |
 | `IRIS_OUT` | Circle closes to black on the old scene, then the new scene appears |
 | `MASK` | Reveal the new scene in the pattern of a grayscale image |
@@ -174,10 +180,10 @@ Visual transitions when changing backgrounds:
 ### With Background Change
 
 ```vns
-[transition FADE 800 classroom]         # fade and switch bg
-[transition DISSOLVE 1200 park]         # dissolve and switch bg
-[transition CROSSFADE 1000 sunset]      # crossfade to sunset
-[transition SLIDE_LEFT 600 next_room]   # slide in from right
+[transition FADE 800 classroom]
+[transition DISSOLVE 1200 park]
+[transition CROSSFADE 1000 sunset]
+[transition SLIDE_LEFT 600 next_room]
 ```
 
 ### With a Mask Image
@@ -191,8 +197,8 @@ The new background appears first where the mask is white and last where it is bl
 ### Without Background Change
 
 ```vns
-[transition FADE 800]                   # just fade effect, same bg
-[transition WIPE 600]                   # black panel wipes away
+[transition FADE 800]
+[transition WIPE 600]
 ```
 
 ---
@@ -310,14 +316,14 @@ hero: You have no idea.
 
 barista: What can I get you?
 
-> Hot chocolate
+[menu]
+> Hot chocolate -> enjoy
   [sfx assets/audio/sfx/pour.ogg]
   barista: One hot chocolate, coming right up!
-  [jump enjoy]
-> Black coffee
+> Black coffee -> enjoy
   [sfx assets/audio/sfx/pour.ogg]
   barista: Strong choice for a rainy day.
-  [jump enjoy]
+[/menu]
 
 @label enjoy
 [wait 500]
@@ -334,12 +340,12 @@ hero: This is nice.
 
 1. `[bgm path]` plays background music (loops by default, one track at a time)
 2. `[sfx path]` plays one-shot sound effects
-3. `[voice path]` plays voice clips synced with dialogue
+3. `[voice path]` before a dialogue line plays a voice clip with it
 4. `[bgm_crossfade]` smoothly transitions between BGM tracks
 5. `[bgm_fadeout ms]` fades out the current track
 6. `[volume channel level]` adjusts channel volumes at runtime
 7. `[transition TYPE duration bgId]` combines visual transitions with background changes
-8. Six transition types: `FADE`, `DISSOLVE`, `CROSSFADE`, `SLIDE_LEFT`, `SLIDE_RIGHT`, `WIPE`
+8. Start with `FADE` and `CROSSFADE`; the table above lists all types
 
 ---
 

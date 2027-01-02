@@ -21,7 +21,7 @@ This chapter puts both in one scene so their behavior is easy to compare.
 
 ## The Complete Scene
 
-Create `game/effects/particle-demo.jes`:
+Save this scene as `scripts/effects/particle-demo.jes`. From the engine checkout, run `./jvnw runtime --assets /path/to/game --jes scripts/effects/particle-demo.jes` with your own project folder.
 
 ```jes
 scene "ParticleDemo" {

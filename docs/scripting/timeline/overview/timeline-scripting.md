@@ -54,7 +54,7 @@ timeline {
 | **Created by** | Story graph editor or DSL text | Puppeteer editor or JES code |
 | **File format** | `.storymap` (arc/link DSL) | `TimelineData` (Java object) |
 | **Runtime role** | Authoring & validation only | Active playback via `TimelineRunner` |
-| **VNS integration** | `[goto Arc:label]` | `[call jes_timeline name]` or `[external jes_timeline name]` |
+| **VNS integration** | `[goto Arc:label]` | `[call jes_timeline name]` or `[jes_timeline name]` |
 | **Entities involved** | VNS scripts (arcs) | JES scene entities |
 | **Editing granularity** | Arc-level (which scripts) | Keyframe-level (per-property, per-ms) |
 | **Output** | Directed graph of arcs/links | Sequence of tween actions |
@@ -175,24 +175,23 @@ timeline {
   move "hero" { x: -200 dur: 0 }
   fade "hero" { alpha: 0 dur: 0 }
   wait 50
-  move "hero" { x: 640 dur: 600 easing: ease_out_back }
+  move "hero" { x: 0 dur: 600 easing: ease_out_back }
   fade "hero" { alpha: 1 dur: 400 easing: ease_out_quad }
 }
 
-[wait 700]
 hero: I have arrived.
 ```
 
-**Important:** Inline timelines block by default — VNS waits for the timeline to finish before advancing to the next line. To start a timeline without blocking the script, add a non-blocking modifier after the closing `}`:
+**Important:** Inline timelines block by default — VNS waits for the timeline to finish before advancing to the next line. To start a timeline without blocking the script, put a modifier before the opening `{`:
 
 ```vns
 timeline wait=false {
-  move "hero" { x: 640 dur: 600 easing: ease_out_back }
+  move "hero" { x: 0 dur: 600 easing: ease_out_back }
 }
 hero: I'm already moving while I say this.
 ```
 
-Accepted modifiers (case-insensitive, space-separated after `}`):
+Accepted modifiers (case-insensitive, space-separated in the header):
 
 - **Blocking** (default for inline blocks): `wait`, `sync`, `block`, `await`, or `wait=true`
 - **Non-blocking**: `async`, `nowait`, `no_wait`, `fire`, `fire_and_forget`, or `wait=false`

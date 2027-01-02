@@ -95,7 +95,7 @@ Advanced values are stored in `~/.jvn-editor/render-pipeline.properties` and app
 
 ## Preview installers
 
-The Engine Hub supports binary releases throughout the 0.x series. On [GitHub Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases), choose the Windows x64 installer (`.exe`), Apple Silicon disk image (`.dmg`), Ubuntu and Linux Mint x64 installer (`.deb`), or portable Linux x64 archive (`.tar.gz`). Each contains JDK 21 and the corresponding Editor workspace. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access.
+The Engine Hub supports binary releases throughout the 0.x series. On [GitHub Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases), choose the Windows x64 installer (`.exe`), Apple Silicon disk image (`.dmg`), Ubuntu and Linux Mint x64 installer (`.deb`), or portable Linux x64 archive (`.tar.gz`). Each contains JDK 21 and the corresponding Editor workspace. The [0.11.0 preview](../../project-setup/release/whats-new-0.11.0.md) bundles the Editor and VN Runtime for offline launch and preview. The older 0.10.1 preview needs a network connection for its first Editor build. Source builds and exports can still need network access.
 
 On Ubuntu and Linux Mint, install the downloaded file with `sudo apt install ./jvn-engine-hub-<version>-linux-x64.deb` from its download directory. Open **JVN Engine Hub** from the applications menu or run `jvn-engine-hub`.
 

@@ -182,13 +182,15 @@ Showing a different character into an existing slot replaces only that slot:
 
 ```vns
 [show head_a center neutral slot=head z=10]
-[show head_b center smile slot=head z=10]   # replaces head only
+# replaces head only
+[show head_b center smile slot=head z=10]
 ```
 
 Other slots at `center` remain visible:
 
 ```vns
-[show body center neutral slot=body z=0]    # still visible
+# still visible
+[show body center neutral slot=body z=0]
 ```
 
 ---
@@ -237,7 +239,8 @@ Before:
 
 ```vns
 [show x center body]
-[show x center head]       # replaces body, because both use center
+# replaces body, because both use center
+[show x center head]
 ```
 
 After:

@@ -17,7 +17,7 @@ flowchart TD
 > [!NOTE]
 > Use a jump when the current path is finished. Use a subroutine when you must return to the instruction after the call. Cross-file story routes also need a valid script or story-map target.
 
-Complete reference for labels, jumps, subroutine calls, script switching, and structural flow patterns in VNS.
+How a story moves between labels, returns from shared scenes, and switches scripts.
 
 ---
 
@@ -39,12 +39,11 @@ label <name>
 
 ### Naming Rules
 
-Label names must match: `^[A-Za-z_][A-Za-z0-9_.:-]*$`
-
 - Must start with a letter or underscore
-- Can contain letters, digits, dots, underscores, colons, and hyphens
-- No spaces allowed
+- Can contain letters, digits, dots, underscores, colons, and hyphens, but no spaces
+- Case matters: `Start` and `start` are different labels
 - Duplicate labels in the same script (including includes) are parse errors
+- Names that start with `__if_`, `__elif_` and `__menu_` are used for conditions and menus; don't use them
 
 ### Examples
 
@@ -62,11 +61,11 @@ Label names must match: `^[A-Za-z_][A-Za-z0-9_.:-]*$`
 
 ### Unconditional Jump
 
-```vns
+```text
 [jump <label>]
 ```
 
-Immediately transfers execution to the target label. The current position is **not** saved.
+Goes to the label. Undefined labels are errors when the script is loaded. The current position is **not** remembered.
 
 ```vns
 @label start
@@ -88,7 +87,7 @@ narrator: The paths converge.
 
 ### Conditional Jump
 
-```vns
+```text
 [if <condition> goto <label>]
 ```
 
@@ -142,7 +141,7 @@ Blocks can be nested:
 [endif]
 ```
 
-Internally, the parser lowers blocks into synthetic labels and jumps, keeping the runtime execution model linear.
+Indentation is optional. A condition that can't be calculated, for example because `>=` is used with a variable that isn't set, counts as false. See [Variables & Conditions](../language/vns-variables.md#condition-expression-syntax).
 
 ---
 
@@ -152,7 +151,7 @@ Internally, the parser lowers blocks into synthetic labels and jumps, keeping th
 [end]
 ```
 
-Terminates the scenario. The runtime returns to the menu or exits depending on context.
+Ends the story and shows the end screen. The game doesn't return to the menu by itself; use `[mainmenu]` before `[end]` for that.
 
 ---
 
@@ -160,7 +159,9 @@ Terminates the scenario. The runtime returns to the menu or exits depending on c
 
 ### `[gosub <label>]`
 
-Pushes the current position onto the call stack, then jumps to the target label. Use `[return]` at the end of the subroutine to pop back to the line after `[gosub]`.
+Goes to a label and remembers where it came from. `[return]` then goes back to the line after the `[gosub]`. Subroutines can call others, and saves remember the way back.
+
+Put `[end]` or a jump before the label of a subroutine, so that the story doesn't run into it by accident.
 
 ```vns
 @label start
@@ -177,13 +178,7 @@ narrator: It can be called from multiple places.
 
 ### `[return]`
 
-Returns from a subroutine call by popping the return address from the call stack. Must be paired with a prior `[gosub]`.
-
-```vns
-[return]
-```
-
-If `[return]` is reached without a matching `[gosub]`, behavior is undefined (the call stack is empty).
+Goes back to the line after the last `[gosub]`. Without one, the story simply goes on with the next line.
 
 ### Subroutine patterns
 
@@ -209,7 +204,7 @@ narrator: Years ago, in this very room...
 [return]
 ```
 
-**Note:** `[gosub]` is the subroutine call command. `[call <provider> <payload>]` is the general interop command (for JES, Java, timelines, etc.) — they are different commands despite both containing "call" in concept.
+**Note:** `[call <label>]` with a single argument is an older form of `[gosub]`. With more arguments, `[call <provider> <payload>]` runs an interop command, for example for a timeline.
 
 ---
 
@@ -217,30 +212,33 @@ narrator: Years ago, in this very room...
 
 ### `[goto <labelOrArc:label>]`
 
-Jumps to a label, optionally loading a different script arc first.
+Goes to a label in another script.
 
 ```vns
-# Jump within same script
-[goto chapter2_start]
-
-# Jump to a label in another script (arc:label syntax)
+# arc from the story map, or the script Chapter2.vns
 [goto Chapter2:beginning]
-[goto RouteA:start]
+# script path
+[goto story/chapter2.vns:beginning]
 ```
 
-When using `Arc:label` form, runtime loads the target script via `VnScenarioLoader` and jumps to that label.
+Without a colon, it goes to a label of the current script, like `[jump]`, but a missing label is only reported when the command runs.
 
-### `[load <scriptOrId>]`
+### `[load <script> [label <name>]]`
 
-Loads and starts a different VNS script entirely.
+Starts another script at its beginning, or at a label.
 
 ```vns
 [load scripts/story/chapter2.vns]
+[load scripts/story/chapter2.vns label forest]
 ```
+
+### What Another Script Keeps
+
+Both commands replace the running story. Variables, music and the player's settings are kept. Characters, background, effects, the history, rollback and remembered `[gosub]` positions start empty, so the new script has to set its own scene.
 
 ### `[mainmenu [script]]`
 
-Returns to the main menu, optionally setting the default script.
+Opens the main menu, optionally setting the script that a new game starts with.
 
 ```vns
 [mainmenu]
@@ -252,11 +250,12 @@ Returns to the main menu, optionally setting the default script.
 ## Menu Navigation
 
 ```vns
-[menu settings]    # open settings menu
-[menu save]        # open save menu
-[menu load]        # open load menu
-[menu main]        # return to main menu
-[settings]         # shorthand for settings menu
+[menu settings]
+[menu save]
+[menu load]
+[menu main]
+# the same as [menu settings]
+[settings]
 ```
 
 ---
@@ -270,7 +269,6 @@ Returns to the main menu, optionally setting the default script.
 @label start
 narrator: Chapter 1 begins.
 # ... story content ...
-@label end
 [goto Chapter2:start]
 ```
 

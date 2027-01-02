@@ -16,7 +16,7 @@ During a station scene, Iris sends the protagonist a clue. The script adds a mes
 config/
 └── phone/
     └── phone.properties
-game/
+scripts/
 └── story/
     └── phone-demo.vns
 assets/
@@ -74,7 +74,7 @@ The identifiers `iris`, `mc_iris`, and `iris_video` are stable handles used by V
 
 ## 2. Add Story-Time Messages
 
-Create `game/story/phone-demo.vns`:
+Create `scripts/story/phone-demo.vns`:
 
 ```vns
 @scenario phone_demo
@@ -93,7 +93,7 @@ Create `game/story/phone-demo.vns`:
 
 # These commands mutate the phone model before it opens.
 [phone message mc_iris iris "You need to see this." time=08:14]
-[phone message mc_iris type=image asset="assets/phone/platform-clue.png" caption="Under the east clock." time=08:15]
+[phone message mc_iris iris type=image asset="assets/phone/platform-clue.png" caption="Under the east clock." time=08:15]
 [phone unread mc_iris true]
 
 mc: A message from Iris?
@@ -104,13 +104,13 @@ mc: A message from Iris?
 mc: That symbol was in Grandfather's notebook.
 [show mc center worried]
 
-> Call Iris now
+[menu]
+> Call Iris now -> investigate
   [phone call iris_video]
   iris: Don't touch anything until I get there.
-  [jump investigate]
-> Search the platform first
+> Search the platform first -> investigate
   mc: One quick look. Then I'll call her.
-  [jump investigate]
+[/menu]
 
 @label investigate
 [phone unread mc_iris false]

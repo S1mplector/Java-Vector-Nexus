@@ -4,21 +4,43 @@ This guide creates a plugin with a VNS command and an editor action.
 
 ## 1. Create the project
 
-Use Java 21 and compile against the JVN Plugin API. During development inside this repository:
+Use JDK 21. First build the API from a JVN checkout. The following commands use
+the checkout root as the working directory and a separate Gradle build in
+`greeter/`. Keep the plugin out of the engine's module list.
+
+```bash
+./gradlew :plugin-api:jar
+mkdir -p greeter/src/main/java/dev/example/greeter greeter/src/main/resources
+```
+
+In `greeter/settings.gradle.kts` name the build.
+
+```kotlin
+rootProject.name = "greeter"
+```
+
+In `greeter/build.gradle.kts` point at the API JAR that Gradle just created. The
+JAR filename follows the engine release. The manifest below uses the independent
+[Plugin API version](api-reference.md).
 
 ```kotlin
 plugins { java }
-
+version = "1.0.0"
+repositories { mavenCentral() }
+java { toolchain { languageVersion.set(JavaLanguageVersion.of(21)) } }
 dependencies {
-  compileOnly(project(":plugin-api"))
+  compileOnly(files("../modules/plugin-api/build/libs/plugin-api-0.13.0.jar"))
+  compileOnly("org.slf4j:slf4j-api:2.0.13")
 }
 ```
 
-Use `compileOnly`: JVN supplies the API at runtime, and bundling a second copy can break type identity.
+JVN supplies both libraries at runtime. A plugin already included as an engine
+subproject can instead use `compileOnly(project(":plugin-api"))` for both, as in
+[the example plugin](../../modules/plugin-example/build.gradle.kts).
 
 ## 2. Add the manifest
 
-Create `src/main/resources/jvn-plugin.json`:
+Create `greeter/src/main/resources/jvn-plugin.json`.
 
 ```json
 {
@@ -36,14 +58,25 @@ Capabilities are enforced. Accessing an undeclared registry fails initialization
 
 ## 3. Implement the entry point
 
+Save this class in `greeter/src/main/java/dev/example/greeter/GreeterPlugin.java`.
+
 ```java
+package dev.example.greeter;
+
+import com.jvn.plugin.api.JvnPlugin;
+import com.jvn.plugin.api.PluginContext;
+import com.jvn.plugin.api.editor.EditorTool;
+import com.jvn.plugin.api.editor.EditorToolContext;
+import com.jvn.plugin.api.script.ScriptCommandResult;
+import java.util.Map;
+
 public final class GreeterPlugin implements JvnPlugin {
   @Override
   public void initialize(PluginContext context) {
     context.registries().scriptCommands().register("greeter.hello", invocation -> {
       String name = invocation.arguments().isEmpty() ? "world" : invocation.arguments().get(0);
       context.logger().info("Hello, {}", name);
-      return ScriptCommandResult.handled("Hello, " + name);
+      return new ScriptCommandResult(true, name, Map.of("greeter.name", name));
     });
 
     context.registries().editorTools().register("greeter.open", new EditorTool() {
@@ -61,12 +94,13 @@ Registration IDs should be namespaced and stable. Changing one is a breaking cha
 ## 4. Build and install
 
 ```bash
-./gradlew jar
-mkdir -p ~/.jvn/plugins
-cp build/libs/greeter-1.0.0.jar ~/.jvn/plugins/
+./gradlew -p greeter jar
+jar tf greeter/build/libs/greeter-1.0.0.jar
 ```
 
-For a project-local extension, copy the JAR into `<project>/plugins/`. Open the project again so the editor reloads its plugin host.
+Check for `jvn-plugin.json` at the archive root and
+`dev/example/greeter/GreeterPlugin.class`. Install the JAR once, either in
+`<project>/plugins/` or in `~/.jvn/plugins/`. Reopen the project after installation.
 
 The safer installation path is **Engine Hub → Engine → Plugins → Manage Plugins**. It verifies the
 manifest, Plugin API range, and entrypoint class presence without starting plugin code, then stages
@@ -81,9 +115,12 @@ Editor tools appear under **Tools → Plugins**. Script commands use the plugin 
 
 ```vns
 [plugin greeter.hello "Ada Lovelace"]
+narrator: Hello, ${greeter.name}!
 ```
 
-Returned variable updates are copied into VNS state.
+Run the game and look for **Hello, Ada Lovelace!**. The runtime copies the
+`variables` map into VNS. A return value alone would leave `greeter.name` unset.
+Try `[plugin greeter.hello]` with no argument to check the fallback name.
 
 ## 6. Test it
 
@@ -93,7 +130,7 @@ The repository tests in `modules/plugin-runtime/src/test` demonstrate dependency
 
 ## Add an animation easing
 
-Plugin API 1.1 adds the fluent contribution surface:
+Import `com.jvn.plugin.api.animation.AnimationEasingDefinition` and add this call inside `initialize`.
 
 ```java
 context.contribute().animations().easing("greeter.friendly-pop",

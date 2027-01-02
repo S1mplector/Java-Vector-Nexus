@@ -216,8 +216,10 @@ button.leave.target=leave
 [set relationship_ratio 0.72]
 
 [screen call companion_card]
-[if screen.return.companion_card == "invite" goto invite_companion]
-[goto continue_story]
+[if screen.return.companion_card == "invite"]
+  [set invited_companion true]
+  narrator: Lavender joined the party.
+[endif]
 ```
 
 ---
@@ -592,7 +594,9 @@ Story execution continues. This is appropriate for informational or HUD-like ove
 
 ```vns
 [screen call companion_card]
-[if screen.return.companion_card == "invite" goto invite_companion]
+[if screen.return.companion_card == "invite"]
+  [set invited_companion true]
+[endif]
 ```
 
 Use buttons with `action=return` and a `target` value. Called screens default to modal behavior and do not default to advance-to-dismiss.
@@ -625,7 +629,9 @@ timerTarget=timeout
 
 ```vns
 [screen call timed_prompt]
-[if screen.return.timed_prompt == "timeout" goto missed_prompt]
+[if screen.return.timed_prompt == "timeout"]
+  narrator: The invitation expired.
+[endif]
 ```
 
 The current renderer displays the standard overlay timer indicator. The indicator's visual ratio uses the overlay renderer's existing timer presentation.

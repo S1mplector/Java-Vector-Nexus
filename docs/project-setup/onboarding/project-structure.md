@@ -22,8 +22,10 @@ MyProject/
 │   │   ├── prologue.vns
 │   │   ├── chapter1.vns
 │   │   └── chapter2.vns
-│   ├── common/                     # Shared includes (macros, character defs)
-│   │   ├── characters.vns
+│   ├── definitions/                # Wizard-generated character declarations
+│   │   └── characters.vns
+│   ├── common/                     # Optional shared includes
+│   │   ├── backgrounds.vns
 │   │   └── variables.vns
 │   └── system/                     # System scripts (menus, credits)
 │       └── credits.vns
@@ -49,6 +51,8 @@ MyProject/
 │   │       └── menu.theme
 │   ├── facets/                     # Composable reactive .facet UI
 │   │   └── status.facet
+│   ├── locales/                    # UTF-8 translation catalogs
+│   │   └── en.properties
 │   ├── settings/
 │   │   └── vn.settings
 │   └── story/
@@ -70,15 +74,13 @@ MyProject/
 │       ├── sfx/                    # Sound effects
 │       └── voices/                 # Voice clips (by character)
 │
-├── save/                           # Save files (gitignored)
-│
 ├── .gitignore                      # Git ignore rules
 └── .gitattributes                  # Line ending rules
 ```
 
 ---
 
-## Project Manifest (`jvn.project`)
+## Project Manifest
 
 The `jvn.project` file in the project root is a properties file that tells the editor and runtime how to launch the project:
 
@@ -98,13 +100,17 @@ dialogueLayout=config/ui/dialogue.layout
 width=1920
 height=1080
 
-# Feature module flags
-module.prologue=true
-module.menuProfile=true
-module.saveLoad=true
-module.settings=true
+runtime.ui=fx
+runtime.audio=auto
+runtime.locale=en
+version=1.0.0
+
+# Wizard selections
+feature.menuProfiles=true
+feature.saveSystem=true
+feature.settingsMenu=true
 feature.settingsCredit=true
-module.history=true
+feature.historyBacklog=true
 
 # VCS toggles
 vcs.git.enabled=true
@@ -112,11 +118,15 @@ vcs.git.enabled=true
 
 ### Required Fields
 
-- **`name`** — project display name
-- **`type`** — project type (`vn` for visual novel)
-- **`entryVns`** — startup VNS script path
-  - Example: `entryVns=scripts/story/chapter_01.vns`
-  - Runtime uses this when `--script` is not passed.
+Give your game a display `name` and choose the startup file explicitly.
+
+| Project | Manifest values | Packaging behavior |
+|---|---|---|
+| Visual novel | `type=vn`, `entryVns=scripts/story/prologue.vns` | Defaults to VN. Omitting `entryVns` triggers discovery and a warning. A missing configured file blocks the build. |
+| JES scene | `type=jes`, `entry=scripts/main.jes` | Defaults to `scripts/main.jes`. For a manual runtime launch, [pass the scene with `--jes`](../../runtime/core/runtime.md#cli-options). |
+
+The engine checkout's `type=gradle` is for workspace tasks. Select the separate
+game directory when packaging.
 
 New projects also include **`id`**, a stable filesystem-safe identity used for
 per-game saves, settings, and persistent variables. Keep it unchanged after a
@@ -125,11 +135,14 @@ from `author` and `name`.
 
 ### Optional Fields
 
-- **`entryLabel`** — starting label within the entry script
-- **`author`**, **`width`**, **`height`** — metadata
-- **`timeline`**, **`settingsFile`**, **`dialogueLayout`** — config references
+- **`entryLabel`** — label recorded by the wizard. To start the player directly at a label from the command line, use `--play-from=start`.
+- **`author`** — creator or studio name
+- **`width`**, **`height`** — initial window dimensions. Set [`renderWidth` and `renderHeight`](../../runtime/systems/display-settings-guide.md) together for a separate logical canvas.
+- **`version`** — game release version
+- **`runtime.locale`** — [language of the game](../content/localization.md), default `en`
+- **`storyMap`**, **`settingsFile`**, **`dialogueLayout`** — config references
 - **`feature.settingsCredit`** — show the optional JVN Settings credit (default `true`). Set to `false` to hide it.
-- **`module.*`** — feature flags from the New Project Wizard
+- **`feature.*`** — records which content the wizard generated. Changing these flags later does not regenerate project files.
 
 ---
 
@@ -149,11 +162,11 @@ scripts/
 - Use **snake_case** for filenames: `chapter_1.vns`, `side_quest_a.vns`
 - VNS files use `.vns` extension
 - JES files use `.jes` extension
-- One scenario per file (each file has one `@scenario` directive)
+- Use one `@scenario` per story including all of its shared files. Leave the directive out of includes.
 
 ### Common Includes
 
-Shared character definitions, variables, and backgrounds can go in `scripts/common/`:
+The wizard writes `scripts/definitions/characters.vns`. To make a separate shared file of your own, use a folder such as `scripts/common/` and include it from the scripts root.
 
 ```vns
 # scripts/common/characters.vns
@@ -168,7 +181,7 @@ Shared character definitions, variables, and backgrounds can go in `scripts/comm
 Include them in story scripts:
 
 ```vns
-@include common/characters.vns
+@include /common/characters.vns
 ```
 
 ---
@@ -219,7 +232,9 @@ See [JVN Facets](../../scripting/ui/facets.md) for the complete file format, dis
 config/settings/vn.settings
 ```
 
-Default VN playback settings for the project.
+The project file supplies cursor settings to the player. Although the wizard
+also writes playback preferences here, the runtime loads text speed, volume
+and other player preferences from [the per-game settings store](../../runtime/systems/vn-settings.md#settings-store-location).
 
 ### `config/story/` — Story Map
 

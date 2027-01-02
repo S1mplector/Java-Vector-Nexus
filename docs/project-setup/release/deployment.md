@@ -1,6 +1,6 @@
 # Deployment & Packaging
 
-For a first test release, build a **Desktop bundle** for your own computer. It includes Java so a tester can extract the ZIP and run the game. JVN 0.12.0 checks the package against the checksum recorded when you built it.
+For a first test release, build a **Desktop bundle** for your own computer. It includes Java so a tester can extract the ZIP and run the game. During export, JVN compares the copy with the checksum recorded at build time.
 
 [Build in the editor](#overview) · [Build from the command line](#build-pipeline) · [Check the download](#distribution-checklist) · [Publish the Engine Hub](#publish-the-engine-hub-desktop-apps)
 
@@ -9,7 +9,7 @@ For a first test release, build a **Desktop bundle** for your own computer. It i
 1. Save the game, run it once and confirm the opening scene works. Open **Build → Build & Publish...** in the [editor](../../editor/core/build-workspace.md).
 2. On **Package**, choose **Desktop bundle**, your platform and the correct architecture. Check the game name, version, entry script and selected release profile.
 3. On **Checks**, run **Scan Game Content** and **Package Preflight**. Fix missing files and spelling or capitalization errors, then repeat the checks.
-4. Choose **Ship Desktop**. The first build downloads and verifies a runtime for the target. Wait for a successful build. The other formats use **Ship Portable** and **Ship Native**.
+4. Choose **Ship Desktop**. If the selected runtime is missing from the cache, the build downloads and verifies it. Wait for a successful build. The other formats use **Ship Portable** and **Ship Native**.
 5. To check the existing build again, open **Release → Advanced release workflows → Verify Packaged Build**. Keep the same package settings.
 6. On **Artifacts**, select the new package for the correct target. Choose **Export verified package…** and select an empty folder outside the build output. Wait for **SHA-256 verified**. Keep both the package and its `.sha256` file.
 7. Complete the [distribution checklist](#distribution-checklist) on the target machine before sharing the download.
@@ -62,7 +62,7 @@ For a demo, set `variant.demo.exclude.1=assets/bonus/**` in `config/release/jvn-
 | Mode | What players receive | Where to build |
 | --- | --- | --- |
 | `bundled` | A desktop ZIP with Java and platform-specific JavaFX libraries | One host can build all supported desktop targets. |
-| `portable` | A smaller ZIP for machines with Java 21 installed | One host can build all supported desktop targets. |
+| `portable` | A smaller ZIP for machines with Java 21 or later. Games with inline Java require a full JDK including `jdk.compiler`. | One host can build all supported desktop targets. |
 | `native` | A native app image or installer with its own runtime | Use the matching operating system and architecture. |
 
 For either ZIP mode, set `-PjvnGameTarget` to `current`, `all`, `windows-x64`, `linux-x64`, `macos-x64` or `macos-aarch64`. A desktop bundle built on Linux for Windows still needs a Windows playtest.
@@ -75,10 +75,11 @@ For a native app image use `-PjvnPackageMode=native -PjvnGameTarget=current -Pjv
 
 1. Test the exact files you plan to upload. In an empty folder put the package and its original `.sha256` file together. Keep both filenames unchanged.
 2. Verify the transferred copy using the commands below. A matching checksum checks for changes since the build. Obtain the expected digest from a trusted source.
-3. On a clean target machine, extract the entire ZIP into a fresh directory or install the package. Start the supplied launcher without the editor or project checkout.
-4. Play through the opening scene and at least one choice. Check text, images, music, language selection and settings. Save, quit, relaunch and [load that save](../../runtime/systems/save-system.md).
-5. For an update, load a save from the previous release with the same game ID. Check that it continues [at the right line](../../runtime/systems/save-system.md#saves-after-a-script-change). Saves made before JVN 0.13 can't follow script changes. For installers, also check uninstall behavior.
-6. Review licenses and credits. Upload the tested package and checksum together. Download the published copy and verify it once more.
+3. On a clean target machine without the editor or project checkout, extract the entire ZIP into a fresh directory or install the package.
+4. For a ZIP, run the extracted launcher in `bin/` with `--jvn-verify-package`. A zero exit code means the [headless check](build-system.md#headless-game-launch-verification) passed. Launch again without the flag.
+5. Play through the opening scene and at least one choice. Check text, images, music, language selection and settings. Save, quit, relaunch and [load that save](../../runtime/systems/save-system.md).
+6. For an update, load a save from the previous release with the same game ID. Check that it continues [at the right line](../../runtime/systems/save-system.md#saves-after-a-script-change). Saves from before schema 13 resume at their old node index. Check a save made just before a choice or reward to catch changed routes or duplicate rewards. For installers, also check uninstall behavior.
+7. Review licenses and credits. Upload the tested package and checksum together. Download the published copy and verify it once more.
 
 ### Package Contents
 
@@ -120,14 +121,23 @@ included in the distribution. Advanced launchers may set
 
 ## Troubleshooting Distribution Issues
 
-**"JavaFX runtime components are missing":**
-JavaFX must be on the module path. Include JavaFX JARs in your distribution or use `jpackage` which handles this.
+**"JavaFX runtime components are missing"**
 
-**Assets not found in packaged version:**
-Ensure `--assets` points to the directory containing `assets/`, `scripts/`, and `config/`. For fat JARs, assets must be on the classpath at the correct prefix paths.
+Use the supplied launcher with the entire extracted folder. The ZIP places
+JavaFX in `lib/javafx/` and the launcher supplies the module path. Check that
+the package matches the target OS and CPU. For a portable build, also check
+the installed Java version.
 
-**Audio doesn't play:**
-The Simp3 audio module must be on the classpath. Verify the audio JAR is included in your distribution.
+**Assets missing only in a packaged game**
+
+Check the exact spelling and case of the path under `game/`. Review
+[`.jvnignore` and variant filters](build-system.md#controlling-shipped-files).
+Try the same build outside the checkout to catch dependencies on source files.
+
+**Audio does not play**
+
+Check the asset path and volume, then compare the [audio backends](../../runtime/systems/audio-system.md#backend-selection).
+A file that plays through Simp3 can require a different codec on JavaFX.
 
 **Save permission errors:**
 `~/.jvn/games/<game-id>/` must be writable. On some locked-down systems, the storage root may need configuration.
@@ -145,9 +155,9 @@ The Simp3 audio module must be on the classpath. Verify the audio JAR is include
 
 ## Publish the Engine Hub desktop apps
 
-This section is for maintainers releasing JVN itself. To preview the intended tag locally, run `./jvnw ship 0.12.0 --dry-run` from the release commit. On Windows use `jvnw.bat ship 0.12.0 --dry-run`. Substitute the intended version. The command uses Python 3 and your existing Git push credentials for `origin`.
+This section is for maintainers releasing JVN itself. To preview the intended tag locally, run `./jvnw ship 0.13.0 --dry-run` from the release commit. On Windows use `jvnw.bat ship 0.13.0 --dry-run`. Substitute the intended version. The command uses Python 3 and your existing Git push credentials for `origin`.
 
-Removing `--dry-run` pushes the tag, for example `engine-v0.12.0`. Each native runner builds a Hub containing JDK 21 and the tagged Editor workspace. Windows installs the finished EXE into a temporary directory, runs the installed launcher, and uninstalls it. macOS verifies and mounts the finished DMG, copies its app, unmounts the image, and runs the copy. The Linux build checks the portable launcher and uses clean Ubuntu 22.04 and 24.04 environments to install, launch, and remove the `.deb`. These checks extract the Editor workspace and verify its launch script.
+Removing `--dry-run` pushes the tag, for example `engine-v0.13.0`. Each native runner builds a Hub containing JDK 21 and the tagged Editor workspace. Windows installs the finished EXE into a temporary directory, runs the installed launcher, and uninstalls it. macOS verifies and mounts the finished DMG, copies its app, unmounts the image, and runs the copy. The Linux build checks the portable launcher and uses clean Ubuntu 22.04 and 24.04 environments to install, launch, and remove the `.deb`. These checks extract the Editor workspace and verify its launch script.
 
 After all three runners pass, the workflow validates every SHA-256 file and uploads the downloads to a draft GitHub Release. Publishing a 0.x tag marks that release as a **prerelease**. A push to a branch named `release/engine-vX.Y.Z` can also publish a release. Set `jvnVersion` to the same number and push the version change to that branch. Once the installers pass, the workflow tags the exact tested commit. It refuses to move an existing tag to a different commit. Ordinary feature branches and manual runs on those branches produce test artifacts.
 

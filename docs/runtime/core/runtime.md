@@ -1,164 +1,139 @@
 # Runtime
 
-The runtime app boots the engine, loads your script content, and launches the selected renderer backend.
+The runtime is the program that plays a game. It reads the project, opens a window, shows the main menu or a scene, and
+runs the story. The editor uses the same program when you click **Run**, and packaged games contain it.
 
-Entrypoint:
-- `modules/runtime/src/main/java/com/jvn/runtime/JvnApp.java`
+Entry point: `modules/runtime/src/main/java/com/jvn/runtime/JvnApp.java`
 
----
+Use this page to start a game outside the editor, or to find out which setting wins when several name the same thing.
 
-## Who This Is For
-
-Use this page if you need to run a JVN project outside the editor, test launch arguments, or understand how runtime entry resolution works.
-
-Typical cases:
-
-- launching a `.vns` project from terminal
-- running a `.jes` scene directly
-- testing assets from a project root
-- debugging launch arguments or backend selection
-- matching what the editor does when you click Run
-
-## What You Will Learn
-
-This page tells you:
-
-- which runtime commands to use
-- which CLI arguments matter most
-- how project entry scripts are resolved
-- how filesystem assets and backends are selected
-
-## Read This Next
-
-- New to JVN overall: [Choose Your Path in JVN](../../guides/choose-your-path.md)
-- Need file-level orientation: [Common JVN File Types](../../guides/common-file-types.md)
-- Shipping a project: [Deployment & Packaging](../../project-setup/release/deployment.md)
-- Running from inside the editor: [Run Console](../../editor/core/run-console.md)
+- Starting a game from the editor: [Run workspace](../../editor/core/run-console.md)
+- Giving a game to players: [Deployment & Packaging](../../project-setup/release/deployment.md)
 
 ## Basic Launch
 
+On macOS and Linux, write the options after `runtime`:
+
 ```bash
-./jvnw runtime
+./jvnw runtime --assets /path/to/game
 ```
+
+On Windows, and with Gradle on any system, put them into `--args`:
+
+```bat
+.\jvnw.bat runtime --args="--assets C:\Games\MyGame"
+```
+
+```bash
+./gradlew :runtime:run --args='--assets /path/to/game'
+```
+
+> [!IMPORTANT]
+> Don't use `--args` with `./jvnw runtime` on macOS and Linux. It starts Java directly, and the game then logs
+> `Unknown argument` and ignores everything inside it.
+
+`--assets` names the folder that contains `jvn.project`. Without it, the runtime only sees files on the class path.
 
 ## Common Launch Patterns
 
-Run specific VNS script:
-
 ```bash
-./jvnw runtime --args='--script scripts/story/prologue.vns'
-```
+# Another script than the one in jvn.project
+./jvnw runtime --assets /path/to/game --script scripts/story/chapter2.vns
 
-Run VNS with explicit backend:
+# A JES scene instead of the main menu
+./jvnw runtime --assets /path/to/game --jes scripts/minigames/arcade.jes
 
-```bash
-./jvnw runtime --args='--script story/prologue.vns --ui fx'
-./jvnw runtime --args='--script story/prologue.vns --ui swing'
-```
+# Two JES files merged into one scene
+./jvnw runtime --assets /path/to/game --jes scripts/minigames/base.jes,scripts/minigames/overlay.jes
 
-Run JES directly:
+# In Japanese, in a small window
+./jvnw runtime --assets /path/to/game --locale ja --width 960 --height 540
 
-```bash
-./jvnw runtime --args='--jes game/minigames/arcade.jes'
-```
-
-Run JES by merging multiple scripts:
-
-```bash
-./jvnw runtime --args='--jes game/minigames/base.jes,game/minigames/overlay.jes'
-```
-
-Use project assets from disk:
-
-```bash
-./jvnw runtime --args='--assets /absolute/path/to/project --script story/prologue.vns'
-```
-
-Run exactly like editor project-run (typical VN project):
-
-```bash
-./jvnw runtime --args='--assets /absolute/path/to/project --script scripts/story/prologue.vns --ui fx --audio auto'
+# With CPU, memory and FPS figures in a corner
+./jvnw runtime --assets /path/to/game --perf-hud
 ```
 
 ## CLI Options
 
-- `--title <text>`: window title override
-- `--width <px>`: initial width
-- `--height <px>`: initial height
-- `--script <name>`: optional startup VNS script override
-- `--locale <code>`: localization key set, default `en`
-- `--ui <fx|swing>`: rendering backend, default `fx`
-- `--jes <path[,path2...]>`: load JES scene(s) directly instead of menu/VNS entry
-- `--audio <fx|simp3|auto>`: audio backend preference
-- `--assets <dir>`: filesystem asset root overlaid with classpath fallback
+An option can be written as `--option value` or `--option=value`. Options win over `jvn.project`.
 
-## Configure Project Entry Script
+| Option | Meaning | Key in `jvn.project` | Default |
+| --- | --- | --- | --- |
+| `--assets <dir>` | Project folder | | none |
+| `--script <path>` | First story script | `entryVns` | [see below](#which-script-starts) |
+| `--play-from=<label>` | Goes straight to this label of the story. Only the form with `=` works. | | |
+| `--jes <path[,path…]>` | Opens JES scenes instead of the menu | | |
+| `--title <text>` | Window title | `name` | `JVN Runtime` |
+| `--width <px>`, `--height <px>` | Window size | `width`, `height` | 960 × 540 |
+| `--locale <code>` | Language | `runtime.locale` | `en` |
+| `--ui <fx\|swing>` | Renderer. [Swing](../platforms/swing-runtime.md) only draws JES scenes, no menus or stories. | `runtime.ui` | `fx` |
+| `--audio <auto\|simp3\|fx>` | Audio backend | `runtime.audio` | `auto` |
+| `--perf-hud [true\|false]` | Shows the performance display from the start | | off |
+| `--jvn-verify-package` | Checks the game's files and exits without opening a window. Needs `--assets`. | | |
 
-Set startup script in project root `jvn.project`:
+An unknown option is logged and ignored.
+
+In a `type=jes` project, `entry` names the first scene. Only the launchers of packaged games pass it on as `--jes`. If you
+start the runtime yourself, add `--jes`.
+
+### Useful System Properties
+
+Pass these to Java, for example with `JVN_APP_JAVA_OPTS="-Djvn.runtime.maxFps=0" ./jvnw runtime …` on macOS and Linux.
+
+| Property | Meaning |
+| --- | --- |
+| `jvn.storage.root` | Folder for saves and settings, instead of `~/.jvn/games/<game-id>` |
+| `jvn.runtime.maxFps` | [Frame limit](../../architecture/quality/performance.md#game-frame-pacing), 60 by default |
+| `jvn.graphics.mode` | `auto`, `hardware` or `software` |
+| `jvn.plugins.disabled` | `true` starts without plugins |
+| `jvn.packaged` | `true` turns off [shortcuts for developers](../../project-setup/release/build-system.md#developer-shortcuts-in-packaged-games) |
+
+## Which Script Starts
+
+The first of these that names a script wins:
+
+1. `--script`
+2. `entryVns` in `jvn.project`
+3. the system property `jvn.entryVns`
+4. a script found in `scripts/`, or in `game/scripts/` if there is no `scripts/` folder
+
+The search in step 4 prefers `story/prologue.vns`, `prologue.vns`, `story/main.vns`, `main.vns`, `story/start.vns` and
+`start.vns`. Then come other files with `prologue`, `start` or `main` in their name, and then all others in alphabetical
+order. If there is no script at all, the runtime tries `story/prologue.vns`.
+
+Set `entryVns`, so that a new file can't change where your game begins:
 
 ```properties
 entryVns=scripts/story/prologue.vns
 ```
 
-`--script` always overrides `entryVns` for that launch.
+## What Happens At Startup
 
-## Audio Backend Behavior
+1. The options and `jvn.project` are read.
+2. The game's storage folder is chosen from `id`, or from `author` and `name`. See [Save System](../systems/save-system.md#storage-format).
+3. Files are looked up in the project folder first, then on the class path.
+4. Plugins are started, then the texts of the language are loaded.
+5. The log shows how many files were found, and problems found by the project health check.
+6. The engine starts with the audio backend and the player's settings.
+7. The main menu opens, or the JES scene given with `--jes`. Then the window appears.
 
-- Default mode is `auto`.
-- `--audio simp3` forces Simp3 backend.
-- `--audio fx` forces JavaFX backend.
-- `--audio auto` tries Simp3 first, falls back to FX automatically.
-
-## Scene Entry Behavior
-
-When `--jes` is omitted:
-
-1. Runtime loads user settings.
-2. Builds main menu scene.
-3. Main menu starts selected script or opens load/save/settings scenes.
-
-When `--jes` is provided:
-
-1. Runtime loads JES scene(s).
-2. Attaches JES/VN bridge handlers.
-3. Pushes JES scene directly.
-
-## Asset Lookup Behavior
-
-Runtime uses `AssetCatalog` and selected manager chain:
-
-- classpath only by default
-- filesystem overlay + classpath fallback when `--assets` is provided
-
-This is why project-run from editor passes `--assets <projectRoot>` and a normalized script path.
-
-If `--script` is omitted, runtime resolves the startup script in this order:
-
-1. `jvn.project` -> `entryVns`
-2. system property `jvn.entryVns`
-3. discovered `.vns` under `scripts/` (prefers `prologue`, then `start`, then `main`)
-
-Recommended path conventions for reliable loading:
-- scripts: `scripts/story/prologue.vns`
-- backgrounds: `assets/backgrounds/...` or `assets/demo/backgrounds/...`
-- character sprites: `assets/characters/...` or `assets/demo/characters/...`
-- audio: `assets/audio/{bgm,sfx,voices}/...`
+With `--audio auto` and `--audio simp3`, the runtime uses Simp3 and falls back to JavaFX audio if Simp3 can't start.
+`--audio fx` uses JavaFX audio only.
 
 ## Runtime Interop Notes
 
-Runtime extends default interop with providers:
-
-- `jes`: push/replace/pop/call JES scenes
-- `menu`: open menu scenes (main/settings/save/load/custom)
-- `vns`: push/replace/goto VNS scenes/labels
-
-See `docs/runtime/core/interop.md` for provider details.
+The running game understands more commands than the core engine: `jes`, `menu`, `phone`, `vns` and `plugin`. The
+[Interop Guide](interop.md) describes all of them.
 
 ## Troubleshooting
 
+### Options have no effect
+
+Look for `Unknown argument` in the log. On macOS and Linux, remove `--args` from `./jvnw runtime`.
+
 ### Gradle journal lock errors on Linux
 
-If build startup fails with lock ping errors under `~/.gradle/caches/journal-1`:
+If the build stops with lock errors under `~/.gradle/caches/journal-1`:
 
 ```bash
 ./gradlew --stop
@@ -166,36 +141,24 @@ rm -f ~/.gradle/caches/journal-1/*.lock
 ./gradlew build --no-daemon --no-watch-fs
 ```
 
-Also ensure `org.gradle.vfs.watch=false` remains enabled in `gradle.properties`.
+If this happens often, add `org.gradle.vfs.watch=false` to `~/.gradle/gradle.properties`.
 
 ### Script not loading
 
-If a script path is wrong or not found, runtime opens a generated "missing script" fallback scene so startup still succeeds.
-
-Typical fixes:
-- confirm script is reachable from configured asset root
-- verify path relative to script asset namespace used by runtime
-- test with `--assets <projectRoot>` for local project runs
+If the first script can't be loaded, the game opens a short replacement story that names the problem. Check that
+`--assets` points to the folder with `jvn.project`, and that the path is correct, including upper and lower case. A JES
+scene that can't be loaded is replaced by a green panel, and the log has the reason.
 
 ### Assets load count shows zero
 
-If runtime logs something like:
-
 ```text
-Assets -> images=0, audio=0, scripts=...
+Assets -> images=0, audio=0, scripts=0, fonts=0
 ```
 
-check:
-1. `--assets` points to the project root (the directory that contains `assets/` and `scripts/`).
-2. Script path is project-relative (`scripts/story/prologue.vns`), not classpath-only shortcut.
-3. Asset paths in VNS/menu files use project-relative paths that actually exist on disk.
-
-### Audio continues after closing previews in editor
-
-Runtime itself stops with process exit, but in-editor previews can outlive tab focus if not stopped explicitly.
-If this is observed, close the preview and verify the editor teardown path calls scene/audio stop before disposing the preview stage.
+These numbers only count files directly inside `game/images`, `game/audio`, `game/scripts` and `game/fonts`. A project
+made with the wizard keeps its files in `assets/` and `scripts/`, so zeros are normal there. Look for warnings about single
+missing files instead.
 
 ### Simp3 backend unavailable
 
-If `--audio simp3` is explicitly selected and Simp3 cannot initialize, switch to `--audio auto` or `--audio fx`.
-In `auto`, runtime falls back to FX automatically.
+Try `--audio fx`. If that works, the codec or audio device used by Simp3 is the problem. See [Audio System](../systems/audio-system.md#troubleshooting).

@@ -19,7 +19,10 @@ flowchart LR
 
 **Verification:** save before and after a choice, change character presentation, then load both snapshots. Check variables, visible characters, settings, phone data, and any game-specific state you registered.
 
-JVN save/load is schema-versioned, migration-aware, and write-failure-safe.
+JVN can migrate older slots and [relocate story progress](#saves-after-a-script-change)
+after edits. Rewritten passages can replay commands. Test existing saves before
+shipping a story update. For the story side, such as quick saves and
+autosave commands, see the [VNS Save System](../../scripting/vns/runtime/vns-save-system.md).
 
 Primary classes:
 - `modules/core/src/main/java/com/jvn/core/vn/save/VnSaveData.java`
@@ -31,8 +34,10 @@ Primary classes:
 
 Save slots are stored as JSON files:
 
-- `<slot>.json`
-- in-progress writes use a unique sibling temporary file
+- `<slot>.json`, with the picture for the menu in `<slot>.png`
+- `<slot>.json.bak`, the [previous generation](#previous-generation-and-recovery)
+- `<slot>.json.pre-migration`, the original of a save from an older format
+- a temporary file while a save is written
 
 Legacy `.sav` files are still readable and are migrated forward to JSON on load.
 
@@ -47,7 +52,8 @@ it derives a stable ID from `author` and `name`. This keeps slots, quick saves,
 and autosaves isolated between installed games. A process with no active game
 retains the legacy `~/.jvn/saves` location.
 
-You can override it with `new VnSaveManager("/custom/path")`.
+Start the game with `-Djvn.storage.root=<folder>` to keep saves, settings and persistent values in another folder. In your own
+code, `new VnSaveManager("/custom/path")` chooses the folder for saves only.
 
 ## Current Schema
 
@@ -124,7 +130,8 @@ Migration is run on:
 - save write path (normalization before writing)
 - load path (normalization after reading)
 
-If load-time migration changes the payload, manager writes migrated JSON back to disk.
+If migration changes a save while it is loaded, the migrated JSON is written back. The original stays beside it as
+`<slot>.json.pre-migration`.
 
 ## Write Reliability
 

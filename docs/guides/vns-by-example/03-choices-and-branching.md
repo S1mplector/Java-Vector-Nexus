@@ -4,7 +4,7 @@ Give the player meaningful decisions that shape the story. Branch the narrative 
 
 **Difficulty:** Beginner
 **Time:** 15 minutes
-**Concepts:** Choice blocks, `[jump]`, `[goto]`, `[if ... goto]`, branching patterns, route design
+**Concepts:** Choices, `[menu]` blocks, `[jump]`, `[goto]`, `[if ... goto]`, branching patterns, route design
 
 ---
 
@@ -30,10 +30,8 @@ Give the player meaningful decisions that shape the story. Branch the narrative 
 [show friend center happy]
 friend: Hey Yuki! What should we do after school?
 
-> Go to the park
-  [jump park_route]
-> Study in the library
-  [jump library_route]
+> Go to the park -> park_route
+> Study in the library -> library_route
 
 @label park_route
 [bg park]
@@ -60,50 +58,50 @@ narrator: And so the afternoon passed peacefully.
 
 ## Choice Blocks
 
-Choices are lines starting with `>`:
+Choices are lines starting with `>`. The label after `->` is where the story goes when the player picks it:
 
-```vns
-> Choice text
-  [command after choosing this]
-> Another choice
-  [command after choosing this]
+```text
+> Choice text -> label
+> Another choice -> other_label
 ```
 
 ### Rules
 
 - Each `>` line becomes a button the player can select
-- Indented lines after `>` execute when that choice is picked
-- Typically each choice contains a `[jump label]` to route the story
-- You can have 2–6+ choices (UI adapts)
-- Choices pause execution until the player picks one
+- Choice lines directly below each other belong to the same question
+- A choice without `-> label` continues with the line after the last choice
+- The story waits until the player picks one
 
 ### Simple Pattern
 
 ```vns
 hero: What should I do?
 
-> Talk to Sakura
-  [jump talk_sakura]
-> Go home
-  [jump go_home]
-> Explore the school
-  [jump explore]
+> Talk to Sakura -> talk_sakura
+> Go home -> go_home
+> Explore the school -> explore
 ```
 
-### Inline Dialogue After Choice
+### Lines That Belong to One Choice
 
-You can include dialogue lines before the jump:
+To run some lines after a choice is picked, put the question between `[menu]` and `[/menu]` and write the lines under their choice:
 
 ```vns
 friend: Want to come with me?
 
-> Sure, let's go!
+[menu]
+> Sure, let's go! -> together
   hero: Sounds great!
-  [jump together]
-> Sorry, I'm busy.
+> Sorry, I'm busy. -> alone
   hero: Maybe next time.
-  [jump alone]
+[/menu]
 ```
+
+- A picked choice runs the lines below it, then goes to its label. Without a label it continues after `[/menu]`
+- The indentation is optional and only makes the script easier to read
+
+> [!WARNING]
+> Without `[menu]`, a line between two choices ends the question. The player then sees only the first choice, and the others can't be reached. Use `[menu]` as soon as a choice has lines of its own.
 
 ---
 
@@ -122,11 +120,13 @@ Unconditionally jumps to a label within the same script:
 Jumps to a label, optionally in another script arc:
 
 ```vns
-[goto ending_a]                    # same script
-[goto Chapter2:beginning]          # different script arc
+# A label in this script
+[goto ending_a]
+# A label in the script of the arc Chapter2
+[goto Chapter2:beginning]
 ```
 
-When using `Arc:label` form, the runtime loads the target script and jumps to that label.
+With `Arc:label`, the runtime loads the script of that arc and jumps to the label. Arcs are defined in the Story Map, see [chapter 8](08-script-structure.md#navigation-between-files). Within one script, prefer `[jump]`: the editor reports a `[jump]` to a missing label before you run the game.
 
 ### `[if condition goto label]`
 
@@ -138,7 +138,7 @@ Conditional jump — only jumps if the condition is true:
 [if friendship > 5 goto close_friend]
 ```
 
-If the condition is false, execution continues to the next line.
+If the condition is false, execution continues to the next line. [Chapter 4](04-variables-and-conditions.md) explains variables and conditions. Until then, read `[set name value]` as "remember this value" and `[inc name]` as "add one".
 
 ---
 
@@ -152,10 +152,8 @@ The simplest branch — two choices, two paths:
 @label decision
 hero: Should I go left or right?
 
-> Go left
-  [jump left_path]
-> Go right
-  [jump right_path]
+> Go left -> left_path
+> Go right -> right_path
 
 @label left_path
 narrator: The left path led to a garden.
@@ -174,18 +172,17 @@ narrator: Eventually, Yuki found the way forward.
 ```vns
 friend: What's your favorite subject?
 
-> Literature
+[menu]
+> Literature -> continue
   [set favorite "literature"]
   hero: I love stories.
-  [jump continue]
-> Science
+> Science -> continue
   [set favorite "science"]
   hero: I love experiments.
-  [jump continue]
-> Art
+> Art -> continue
   [set favorite "art"]
   hero: I love creating things.
-  [jump continue]
+[/menu]
 
 @label continue
 friend: That suits you!
@@ -199,30 +196,28 @@ Choices can lead to more choices:
 @label first_choice
 hero: How should I spend the weekend?
 
-> Go out
-  [jump go_out]
-> Stay home
-  [jump stay_home]
+> Go out -> go_out
+> Stay home -> stay_home
 
 @label go_out
 hero: Where should I go?
 
-> The mall
+[menu]
+> The mall -> monday
   narrator: Yuki spent the day shopping.
-  [jump monday]
-> The park
+> The park -> monday
   narrator: Yuki enjoyed nature.
-  [jump monday]
+[/menu]
 
 @label stay_home
 hero: What should I do at home?
 
-> Read a book
+[menu]
+> Read a book -> monday
   narrator: Yuki finished a novel.
-  [jump monday]
-> Play games
+> Play games -> monday
   narrator: Yuki had a gaming marathon.
-  [jump monday]
+[/menu]
 
 @label monday
 narrator: Monday came too quickly.
@@ -233,27 +228,30 @@ narrator: Monday came too quickly.
 A common pattern where early choices determine which route the player follows:
 
 ```vns
+@var affinity_sakura = 0
+@var affinity_takeshi = 0
+
 @label prologue
 narrator: The first week of school.
 
 # Day 1 choice
 friend: Want to walk home together?
 
-> Sure! (Sakura +1)
+[menu]
+> Sure! (Sakura +1) -> day2
   [inc affinity_sakura]
-  [jump day2]
-> I'll pass. (No change)
-  [jump day2]
+> I'll pass. (No change) -> day2
+[/menu]
 
 @label day2
 # Day 2 choice
 rival: Hey, want to train together?
 
-> Let's do it! (Takeshi +1)
+[menu]
+> Let's do it! (Takeshi +1) -> route_check
   [inc affinity_takeshi]
-  [jump route_check]
-> Not today. (No change)
-  [jump route_check]
+> Not today. (No change) -> route_check
+[/menu]
 
 @label route_check
 [if affinity_sakura > affinity_takeshi goto sakura_route]
@@ -273,37 +271,50 @@ narrator: Yuki took the path less traveled.
 [end]
 ```
 
+The two `@var` lines matter. A comparison with a variable that has no value yet counts as false, so without them the story would always take the common route after one choice.
+
 ---
 
 ## Conditional Choices
 
-Choices can be shown or hidden based on conditions using `[if]` inside choice blocks:
+Put `[if condition]` at the end of a choice to lock it until the condition is true. The player sees a locked choice in the disabled style and can't pick it:
 
 ```vns
 hero: What should I do?
 
+> Use the key -> unlock_door [if has_key]
+> Force the door -> force_door
+> Walk away -> walk_away
+```
+
+To keep the choice available and explain why it fails, check the condition in the lines of the choice:
+
+```vns
+hero: What should I do?
+
+[menu]
 > Use the key
   [if has_key goto unlock_door]
   hero: I don't have a key...
-> Force the door
-  [jump force_door]
-> Walk away
-  [jump walk_away]
+> Force the door -> force_door
+> Walk away -> walk_away
+[/menu]
 ```
 
-Or gate entire choices behind variables:
+To hide a choice completely, ask the question in two versions:
 
 ```vns
-# Only show "Secret path" if the player found the map
 [if found_map]
-  > Secret path
-    [jump secret]
+  > Secret path -> secret
+  > Main road -> main_road
+  > Go back -> go_back
+[else]
+  > Main road -> main_road
+  > Go back -> go_back
 [endif]
-> Main road
-  [jump main_road]
-> Go back
-  [jump go_back]
 ```
+
+An `[if]` can't surround only some of the choices of a question, because it would split the question in two.
 
 ---
 
@@ -312,17 +323,16 @@ Or gate entire choices behind variables:
 Always ensure every path leads somewhere. Common mistakes:
 
 ```vns
-# BAD: falling through to another label
+# Wrong: there is no [jump] after "You went left.", so the story runs on into path_b
 @label path_a
 narrator: You went left.
-# MISSING [jump] — falls through to path_b!
 
 @label path_b
 narrator: You went right.
 ```
 
 ```vns
-# GOOD: every path explicitly jumps or ends
+# Right: every path jumps or ends
 @label path_a
 narrator: You went left.
 [jump continue]
@@ -331,6 +341,10 @@ narrator: You went left.
 narrator: You went right.
 [jump continue]
 ```
+
+### Test Every Path
+
+To check that each ending can be reached, open the **VNS debugger** in the script's preview and choose **Test routes**. It tries the available choices and lists missed endings, possible loops and broken jumps. **Record route** and **Replay** repeat one way through the story after you edit it. See [Test story routes](../../scripting/vns/guides/vns-debugging.md#test-story-routes).
 
 ---
 
@@ -365,31 +379,29 @@ detective: Time to investigate.
 [show detective center thinking]
 detective: The scene of the crime. Where to look first?
 
-> Examine the ground
+[menu]
+> Examine the ground -> examine_wall
   detective: Footprints... interesting.
   [inc clues]
-  [jump examine_wall]
-> Check the walls
-  [jump examine_wall]
+> Check the walls -> examine_wall
+[/menu]
 
 @label examine_wall
 detective: What about the walls?
 
-> Look for marks
+[menu]
+> Look for marks -> interview
   detective: Scratch marks on the brick.
   [inc clues]
-  [jump interview]
-> Nothing useful here
-  [jump interview]
+> Nothing useful here -> interview
+[/menu]
 
 @label interview
 [bg interrogation]
 detective: Time to talk to people.
 
-> Interview the witness
-  [jump witness_talk]
-> Confront the suspect
-  [jump suspect_talk]
+> Interview the witness -> witness_talk
+> Confront the suspect -> suspect_talk
 
 @label witness_talk
 [show witness center nervous]
@@ -439,12 +451,12 @@ detective: The pieces fit. Time to close this case.
 ## Key Takeaways
 
 1. `>` lines create player choices as clickable buttons
-2. Indented lines after `>` execute when that choice is picked
-3. `[jump label]` navigates unconditionally within the script
-4. `[goto Arc:label]` can jump to a different script file
-5. `[if condition goto label]` is a conditional one-line jump
-6. Every branch must explicitly `[jump]` or `[end]` — don't fall through
-7. Variables set during choices persist and affect later branches
+2. `-> label` after the text sends the story to a label
+3. Put a question between `[menu]` and `[/menu]` when its choices have lines of their own
+4. `[if condition]` at the end of a choice locks it until the condition is true
+5. `[jump label]` goes to a label in the same script, `[goto Arc:label]` also to another script
+6. `[if condition goto label]` is a conditional one-line jump
+7. End every branch with `[jump]` or `[end]`, or the story runs on into the next label
 
 ---
 

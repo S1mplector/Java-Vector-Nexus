@@ -16,20 +16,17 @@ titleText=Extras
 hintsText=Enter: Select    Esc: Back
 layout=submenu
 defaultItemStyle=submenu
-items=bonus,history,auto,skip,website,back
+items=bonus,gallery,music,website,back
 
 item.bonus.label=Bonus Scene
 item.bonus.action=run_script
 item.bonus.target=scripts/story/bonus.vns
 
-item.history.label=Dialogue History
-item.history.action=history
+item.gallery.label=Gallery
+item.gallery.action=gallery
 
-item.auto.label=Toggle Auto
-item.auto.action=toggle_auto
-
-item.skip.label=Toggle Skip
-item.skip.action=toggle_skip
+item.music.label=Music Room
+item.music.action=music_room
 
 item.website.label=Project Website
 item.website.action=open_website
@@ -39,7 +36,7 @@ item.back.label=Back
 item.back.action=back
 ```
 
-Add `extras` to `menus=` in the registry and point the main screen at it:
+If you use a registry, add `extras` to `menus=`. Include `extras` in the main menu’s `items=` and keep these properties from the last lesson.
 
 ```properties
 item.extras.label=Extras
@@ -47,7 +44,7 @@ item.extras.action=open_menu
 item.extras.target=extras
 ```
 
-`back` returns to the previous menu on the stack. `main_menu` always returns to the title-level main screen, so it is not a substitute for nested back navigation.
+`back` returns to the previous menu on the stack. From Extras, `main_menu` opens another copy of the main menu. Use `back` to close Extras.
 
 ---
 
@@ -56,12 +53,12 @@ item.extras.target=extras
 These declarations are equivalent:
 
 ```properties
-item.gallery.action=open_menu
-item.gallery.target=gallery
+item.extras.action=open_menu
+item.extras.target=extras
 ```
 
 ```properties
-item.gallery.action=open_menu:gallery
+item.extras.action=open_menu:extras
 ```
 
 Use split syntax when a target is long or frequently edited. Shorthand is useful in small navigation files.
@@ -74,18 +71,18 @@ Use split syntax when a target is long or frequently edited. Shorthand is useful
 |---|---|
 | `new_game` | Starts the default new-game flow |
 | `run_script:<path>` | Launches a specific VNS script |
-| `load_menu` / `save_menu` | Opens save-system screens |
+| `load_menu` / `save_menu` | Opens the load screen / opens the save screen during a story |
 | `settings_menu` | Opens settings |
-| `history` | Opens dialogue history |
-| `toggle_auto` / `toggle_skip` | Changes VN playback mode |
+| `history` | Opens dialogue history from the pause menu |
+| `toggle_auto` / `toggle_skip` | Changes VN playback mode from the pause menu |
 | `open_menu:<id>` | Pushes a named menu screen |
 | `back` | Pops the current menu |
 | `main_menu` | Returns to the main menu |
 | `gallery` / `music_room` | Opens the built-in extras surfaces |
-| `quit` | Exits the application |
+| `quit` | Opens the exit confirmation. Choosing Quit there exits the game. |
 | `noop` | Intentionally performs no action |
 
-Use canonical names in new source even though the parser accepts several aliases.
+Put History, Auto, Skip and Save in `pause.menu`. They do nothing in the title menu and its Extras submenu. See [where each action works](../../scripting/ui/layout/structure/menu-actions.md#where-each-action-works).
 
 ---
 
@@ -94,16 +91,17 @@ Use canonical names in new source even though the parser accepts several aliases
 Unknown action names are preserved so the engine host can handle them:
 
 ```java
-engine.setMenuActionHandler((actionKey, target) -> {
-    if ("open_website".equals(actionKey)) {
-        openExternalUrl(target);
+engine.setMenuActionHandler(context -> {
+    var action = context.action();
+    if ("open_website".equals(action.actionKey()) && "https://example.com".equals(action.target())) {
+        openExternalUrl(action.target());
         return true;
     }
     return false;
 });
 ```
 
-Return `true` only when the action was handled. Custom actions are application code: validate untrusted targets and document which module or plugin owns the action.
+Supply `openExternalUrl` in your host. Without a handler, remove `website` from the list or set `item.website.enabled=false`. Return `true` only when the action was handled. Custom actions are application code: validate untrusted targets and document which module or plugin owns the action.
 
 ---
 
@@ -114,18 +112,18 @@ Return `true` only when the action was handled. Custom actions are application c
 ```text
 main -> extras -> gallery
               -> music room
-              -> credits
+              -> bonus script
 ```
 
-Every spoke uses `back` to return to `extras`.
+The built-in Gallery and Music Room return to Extras when closed. Starting the bonus script launches a story.
 
 ### Confirmation flow
 
 ```properties
-item.quit.action=open_menu:confirm_exit
+item.quit.action=quit
 ```
 
-The confirmation screen contains `quit` and `back`. This prevents accidental destructive actions without inventing a separate dialog runtime.
+The built-in confirmation screen contains `quit` and `back`. This prevents accidental destructive actions without inventing a separate dialog runtime.
 
 ---
 

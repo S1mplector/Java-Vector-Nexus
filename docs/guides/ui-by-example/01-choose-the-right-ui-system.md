@@ -53,7 +53,7 @@ scripts/
 └── ui/hud.jes
 ```
 
-All properties formats use `key=value`, UTF-8 text, and `#` comments. Asset paths are project-relative and use forward slashes.
+Write `key=value` pairs with `#` comments on separate lines. Menu files use UTF-8. The dialogue layout loader reads Latin-1, so escape other characters as `\uXXXX`. Asset paths are project-relative and use forward slashes.
 
 ---
 

@@ -208,16 +208,16 @@ The one-element array is only a compact mutable holder for this example. In prod
 
 ## What Callbacks Receive
 
-Button clicks include the component properties plus pointer data and a conventional numeric value:
+A button press sends the pointer coordinates and a numeric value. The standard script loader keeps the layout and colors on the widget. Only properties explicitly added to its callback map in Java accompany these values.
 
 ```text
-{ x: <pointer-x>, y: <pointer-y>, value: 1.0, ...button properties }
+{ x: <pointer-x>, y: <pointer-y>, value: 1.0 }
 ```
 
-Slider changes include the current numeric value plus the slider properties:
+Dragging a slider sends its current value when it changes by more than `0.000001`. Release or a stationary pointer alone sends no call.
 
 ```text
-{ value: <current-value>, ...slider properties }
+{ value: <current-value> }
 ```
 
 Always read numeric callback values through `Number` before converting to `int`, `float`, or `double`. That keeps handlers independent of the concrete number type produced by the runtime.

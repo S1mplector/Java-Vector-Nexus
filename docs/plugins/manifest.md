@@ -49,4 +49,4 @@ Use an explicit comparison range when broader compatibility is intentional.
 | `animation.easing` | Named easing curves and their authoring metadata |
 | `image.effect` | Prepared image effects, controls, and presets (API 1.2) |
 
-Unknown capabilities, malformed JSON, missing required fields, duplicate plugin IDs, incompatible API ranges, and invalid dependencies prevent loading. Diagnostics include a stable code suitable for tooling.
+Unknown capabilities, malformed JSON, missing required fields, incompatible API ranges and invalid dependencies prevent activation. A duplicate plugin ID leaves the first accepted candidate in place and rejects the later one. Diagnostics include a stable code suitable for tooling.

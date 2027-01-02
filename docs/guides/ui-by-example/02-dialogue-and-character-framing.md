@@ -18,11 +18,10 @@ textBoxX=0.04
 textBoxY=0.73
 textBoxWidth=0.92
 textBoxHeight=0.23
-textBoxPadding=22
 
 # Textbox presentation
 textBoxColor=#0B1220E8
-textBoxOpacity=0.94
+textBoxOpacity=0
 
 # Name box: pixel offsets relative to the textbox
 nameBoxXOffset=24
@@ -122,7 +121,7 @@ textBoxAsset=assets/ui/dialogue/textbox.png
 nameBoxAsset=assets/ui/dialogue/namebox.png
 ```
 
-Colors remain useful fallbacks. Keep frame images transparent and avoid large empty margins that make the visible box disagree with its logical bounds.
+Keep `textBoxOpacity=0` to see the artwork clearly. With an image this key controls the color overlay. With no image the last two digits of `textBoxColor` control transparency. Keep frame images transparent and avoid large empty margins that make the visible box disagree with its logical bounds.
 
 ---
 

@@ -1,32 +1,14 @@
 # Sidebar — Puppeteer Launcher
 
-Live VNS scene snapshot panel that launches new Puppeteer work from the current cursor context and reopens registered animations directly.
+Shows what is on stage at the cursor of a VNS script, opens [Puppeteer](../../puppeteer/puppeteer-editor-guide.md) for that scene, and lists
+the registered animations of the project.
 
-Source: `modules/editor/src/main/java/com/jvn/editor/ui/PuppeteerLauncherPanel.java`
+If you only want to animate something at the cursor, press **Ctrl/Cmd+Shift+A** in the script. Use this panel to check the scene first, to
+start at the beginning of a label or scene, or to manage registered animations.
 
----
-
-## Overview
-
-The Puppeteer Launcher sits between VNS authoring and the Puppeteer animation editor.
-
-As the caret moves through a `.vns` file, the panel resolves a cumulative scene snapshot:
-
-- current label
-- active background
-- active stage preset
-- visible characters
-- declared character image/preset paths
-- related inline or external timeline context
-
-The panel is split conceptually into two halves:
-
-- **Snapshot launch area** — create a new animation from the current cursor, label start, or scene start
-- **Registered animations browser** — reopen, rename, delete, and cluster-manage saved `scripts/timelines/*.jes` files
-
-- **Default side:** Right
-- **Tab name:** Puppeteer Launcher
-- **Updates:** automatically while a `.vns` tab is active
+- **Open it:** **View → Panels → Authoring → Puppeteer Launcher**
+- **Updates:** when the cursor moves in a `.vns` file
+- **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/PuppeteerLauncherPanel.java`
 
 ---
 
@@ -50,100 +32,71 @@ Full Puppeteer Launcher sidebar utility view.
 
 ---
 
-## Snapshot Section
+## Open Puppeteer
 
-The upper section reflects the current script position.
+| Button | What it does |
+|---|---|
+| **Launch @ Cursor** | Starts a new animation after the line of the cursor |
+| **Launch @ Label Start** | Starts at the first line of the current label |
+| **Launch @ Scene Start** | Starts at the last change of the background in the current label |
+| **New Animation** | Starts a blank animation without asking about existing ones |
+| **Open Timeline** | Shows the code of the selected or current animation in the editor |
+| **Jump To Issue** | Goes to the first problem in the script |
+
+If there is an animation at or before the cursor, **Launch @ Cursor** asks what to do:
+
+- **Load Timeline** edits the last animation. The stage shows the scene right before it.
+- **New From Scene** starts a new animation. Characters stand where the earlier animations left them.
+
+See [Apply and Refresh](../../puppeteer/puppeteer-editor-guide.md#apply-and-refresh) for how the animation gets into the script.
+
+---
+
+## Scene Snapshot at Cursor
 
 | Element | Description |
 |---------|-------------|
-| **Line indicator** | Current caret line number and trimmed source line |
-| **Label** | Most recent `@label` / `label` before the caret |
-| **Background** | Active background id |
-| **Stage** | Active `[stage ...]` preset id, if one is currently active |
-| **Timeline** | Inline timeline body or referenced registered timeline, when relevant |
-| **Visible Characters** | Resolved visible characters in `charId @ position [expression]` form |
-| **Open Timeline** | Opens the related inline or external timeline source |
-| **Jump To Issue** | Jumps to the first launcher-resolved script issue |
-| **Launch @ Cursor** | New animation from the exact current snapshot |
-| **Launch @ Label Start** | New animation from the current label start |
-| **Launch @ Scene Start** | New animation from the latest scene/background start point |
+| **Line** | Number and text of the current line |
+| **Label** | The label the line belongs to |
+| **Background** | The current background |
+| **Stage** | The lighting preset set by `[stage ...]`, if any |
+| **Timeline** | The animation at or before this line |
+| **Visible Characters** | Each character as `id @ position [expression]`. The expression `neutral` isn't mentioned |
+| **Snapshot Diagnostics** | Missing images and layers, and choices or jumps that can lead to another scene. Click a problem to go to its line |
 
-When the cursor has timeline context, choose **Load Timeline** to edit it from its starting state or **New From Scene** to animate what follows. The linked destination stays visible in Puppeteer. See [Apply and refresh](../../puppeteer/puppeteer-editor-guide.md#apply-and-refresh).
+The panel reads the script from the top down to the cursor, with its includes and with unsaved text from open tabs. It doesn't play the
+story, so a choice, condition or jump can lead to a different scene in the game. To animate the scene of a certain route, see
+[From a VNS File](../../puppeteer/puppeteer-editor-guide.md#from-a-vns-file-recommended).
+
+Layered characters appear with all their layers and groups. Animations before the cursor are taken into account.
 
 ---
 
 ## Registered Animations
 
-The lower half is a browser for saved timelines under `scripts/timelines/`.
+Lists the files in `scripts/timelines/` with their length, contents and the beginning of their code. Folders are shown as groups, for
+example `characters/` or `chapter_02/`. Type in the field above the list to filter it, and press Esc to clear the filter.
 
-Each timeline is displayed as a compact card showing:
+Double-click an animation to open it in Puppeteer. The buttons on each card:
 
-- timeline name
-- quick stats
-- DSL preview lines
-- cluster/folder grouping
-- current snapshot relevance/highlighting where applicable
+| Button | What it does |
+|---|---|
+| Copy | Copies the line that plays the animation, such as `@external jes_timeline hero_entrance` |
+| Open | Opens it in Puppeteer |
+| Rename | Changes its name. With a path such as `camera/slow_zoom`, it moves to another folder |
+| Delete | Deletes the file after asking |
 
-Available per-card actions:
+Some cards have a mark:
 
-- **Open**
-- **Rename**
-- **Delete**
-
-Clusters are derived from subdirectories under `scripts/timelines/`, so teams can organize animations into buckets such as:
-
-- `characters/`
-- `camera/`
-- `intro/`
-- `chapter_02/`
-
-Renaming can also move a timeline between clusters by changing its relative path.
-
----
-
-## Scene Snapshot Resolution
-
-Launch and refresh use unsaved text from open tabs when resolving nested includes. The launcher links missing images and layers to their declarations and flags control flow that could change the scene at runtime. Imported rigs retain character presets, repeated layer occurrences, declared parent chains (including parents with no visible layers), and dynamic group membership. Overlapping groups use the runtime's deepest-chain rule. Layer stacks preserve character Z and the runtime's position ordering; character scale also applies to viewport-sized artwork.
-
-Prior inline timelines retain independent parent/child group transforms. Their transforms compose in hierarchy order, including when authored in separate earlier blocks.
-
-The launcher performs a lightweight VNS pass from line `1` through the caret. It recognizes:
-
-- labels
-- background declarations and background changes
-- `@stagepreset` declarations
-- `[stage ...]`, `[stage clear]`, and external stage commands
-- `@charimg`
-- `@charlayer`
-- `@charpreset`
-- `[show]` / `[hide]`
-- external character show/hide/move/expr commands
-- inline timeline blocks
-- external registered timeline references
-
-This gives Puppeteer enough context to reconstruct the visible scene without building the full runtime scenario object first.
-
-When a stage preset is active, the launcher also resolves its declared file path. Missing mappings or missing files are surfaced as launcher diagnostics so a lighting handoff problem is visible before the animation window opens.
-
----
-
-## Layered Character Support
-
-The launcher understands layered character declarations, not just flat `@charimg` paths.
-
-That means snapshot previews and Puppeteer scene construction can resolve:
-
-- declared layered rigs
-- preset-backed expressions
-- correct composite image sources for layered characters
-
-This matters for projects where visible expressions are assembled from multiple declared layers instead of a single sprite file.
+- **Cursor Match:** the animation is played at the cursor.
+- **Currently being edited:** it is open in Puppeteer. The buttons are off until you close that window.
+- **Import Issue:** the file can't be read. The card says why.
 
 ---
 
 ## Scene Lighting Handoff
 
-Scene Lighting Studio exports `.stagepreset` files and writes VNS usage hints into the file header. The launcher understands that flow:
+If a `[stage ...]` preset is active, Puppeteer shows its name and stores it with the animation:
 
 ```vns
 @stagepreset sunset_park config/stage/sunset_park.stagepreset
@@ -155,44 +108,22 @@ Scene Lighting Studio exports `.stagepreset` files and writes VNS usage hints in
 hero: The light is perfect here.
 ```
 
-At the hero line, the snapshot includes:
-
-- `activeStagePresetId = sunset_park`
-- the resolved stage preset path
-- the background and visible character state
-
-Puppeteer displays this in the Scene sidebar and preserves it in exported timeline metadata. This keeps the lighting context attached when a registered animation is reopened.
+[Scene Lighting Studio](sidebar-image-tint-tool.md) creates such presets. If the file is missing, **Snapshot Diagnostics** says so.
 
 ---
 
-## Empty or Timeline-Light Cards
+## For Contributors: Compare With the Game
 
-If a registered timeline file has little or no body content, the card can still display useful context by falling back to the current launcher snapshot instead of only showing a dead “timeline block is empty” message.
-
-Likewise, opening a registered animation now backfills missing scene entities from the available snapshot context so reopening saved work does not drop its visible targets.
-
----
-
-## Typical Workflow
-
-1. Open a `.vns` file
-2. Move the caret to the story beat you want to animate
-3. Review the snapshot in the upper half
-4. Click **Launch @ Cursor** for new work, or pick a saved card below to reopen an existing animation
-5. Animate in Puppeteer
-6. Register/export the resulting timeline back into `scripts/timelines/`
+The opt-in `PuppeteerWasIWriteCorpusTest` resolves every line of a reference project and checks declarations, entities and grouped animations.
+`PuppeteerVisualParityAuditTest` compares pictures of the game and of the imported scene, and saves contact sheets and `metrics.csv`. Set
+`JVN_PUPPETEER_AUDIT_STRICT=true` to fail if at least 0.01% of the pixels of a checkpoint changed visibly. `JVN_PUPPETEER_AUDIT_SCRIPT` selects a
+script, and `JVN_PUPPETEER_AUDIT_CHECKPOINTS` selects `scene-changes`, `grouped-timelines` or `all-lines`.
 
 ---
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md) — full editor workflow after launch
-- [Puppeteer JES DSL Reference](../../puppeteer/puppeteer-jes-dsl.md) — exported timeline syntax
-- [Puppeteer Overview & Architecture](../../puppeteer/puppeteer.md) — system architecture and data flow
-
-## Parity Verification
-
-The opt-in `PuppeteerWasIWriteCorpusTest` resolves every physical cursor line in the reference project and checks declarations, entities, and grouped replay. `PuppeteerVisualParityAuditTest` compares rendered runtime and imported scenes and saves contact sheets and `metrics.csv`. Set `JVN_PUPPETEER_AUDIT_STRICT=true` to fail on a checkpoint with at least 0.01% visibly changed pixels. Use `JVN_PUPPETEER_AUDIT_SCRIPT` to select a script and `JVN_PUPPETEER_AUDIT_CHECKPOINTS` to select `scene-changes`, `grouped-timelines`, or `all-lines`.
-
-The lightning regression covers 128 scene-change checkpoints. Passing that audit establishes parity for those checkpoints; it is not proof for every possible script, runtime branch, or effect.
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md): all sidebar panels
+- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md): how to animate
+- [Puppeteer JES DSL Reference](../../puppeteer/puppeteer-jes-dsl.md): the timeline code
+- [Puppeteer Overview & Architecture](../../puppeteer/puppeteer.md): how the scene is rebuilt

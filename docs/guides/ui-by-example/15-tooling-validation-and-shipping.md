@@ -4,13 +4,13 @@ Use JVN's text-first tools and runtime checks to take an interface from first so
 
 **Difficulty:** Advanced
 **Time:** 20 minutes
-**Concepts:** Layout Editors, Layout Studio, diagnostics, source diffs, runtime authority, packaged-build review
+**Concepts:** Layout Launcher, Layout Studio, diagnostics, source diffs, runtime authority, packaged-build review
 
 ---
 
 ## The Authoring Loop
 
-1. Open **Layout Editors** and resolve missing registry members or references.
+1. Open **Layout Launcher** and resolve missing registry members or references.
 2. Open the source in **Layout Studio**.
 3. Apply a commented template when starting a new file.
 4. Fix line diagnostics before saving.
@@ -29,7 +29,7 @@ The properties files are the source of truth. Editor tools assist authoring; the
 |---|---|
 | Is this key accepted? | Layout Studio key reference and line diagnostics |
 | Is this number in range? | Runtime loader diagnostics |
-| Does the referenced layout/style exist? | Layout Editors sidebar |
+| Does the referenced layout/style exist? | Layout Launcher sidebar |
 | Is every menu target reachable? | Sidebar graph checks plus runtime navigation |
 | Does the asset resolve? | Asset utilities, then packaged runtime |
 | Does the UI look correct? | Running renderer |
@@ -46,13 +46,13 @@ Fix syntax first, cross-file references second, behavior third, and presentation
 | Unknown key | Check spelling and the active file type |
 | Duplicate key | Remove one declaration; properties loading otherwise keeps the later value |
 | Invalid or clamped number | Use the documented range and rerun |
-| Missing layout/style | Create it, register it, or fix the ID |
-| Missing menu target | Correct `open_menu` target or register the screen |
+| Missing layout/style | Create the file or fix the ID |
+| Missing menu target | Correct the `open_menu` target or create its screen file |
 | Circular inheritance | Break one `extends` edge |
 | Partial bounds | Set X, Y, width, and height together |
 | Missing asset | Use a project-relative, case-correct path |
 
-Runtime fallback is resilience, not success. A warning that says a default was used means the authored value did not take effect.
+Compare the files on disk with each `extends` chain. Missing layout and style parents can silently fall back to built-in values. Test one visible change in the parent and check that it reaches its children.
 
 ---
 

@@ -1,18 +1,22 @@
 # Sidebar — Inspector
 
-Property editor for the currently selected entity in a JES scene viewport. Displays different fields depending on entity type, with full undo/redo support.
+Shows the properties of the entity that is selected in a JES scene, so that you can change them and see the result at once.
 
-Source: `modules/editor/src/main/java/com/jvn/editor/ui/InspectorView.java`
+- **Open it:** **View → Panels → Workspace → Inspector**
+- **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/InspectorView.java`
 
 ---
 
-## Overview
+## Change a Property
 
-The Inspector panel shows editable properties for whatever entity is selected in the JES visual editor canvas. It dynamically rebuilds its grouped UI when the selection changes, showing only the fields relevant to the selected entity's type.
+1. Open a `.jes` file and click an entity in the preview.
+2. Find the property. Type in the search field to show only matching ones, and press Esc to clear it.
+3. Type the value and press **Enter**, or leave the field. **Esc** brings the current value back.
 
-- **Default side:** Right
-- **Tab name:** Inspector
-- **Selection source:** Click an entity on the JES scene canvas, or select from the entity tree
+`Ctrl/Cmd+Z` undoes a change and `Ctrl/Cmd+Shift+Z` redoes it. Numbers that can't be read are refused and the old value returns. The line at the
+bottom says what happened.
+
+The Inspector changes the scene in the preview. It doesn't write into the code, so copy the values you want to keep into the `.jes` file.
 
 ---
 
@@ -38,133 +42,31 @@ Full Inspector sidebar utility view.
 
 ## Common Fields (All Entity Types)
 
-Every entity shows at minimum:
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **Selection summary** | Read-only | Shows a friendly entity type (for example, "Sprite") |
-| **x** | Number | Horizontal position in scene coordinates |
-| **y** | Number | Vertical position in scene coordinates |
-| **Rotation** | Number | Clockwise rotation in degrees |
-| **Scale X / Y** | Number | Horizontal and vertical scale; negative values flip the entity |
-| **Origin X / Y** | Number | Transform pivot coordinates |
-| **Depth (Z)** | Number | Draw order; larger values render later/on top |
-| **Visible** | Checkbox | Whether the entity renders and participates in normal updates |
-| **Parallax X / Y** | Number | Camera-scroll multipliers (`0` fixed, `1` normal) |
-| **Blur** | Number | Base blur radius in logical pixels |
-| **Brightness** | Number | Exposure multiplier (`1` is neutral) |
-
-All numeric and text fields are editable text fields. Press **Enter** or leave the field to commit a value. Changes are pushed through the `CommandStack` for undo/redo support (`Ctrl+Z` / `Ctrl+Y`).
-
-The panel groups fields under headings such as **Transform**, **Sprite**, **Text**, **Physics Body**, **Emission**, and **Appearance**. Labels use a consistent width so fields remain aligned as the selected entity type changes.
+| Field | Description |
+|-------|-------------|
+| **X**, **Y** | Position in the scene |
+| **Rotation** | Degrees |
+| **Scale X**, **Scale Y** | Size factor. Negative values flip the entity |
+| **Origin X**, **Origin Y** | Point that the entity turns around |
+| **Depth (Z)** | Larger values are in front |
+| **Visible** | Whether the entity is shown |
+| **Parallax X**, **Parallax Y** | How much it moves with the camera: `0` is fixed, `1` is normal |
+| **Blur** | Radius of the blur |
+| **Brightness** | `1` is normal |
 
 ---
 
 ## Entity-Specific Fields
 
-### Sprite2D
+| Entity | Fields |
+|---|---|
+| Sprite | **Image**, **Width**, **Height**, **Alpha** |
+| Label | **Text**, **Font Size**, **Bold**, **Alignment**, **Color**, **Alpha** |
+| Panel | **Width**, **Height** |
+| Physics body | **Mass**, **Restitution** (bounce), **Static** (doesn't move), **Sensor** (notices contacts without stopping anything), **Velocity X**, **Velocity Y** |
+| Particle emitter | **Emission Rate**, minimum and maximum of **Life**, **Size**, **Speed** and **Angle**, **End Size Scale**, **Gravity Y**, **Start Color**, **End Color**, **Texture**, **Additive** |
 
-Standard image entity — the most common entity type in JES scenes.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **image** | Text | Asset path to the sprite image (e.g., `assets/char/hero.png`) |
-| **width** | Number | Display width in pixels |
-| **height** | Number | Display height in pixels |
-| **alpha** | Number | Opacity (0.0 = invisible, 1.0 = fully opaque) |
-
-### Label2D
-
-Text display entity for in-scene labels, dialogue, or UI text.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **text** | Text | The display string (press Enter to apply) |
-| **size** | Number | Font size in points |
-| **bold** | Checkbox | Toggle bold weight |
-| **align** | ComboBox | Text alignment: `LEFT`, `CENTER`, `RIGHT` |
-| **color** | ColorPicker | Text color with full RGBA support |
-| **alpha** | Number | Opacity (0.0 – 1.0) |
-
-### Panel2D
-
-Rectangular container entity used for backgrounds, frames, and layout regions.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **width** | Number | Panel width in pixels |
-| **height** | Number | Panel height in pixels |
-
-### PhysicsBodyEntity2D
-
-Entity with a rigid body attached, used in physics-enabled JES scenes.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **mass** | Number | Body mass (affects collision response) |
-| **restitution** | Number | Bounce factor (0.0 = no bounce, 1.0 = perfect bounce) |
-| **static** | Checkbox | If checked, the body is immovable (infinite mass) |
-| **sensor** | Checkbox | If checked, the body detects overlaps but has no collision response |
-| **vx** | Number | Current horizontal velocity |
-| **vy** | Number | Current vertical velocity |
-
-### ParticleEmitter2D
-
-Particle system entity for visual effects (sparks, smoke, rain, etc.).
-
-| Field | Type | Description |
-|-------|------|-------------|
-| **emissionRate** | Number | Particles emitted per second |
-| **minLife** | Number | Minimum particle lifetime (seconds) |
-| **maxLife** | Number | Maximum particle lifetime (seconds) |
-| **minSize** | Number | Minimum initial particle size |
-| **maxSize** | Number | Maximum initial particle size |
-| **endSizeScale** | Number | Scale factor applied at end of particle life |
-| **minSpeed** | Number | Minimum initial speed |
-| **maxSpeed** | Number | Maximum initial speed |
-| **minAngle** | Number | Minimum emission angle (degrees) |
-| **maxAngle** | Number | Maximum emission angle (degrees) |
-| **gravityY** | Number | Downward gravity force |
-| **startColor** | ColorPicker | Particle color at birth (RGBA) |
-| **endColor** | ColorPicker | Particle color at death (RGBA) |
-| **texture** | Text | Path to particle texture asset |
-| **additive** | Checkbox | Enable additive blending (glow effect) |
-
----
-
-## Undo / Redo
-
-All property changes in the Inspector are pushed through the editor's `CommandStack`:
-
-- Each change creates a descriptive `FunctionalCommand` or `SetDoublePropertyCommand` capturing the old and new values
-- **Ctrl+Z** undoes the last property change
-- **Ctrl+Y** / **Ctrl+Shift+Z** redoes the last undone change
-- Pressing Enter and then leaving a field does not duplicate the same change
-- Re-entering the current value does not create a no-op undo entry
-
-If no `CommandStack` is available (e.g., during initialization), changes are applied directly without undo history.
-
----
-
-## No-Selection State
-
-When nothing is selected, the Inspector keeps its header and help available while showing **"No entity selected"** and a concise next step. Select an entity on the canvas or in the entity tree to populate the panel.
-
-## Validation and Feedback
-
-- Numeric fields accept only finite Java numbers; `NaN`, infinities, blanks, and malformed values are rejected.
-- Rejected values are restored to the current scene value instead of leaving stale invalid text in the field.
-- A local status line confirms successful edits and explains invalid input; the same message is mirrored to the editor status bar.
-- Text fields, number fields, and color/alignment controls have accessible labels or descriptions.
-
----
-
-## Integration with Scene Viewport
-
-- Clicking an entity on the JES canvas sets the Inspector selection via `inspectorView.setSelection(entity)`
-- The Inspector also receives the active `JesScene2D` via `setScene()` for context
-- Property changes are immediately reflected on the canvas (live preview)
-- The status bar is updated with change descriptions (e.g., "Updated text", "Updated image path")
+See [JES Scenes & Entities](../../../scripting/jes/scene/jes-scenes-entities.md) for the properties in code.
 
 ---
 

@@ -22,7 +22,7 @@ If you only need a quick answer:
 - Need to launch or reopen animation work: **Puppeteer Launcher**
 - Need storyboard continuity while staging a shot: **Storyboard Overlay**
 - Need layered character inspection: **Layered Image Visualizer**
-- Need attribute-based character assembly: **Image Attributes Tool**
+- Need a new character expression: **Layered Image Visualizer**. The **Image Attributes Tool** is under maintenance.
 - Need lighting, grading, and stage presets: **Scene Lighting Studio**
 - Need menu/layout editing entrypoints: **Layout Launcher**
 - Need menu navigation guidance: [Menu Actions And Navigation](../../../scripting/ui/layout/structure/menu-actions.md)
@@ -74,7 +74,7 @@ cp build/sidebar-previews/sidebar-{dark,light}.png docs/assets/images/sidebars/
 | 2 | Story Map | **[sidebar-story-timeline.md](../left/sidebar-story-timeline.md)** | Chooser | Multi-arc story graph with arc/link management |
 | 3 | Inspector | **[sidebar-inspector.md](../right/sidebar-inspector.md)** | Optional | Entity property editing for JES scenes |
 | 4 | Puppeteer Launcher | **[sidebar-puppeteer-launcher.md](../right/sidebar-puppeteer-launcher.md)** | Chooser | VNS scene snapshot, stage-context handoff, and Puppeteer launch |
-| 5 | Diagnostics | **[sidebar-vns-diagnostics.md](../right/sidebar-vns-diagnostics.md)** | Chooser | Live error/warning list for .vns scripts |
+| 5 | Diagnostics | **[sidebar-vns-diagnostics.md](../right/sidebar-vns-diagnostics.md)** | Chooser | Problems in VNS, JES, Story Maps and UI files |
 | 6 | Label Flow | **[sidebar-label-flow-map.md](../right/sidebar-label-flow-map.md)** | Optional | Visual label-to-label flow graph for VNS |
 | 7 | Assets | **[sidebar-asset-browser.md](../right/sidebar-asset-browser.md)** | Optional | Project asset discovery, preview, copy path |
 | 8 | Layout Launcher | **[sidebar-layout-launcher.md](../right/sidebar-layout-launcher.md)** | Chooser | Quick-launch layout/style/screen editors |
@@ -103,6 +103,14 @@ Most panels are also reachable from the menu bar:
 - **Navigate**
 - **Tools**
 - **Window -> Open Tool Window**
+
+If a tool is missing from **+**, open **Editor Settings** with **Ctrl/Cmd+,**, find **Sidebar Panels**, tick **Show in chooser** beside its name and choose **Save**. Placement controls which side opens on startup. A hidden panel can still appear in the chooser.
+
+### Find a timeline in a long script
+
+Open a VNS file, then choose **Window → Open Tool Window → Timeline Outline**. Each row shows the line range and estimated duration of one inline timeline. Search for a character ID, an action such as `cameraZoom`, or a line number. Double-click a row or press **Enter** to jump to the start. **Copy block** or **Ctrl/Cmd+C** copies the whole block.
+
+To edit the motion visually, put the cursor inside that block and press **Ctrl/Cmd+Shift+A**. To find a registered file, use the [Puppeteer Launcher](../right/sidebar-puppeteer-launcher.md).
 
 ## Shared Interaction Baseline
 
@@ -138,7 +146,7 @@ public interface ImageToolPanel {
 
 ## State Persistence
 
-Several sidebar utilities persist their state in the project's `.jvn/` directory:
+Check the file location before sharing a project. Story Map edits belong to the story files, while image tools keep their working state in `.jvn/`.
 
 | Utility | State File |
 |---------|-----------|
@@ -146,7 +154,7 @@ Several sidebar utilities persist their state in the project's `.jvn/` directory
 | Image Attributes Tool | `.jvn/image-attributes-tool.properties` |
 | Scene Lighting Studio | `.jvn/image-tint-tool.properties` |
 | Storyboard Overlay | `.jvn/storyboard-overlay.properties` |
-| Story Map | `.jvn/story-map.txt` |
+| Story Map | `config/story/story.storymap` (shared project file) |
 | Version Control | Git state (`.git/`) |
 
 ---

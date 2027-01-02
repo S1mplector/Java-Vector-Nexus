@@ -3,7 +3,7 @@
 JVN supports inline text markup inside dialogue strings.
 
 Parser: `modules/core/src/main/java/com/jvn/core/vn/text/TextParser.java`  
-Renderer: `modules/fx/src/main/java/com/jvn/fx/vn/VnRenderer.java`
+Renderer: `modules/fx/src/main/java/com/jvn/fx/vn/VnStyledText.java`
 
 ## Syntax
 
@@ -40,6 +40,14 @@ Narrator: {color=#4a9eff}{wave}Welcome{/wave}{/color}
 | `{w}` / `{wait}` | none | optional seconds | Pause reveal until input, or for the given duration |
 | `{nw}` / `{nowait}` | none | optional seconds | Advance automatically without final input, optionally after the given duration |
 
+`{w=250ms}`, `{w=0.25s}` and `{w=0.25}` give the same pause. The `delay` tag
+takes a whole number of milliseconds, for example `{delay=250}`. Unknown tags
+with letter-only names disappear from the displayed text.
+
+`{ruby=reading}word{/ruby}` stores an annotation in `TextSpan`. The current
+JavaFX text renderer draws the base word only. Keep essential information
+in the dialogue.
+
 ### Reserved Effects (Enum Only)
 
 The `TextEffect` enum also defines `FADE_IN` and `TYPEWRITER`, but these currently have **no parser tag mappings**. They exist for programmatic use or future extension.
@@ -57,12 +65,23 @@ Each parsed segment becomes a `TextSpan` with:
 | `colorHex` | `String` | `null` | Color override (e.g., `#FF0000`) |
 | `speedMultiplier` | `float` | `1.0` | Text reveal speed multiplier |
 | `delayMs` | `int` | `0` | Pause before this span (ms) |
+| `rubyText` | `String` | `null` | Optional reading available to a custom renderer |
 
-Helper methods: `hasEffect()`, `hasColor()`, `hasSpeedChange()`, `hasDelay()`, `length()`.
+Helper methods: `hasRubyText()`, `hasEffect()`, `hasColor()`, `hasSpeedChange()`, `hasDelay()`, `length()`.
 
 ### Reveal System
 
-`TextParser.getRevealInfo(spans, revealIndex)` returns a `RevealInfo` with the character index, accumulated delay, current speed multiplier, and active span. The renderer uses this to control the typewriter-style text reveal, adjusting timing per-span based on speed multipliers and delays.
+`TextParser.revealTiming(text)` returns the timing for each visible character.
+For example, with 40 ms per character, the first letter below takes 270 ms
+and the second takes 20 ms.
+
+```java
+var timing = TextParser.revealTiming("{delay=250}{speed=2}Go{/speed}");
+double first = timing.millisBefore(0, 40);
+double second = timing.millisBefore(1, 40);
+```
+
+Use `TextParser.controlTags(text)` for the positions and durations of `w` and `nw`.
 
 ## Important Behavior Notes
 
@@ -123,5 +142,5 @@ To add a new text effect:
 
 1. Extend `TextEffect` enum.
 2. Parse tag in `TextParser.parse`.
-3. Add visual behavior in `VnRenderer.drawStyledText`.
+3. Add visual behavior in `VnStyledText`, including the animated glyph check for moving effects.
 4. Document the new tag here and in VNS scripting docs.

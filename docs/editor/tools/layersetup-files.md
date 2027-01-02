@@ -99,9 +99,7 @@ Example output:
 @charpreset lavender base_closed_day_smile $eyes_closed | $mouth_smile
 ```
 
-This is equivalent to selecting **"@charpreset only"** in the snippet format
-ComboBox and clicking **Copy Snippet**, but the main Export section makes it the
-obvious runtime-facing path. Saved snippet files use names like
+Saved snippet files use names like
 `lavender_happy_charpreset.vns`.
 
 ---

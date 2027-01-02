@@ -163,7 +163,7 @@ lena: It hasn't chimed in years.
 
 narrator: {i}Something about this town isn't right.{/i}
 
-[save auto]
+[call save auto]
 [goto chapter1:start]
 ```
 
@@ -177,7 +177,7 @@ narrator: {i}Something about this town isn't right.{/i}
 - **`[jump]`** — merging branches back to shared content
 - **Text effects** — `{b}bold{/b}` and `{i}italic{/i}`
 - **`[sfx]` + `[screen shake]`** — combined audio and visual effects
-- **`[save auto]`** — checkpoint before chapter transition
+- **`[call save auto]`** — checkpoint before chapter transition
 - **`[goto]`** — cross-script navigation
 
 ---
@@ -200,10 +200,10 @@ narrator: The town square. Three paths lead in different directions.
 @label hub
 narrator: Where do you want to go?
 
-> Visit the library [if !has_map] -> library
-> Explore the garden [if !has_key] -> garden
-> Talk to the old man [if !talked_to_old_man] -> old_man_scene
-> Go to the tower [if has_key && has_map] -> tower_entrance
+> Visit the library -> library [if !has_map]
+> Explore the garden -> garden [if !has_key]
+> Talk to the old man -> old_man_scene [if !talked_to_old_man]
+> Go to the tower -> tower_entrance [if has_key && has_map]
 > Look around -> look_around
 
 # ─── Library ───
@@ -320,7 +320,7 @@ narrator: Clues found so far: ${clues_found}
 # ─── Tower Entrance ───
 
 @label tower_entrance
-[save auto]
+[call save auto]
 [bgm_fadeout 1500]
 [transition FADE 1000 tower]
 [wait 500]
@@ -410,7 +410,7 @@ lena: {rainbow}We solved the mystery together.{/rainbow}
 
 narrator: {b}ENDING A — The Forgotten Key: Together{/b}
 [flag ending_a_seen]
-[save auto]
+[call save auto]
 [end]
 
 # ─── Ending B: Solo Good ───
@@ -432,7 +432,7 @@ lena: {i}All these years, the answer was right here.{/i}
 
 narrator: {b}ENDING B — The Forgotten Key: Delivered{/b}
 [flag ending_b_seen]
-[save auto]
+[call save auto]
 [end]
 
 # ─── Ending C: Solo Bad ───
@@ -450,7 +450,7 @@ narrator: Perhaps the mystery was never meant to be solved.
 
 narrator: {b}ENDING C — The Forgotten Key: Alone{/b}
 [flag ending_c_seen]
-[save auto]
+[call save auto]
 [end]
 ```
 
@@ -471,7 +471,7 @@ Let's add a puzzle minigame when entering the tower. Modify the tower entrance i
 
 ```vns
 @label tower_entrance
-[save auto]
+[call save auto]
 [bgm_fadeout 1500]
 
 narrator: The lock is old and complex. You'll need to solve the mechanism.
@@ -571,7 +571,7 @@ Run through these checks before considering the script complete:
 | `[screen shake]`/`[screen flash]` | Dramatic moments |
 | `[wait]` | Pacing |
 | `[show]`/`[hide]` | Character display |
-| `[save auto]` | Checkpoints |
+| `[call save auto]` | Checkpoints |
 | `[hud]` | Item acquisition notification |
 | `[textspeed]` | Dramatic pacing |
 | `[volume]` | Voice scene support |

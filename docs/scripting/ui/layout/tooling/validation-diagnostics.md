@@ -22,7 +22,7 @@ includes final profile resolution and validation.
 |---|---|---|
 | Source syntax | malformed and duplicate properties | referenced files exist |
 | Runtime single-source loader | accepted keys, values, aliases, actions, bounds | complete project graph |
-| Layout Editors sidebar | registry membership, files, layout/style IDs, targets | rendering and input |
+| Layout Launcher sidebar | registry membership, files, layout/style IDs, targets | rendering and input |
 | Runtime profile validation | inheritance and resolved profile consistency | visual quality |
 | Running renderer | fonts, assets, geometry, states, behavior | behavior on untested platforms/viewports |
 
@@ -78,7 +78,8 @@ The `defaultMenu` ID in `menu.registry` doesn't match any loaded screen.
 
 ```properties
 # Triggers this warning:
-defaultMenu=mian    # typo — should be 'main'
+# typo — should be 'main'
+defaultMenu=mian
 ```
 
 Fix: Correct the spelling in `menu.registry`.
@@ -101,7 +102,8 @@ A numeric key has a non-numeric value.
 
 ```properties
 # Triggers this warning:
-lineHeight=tall    # should be a number like 68
+# should be a number like 68
+lineHeight=tall
 ```
 
 Fix: Use a valid number.
@@ -113,7 +115,8 @@ Fix: Use a valid number.
 `listYStart` is negative.
 
 ```properties
-listYStart=-0.5    # invalid, must be >= 0
+# invalid, must be >= 0
+listYStart=-0.5
 ```
 
 Fix: Use a value >= 0.
@@ -125,7 +128,8 @@ Fix: Use a value >= 0.
 `lineHeight` is zero or negative.
 
 ```properties
-lineHeight=0    # invalid, must be > 0
+# invalid, must be > 0
+lineHeight=0
 ```
 
 Fix: Use a positive value (typically 40--80).
@@ -137,8 +141,10 @@ Fix: Use a positive value (typically 40--80).
 `listWidthFactor` is outside the valid range.
 
 ```properties
-listWidthFactor=2.0    # clamped to 1.0
-listWidthFactor=0.01   # clamped to 0.1
+# clamped to 1.0
+listWidthFactor=2.0
+# clamped to 0.1
+listWidthFactor=0.01
 ```
 
 Fix: Use a value between 0.1 and 1.0.
@@ -150,7 +156,8 @@ Fix: Use a value between 0.1 and 1.0.
 `textAlign` has an unrecognized value.
 
 ```properties
-textAlign=middle    # invalid — use 'center'
+# invalid — use 'center'
+textAlign=middle
 ```
 
 Fix: Use `left`, `center`, or `right`.
@@ -181,15 +188,15 @@ Fix: Break the cycle by removing one `extends=` reference.
 
 ---
 
-**"Layout 'ID' extends missing layout 'PARENT'"**
+**A layout unexpectedly uses default values**
 
-The parent layout referenced by `extends` doesn't exist.
+A missing parent layout silently falls back to the built-in default. Check the name in `extends` against the file on disk.
 
 Fix: Create the parent layout file, or fix the `extends` value.
 
 ---
 
-### Style Diagnostics
+### Layout validation
 
 **"Layout 'ID' has negative listYStart"** (from validator)
 **"Layout 'ID' has non-positive lineHeight"** (from validator)
@@ -202,6 +209,8 @@ These are post-load validation messages confirming the issue persists after pars
 
 ---
 
+### Style Diagnostics
+
 **"Circular style inheritance detected at 'ID'"**
 
 Same as layout circular inheritance, but for styles.
@@ -210,9 +219,9 @@ Fix: Break the `extends` cycle.
 
 ---
 
-**"Style 'ID' extends missing style 'PARENT'"**
+**A style unexpectedly uses default colors**
 
-The parent style doesn't exist.
+A missing style parent also falls back to the built-in default without a warning.
 
 Fix: Create it or fix the `extends` value.
 
@@ -241,7 +250,8 @@ Fix: Create it or fix the `extends` value.
 The same item ID appears twice in the `items=` list.
 
 ```properties
-items=new_game,load,new_game    # 'new_game' duplicated
+# 'new_game' duplicated
+items=new_game,load,new_game
 ```
 
 Fix: Remove the duplicate.
@@ -255,7 +265,8 @@ Fix: Remove the duplicate.
 An action string doesn't match any built-in type.
 
 ```properties
-item.credits.action=show_credits    # not a built-in action
+# not a built-in action
+item.credits.action=show_credits
 ```
 
 This is expected for **custom actions** (handled by runtime code). If it's a typo, fix the spelling. If it's intentional, you can ignore the warning.
@@ -289,7 +300,8 @@ A target is specified for an action that doesn't use one (e.g., `quit`, `back`, 
 
 ```properties
 item.quit.action=quit
-item.quit.target=something    # ignored — quit doesn't use a target
+# ignored — quit doesn't use a target
+item.quit.target=something
 ```
 
 Fix: Remove the unnecessary `target` line.
@@ -385,7 +397,8 @@ Same as menu diagnostics but for dialogue layout keys.
 A key in `dialogue.layout` isn't recognized.
 
 ```properties
-textboxX=0.5    # typo — should be 'textBoxX'
+# typo — should be 'textBoxX'
+textboxX=0.5
 ```
 
 Fix: Check spelling against the key reference. All keys use camelCase.
@@ -469,7 +482,7 @@ After every run, scan console output for diagnostics:
 | Invalid value for 'textAlign' | Not left/center/right | Fix spelling |
 | Unknown dialogue layout key | Typo in key name | Fix camelCase spelling |
 | Circular inheritance detected | A extends B extends A | Break the cycle |
-| extends missing menu/layout/style | Parent doesn't exist | Create it or fix extends |
+| extends missing menu | Parent doesn't exist | Create it or fix extends |
 | Duplicate item id | Same ID twice in items= | Remove duplicate |
 | Unknown menu action | Unrecognized action string | Fix spelling or register handler |
 | OPEN_MENU requires a target | No target for open_menu | Add target |

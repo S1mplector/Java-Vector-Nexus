@@ -6,19 +6,20 @@ Complete guide to the JVN color system — hex format, alpha transparency, state
 
 ## Overview
 
-Every color value in JVN layout and style files uses **hex format**. Colors appear in dialogue layout (textbox, name box, choices), menu styles (items, titles, hints, backgrounds), and all four interactive states (normal, hover, selected, disabled). This guide covers the format, every color key across all DSL types, theming strategies, and ready-to-use palettes.
+Opaque six-digit colors work the same in menus and dialogue. The position of the opacity byte changes between files.
 
 ---
 
 ## Color Format
 
-JVN accepts three hex formats:
+| Format | Example | Where to use it |
+|--------|---------|-----------------|
+| `#RGB` | `#F00` | Dialogue shorthand for red |
+| `#RRGGBB` | `#FF0000` | Opaque red in both |
+| `#RRGGBBAA` | `#FF000088` | Translucent red in `dialogue.layout` |
+| `#AARRGGBB` | `#88FF0000` | The same red in a menu `.style` or `menu.theme` |
 
-| Format | Example | Description |
-|--------|---------|-------------|
-| `#RGB` | `#F00` | Short form (expanded to `#FF0000`) |
-| `#RRGGBB` | `#FF0000` | Standard 6-digit hex |
-| `#RRGGBBAA` | `#FF000088` | 8-digit hex with alpha channel |
+Both accept `rgba(255,0,0,0.5)`. Dialogue also accepts CSS color names. In menu styles, use hex or numeric RGB values.
 
 ### Alpha Channel
 
@@ -71,13 +72,13 @@ textBoxColor=#00000000
 
 That's **12 color keys** for choices alone.
 
-### Menu .style — Item Colors (4 states)
+### Menu .style — Item Colors
 
 | Key | Purpose |
 |-----|---------|
 | `itemColor` | Normal item text color |
 | `itemSelectedColor` | Selected/focused item text |
-| `itemHoverColor` | Mouse-hovered item text |
+| `itemHoverColor` | Accepted but unused. Hover selects the item. |
 | `itemDisabledColor` | Disabled item text |
 | `itemShadowColor` | Drop shadow color |
 
@@ -102,7 +103,7 @@ Some elements have dedicated opacity controls (0.0--1.0) separate from alpha:
 | `itemOpacity` | menu .style | Menu item opacity |
 | `backgroundOpacity` | menu .style | Menu background opacity |
 
-Opacity and alpha **multiply**. If `textBoxColor=#000000CC` (alpha ~80%) and `textBoxOpacity=0.5`, the effective opacity is ~40%.
+Without a textbox image, `textBoxColor=#000000CC` gives an 80% opaque fill regardless of `textBoxOpacity`. With an image, set `textBoxOpacity=0` to remove the color overlay.
 
 ---
 
@@ -160,9 +161,9 @@ itemColor=#B8C4D8
 itemSelectedColor=#FFD700
 itemHoverColor=#E8E8F0
 itemDisabledColor=#4A5568
-itemShadowColor=#00000088
+itemShadowColor=#88000000
 titleColor=#FFD700
-titleShadowColor=#000000CC
+titleShadowColor=#CC000000
 hintsColor=#4A5568
 backgroundColor=#0A0A1A
 backgroundOpacity=1.0
@@ -250,9 +251,9 @@ itemColor=#00CCFF
 itemSelectedColor=#FF00FF
 itemHoverColor=#FF66FF
 itemDisabledColor=#336666
-itemShadowColor=#FF00FF44
+itemShadowColor=#44FF00FF
 titleColor=#00FFCC
-titleShadowColor=#00FFCC44
+titleShadowColor=#4400FFCC
 hintsColor=#006666
 backgroundColor=#000000
 backgroundOpacity=1.0
@@ -368,7 +369,7 @@ The properties format doesn't support variables, so you can't define `PRIMARY=#F
 ## Common Mistakes
 
 **Missing alpha causes unexpected opacity:**
-`#000000` is solid black. If you wanted semi-transparent, use `#000000AA`.
+`#000000` is solid black. For translucent black, use `#000000AA` in dialogue and `#AA000000` in menus.
 
 **Color looks wrong -- RGB vs BGR:**
 JVN uses standard RGB order: `#RRGGBB`. `#FF0000` is red, not blue.

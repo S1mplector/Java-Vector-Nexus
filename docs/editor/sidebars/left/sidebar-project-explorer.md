@@ -79,11 +79,11 @@ Right-click any item in the tree to access:
 |--------|-------------|
 | **Open** | Open the selected file in the editor |
 | **New JES Script...** | Prompts for a name, creates `<name>.jes` with a scene template: `scene "name" { }` |
-| **New VNS Script...** | Prompts for a name, creates `<name>.vns` with a label template: `@label start` |
+| **New VNS Script...** | Prompts for a name, creates `<name>.vns` with an `@scenario` declaration, a narrator line and `[end]` |
 | **New Java Class...** | Prompts for a class name, creates a `.java` file in the project source tree with package and class stub |
 | **New Folder...** | Prompts for a name, creates a subdirectory under the selected directory |
 | **Rename...** | Renames the selected file or directory via a text input dialog |
-| **Delete** | Deletes the selected file or directory with a confirmation prompt |
+| **Delete** | Permanently deletes the file or the directory and all its contents after confirmation |
 | **Reveal in JVN Path Explorer** | Opens the containing directory in JVN's in-app path browser |
 
 ### File Creation Details
@@ -91,7 +91,7 @@ Right-click any item in the tree to access:
 - **New JES Script** creates the file in the currently selected directory (or project root if nothing is selected)
 - **New VNS Script** behaves the same way, placing the file in the nearest directory context
 - **New Java Class** scans the project for a `src/main/java` directory and places the file appropriately
-- After creation, the new file is automatically opened in the editor
+- After creation, the tree selects the file. Press **Enter** to open it. Existing files are never overwritten by the new script commands
 
 ---
 

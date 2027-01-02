@@ -8,7 +8,11 @@ Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene
 
 ## Camera Basics
 
-Every `JesScene2D` has a built-in camera that controls the viewport offset and zoom. The camera is managed through timeline actions, the `cameraFollow` system, or direct Java API calls.
+A camera controls the viewport offset and zoom. The JavaFX and Swing launchers attach
+one during rendering if needed. A scene returned by `JesLoader.load` can still have
+a null camera. In a custom host, call `scene.setCamera(new Camera2D())` before
+updating the scene if `scene.getCamera()` is null. Then use timeline actions,
+`cameraFollow` or the Java API to move it. A VNS story has no active JES camera.
 
 Default state:
 - Position: `(0, 0)`
@@ -71,9 +75,9 @@ cameraShake { ampX: 8 ampY: 8 dur: 400 }
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `ampX` | 0 | Horizontal shake amplitude (pixels) |
-| `ampY` | 0 | Vertical shake amplitude (pixels) |
-| `dur` | 0 | Duration in milliseconds |
+| `ampX` | 16 | Horizontal shake amplitude (pixels) |
+| `ampY` | 16 | Vertical shake amplitude (pixels) |
+| `dur` | 300 | Duration in milliseconds |
 
 **Examples:**
 
@@ -130,7 +134,7 @@ scene.setCameraDeadZone(100, 60);
 
 ### How Lerp Works
 
-Each frame, the camera position moves toward the target by `lerp * distance`:
+On an axis with no dead zone, each frame moves the camera toward the target by `lerp * distance`:
 
 - `lerp: 1.0` — instant tracking (snaps to target)
 - `lerp: 0.2` — smooth tracking (default)
@@ -141,7 +145,7 @@ Each frame, the camera position moves toward the target by `lerp * distance`:
 
 The dead zone is a rectangle centered on the camera. The camera only moves when the target exits this rectangle. This prevents jittery camera movement during small motions.
 
-When the hero moves within the dead zone, the camera stays still. When the hero exits the dead zone, the camera starts following with the configured lerp.
+On an axis with a positive dead zone, the camera moves just enough to keep the target plus offset on the nearest edge. That axis bypasses `lerp`.
 
 **Example: Platformer-style camera:**
 
@@ -177,7 +181,7 @@ setParallax "entityName" { px: <factorX> py: <factorY> }
 | Factor | Effect |
 |--------|--------|
 | `1.0` | Moves with camera (default) |
-| `0.0` | Fixed to screen (HUD) |
+| `0.0` | Cancels camera translation. Zoom still applies. |
 | `0.5` | Half-speed scrolling (distant layer) |
 | `2.0` | Double-speed (very close foreground) |
 

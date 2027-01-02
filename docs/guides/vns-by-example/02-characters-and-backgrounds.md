@@ -96,15 +96,15 @@ For characters with layered sprites (e.g., separate eyes, mouth, accessories):
 
 @charpreset hero happy $base | $eyes_happy | $mouth_smile
 @charpreset hero sad $base | $face_sad
-```
 
-Use composites in `[show]`:
-
-```vns
-[show hero center @happy]                    # use preset
-[show hero center @happy+$glasses]           # preset + extra layer
-[show hero center $base+$eyes_happy+$mouth_smile]  # explicit layers
-[show hero center $base+$face_neutral+$glasses]    # explicit group + layer
+# Use the layers above in a preset
+[show hero center @happy]
+# A preset and an extra layer
+[show hero center @happy+$glasses]
+# Single layers
+[show hero center $base+$eyes_happy+$mouth_smile]
+# A group and single layers
+[show hero center $base+$face_neutral+$glasses]
 ```
 
 ---
@@ -120,17 +120,17 @@ Declare background images:
 Switch backgrounds at runtime:
 
 ```vns
-[bg school]         # shorthand
-[background park]   # full form
+[bg school]
+[background park]
 ```
 
-The background fills the entire screen. Only one background is active at a time.
+`[bg]` is short for `[background]`. The background fills the entire screen. Only one background is active at a time. A `[bg]` change is immediate; [chapter 5](05-audio-and-transitions.md) adds transitions.
 
 ---
 
 ## Showing Characters (`[show]`)
 
-```vns
+```text
 [show charId position]
 [show charId position expression]
 [show charId position expression layer]
@@ -161,10 +161,10 @@ The expression name matches the second token in `@charimg`:
 ```vns
 @charimg hero happy assets/characters/hero/happy.png
 
-[show hero center happy]    # shows the happy image
+[show hero center happy]
 ```
 
-If omitted, the last known expression is used (or `neutral` as fallback).
+If you leave the expression out, `neutral` is used, even if the character showed another one before. So give every character a `neutral` image.
 
 ### Changing Expression (Without Moving)
 
@@ -179,27 +179,32 @@ hero: Wait, what?!
 
 ### Inline Custom Positions
 
-Place characters at arbitrary coordinates:
+Place characters at coordinates of your own. Write them without a space after the comma:
 
 ```vns
-[show hero at 0.3,0.5]              # x=30%, y=50%
-[show hero at 0.3,0.5 happy]        # with expression
-[show hero at 0.3,0.5,10 happy]     # with layer order
+# 30% from the left, feet at the usual height
+[show hero at 0.3]
+# Feet slightly above the bottom edge, with an expression
+[show hero at 0.3,0.95 happy]
+# The third number is the layer order
+[show hero at 0.3,0.95,10 happy]
 ```
+
+The first number is the horizontal center as a fraction of the screen width. The second is where the **feet** are, as a fraction of the screen height: `1.0` is the bottom edge. With `0.5`, the character would stand in the middle of the screen with the head above the top edge.
 
 ### Multiple Sprites At The Same Position
 
 If two sprites target the exact same position, the later `[show]` normally replaces the earlier one. Use display slots when both should remain visible:
 
 ```vns
-[show body center neutral slot=body z=0]
-[show head center neutral slot=head z=10]
+[show lunch_body center neutral slot=body z=0]
+[show lunch_head center neutral slot=head z=10]
 
-[move @head at 0.5,0.72]
+[move @head at 0.5,0.98]
 [hide @head]
 ```
 
-`slot=` gives the visible instance its own identity, while `z` controls which sprite draws in front.
+Here `lunch_body` and `lunch_head` are two characters declared like any other. `slot=` gives the visible instance its own name, and `z` controls which sprite is drawn in front.
 
 If the same set appears often, define it once:
 
@@ -220,7 +225,7 @@ head = lunch_head at 0.5,1.0 neutral z=10
 [hide friend]
 ```
 
-The character plays an exit animation and is removed from the scene.
+The character fades out and is removed from the scene.
 
 ---
 
@@ -239,9 +244,12 @@ Characters have a default layer order based on position:
 Higher values render in front. Override with an explicit layer number:
 
 ```vns
-[show villain center neutral 0]
-[show hero center determined 10]     # hero appears in front
+[show villain left neutral 0]
+# The hero is drawn in front where the two overlap
+[show hero at 0.35 determined 10]
 ```
+
+Two characters can't stand at the same position. The second `[show]` would replace the first character.
 
 ---
 
@@ -274,12 +282,13 @@ friend: I... I don't know what to say.
 
 ### Crowded Scene
 
+Four characters on screen at once:
+
 ```vns
 [show hero center neutral]
 [show friend left happy]
 [show rival right smug]
 [show npc far_left neutral]
-# Four characters on screen at once
 ```
 
 ### Quick Expression Changes
@@ -370,7 +379,7 @@ narrator: And so began Yuki's new chapter.
 1. `@charimg charId expression path` declares character expression images
 2. `@background bgId path` declares background images
 3. `[show charId position expression]` puts a character on screen
-4. `[hide charId]` removes a character with an exit animation
+4. `[hide charId]` fades a character out and removes it
 5. `[bg bgId]` switches the background
 6. Five predefined positions: `far_left`, `left`, `center`, `right`, `far_right`
 7. `[show]` again at the same position changes the expression

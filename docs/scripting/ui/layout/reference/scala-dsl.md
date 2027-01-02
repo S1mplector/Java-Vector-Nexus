@@ -31,7 +31,7 @@ val style = menuStyle("neon") {
   hoverColor("#66ffaa")
   disabledColor("#555555")
   font("Monospace", "BOLD", 24)
-  shadow("#00000088", 2.0, 2.0)
+  shadow("#88000000", 2.0, 2.0)
   opacity(0.95)
   prefix("  ", "> ", "- ")
   buttonAssets("btn.png", "btn_sel.png", "btn_hover.png", "btn_dis.png")
@@ -117,7 +117,7 @@ val layout = menuLayout("compact") {
 | `titleY(v)` | Double | `null` | Title Y position (optional) |
 | `listXCenter(v)` | Double | `null` | Horizontal center of the item list (0–1). Overrides `textAlign` positioning. |
 | `titleX(v)` | Double | `null` | Horizontal center of the title (0–1). Overrides default centered title. |
-| `maxVisibleItems(v)` | Int | `null` | Max visible items before scrolling. |
+| `maxVisibleItems(v)` | Int | `null` | Page size in Load or History. |
 
 ### Layout Examples
 
@@ -162,10 +162,10 @@ val sidebar = menuLayout("sidebar") {
 }
 ```
 
-**Chapter Select with Scroll:**
+**Load Menu with Six Slots:**
 
 ```scala
-val chapters = menuLayout("chapters") {
+val loadPage = menuLayout("load_page") {
   listYStart(0.22)
   lineHeight(54.0)
   listWidthFactor(0.60)
@@ -178,6 +178,8 @@ val chapters = menuLayout("chapters") {
 ---
 
 ## Button Layout DSL
+
+This record is for custom code. The player reads button positions from [menu item bounds](../../menus/menu-screens.md#item-bounds).
 
 ### Basic Usage
 
@@ -324,7 +326,7 @@ object MyMenuConfig:
     hoverColor("#FFFFFF")
     disabledColor("#666688")
     font("Segoe UI", "SEMI_BOLD", 28)
-    shadow("#00000088", 1.0, 1.0)
+    shadow("#88000000", 1.0, 1.0)
     opacity(1.0)
     prefix("  ", "▶ ", "  ")
     title("#F2F7FF", "Georgia", "BOLD", 56, "#000000AA")

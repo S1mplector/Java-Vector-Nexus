@@ -1,19 +1,22 @@
 # Localization Workflow
 
-Complete guide to building multi-language JVN projects — locale-aware script loading, UI string localization, directory structure for translations, and practical patterns.
-
----
-
 ## Overview
 
-JVN supports localization through two mechanisms:
+Use one story script and a translation catalog if only the words change. Keep
+the same menu files in every language. Give a script its own translated copy
+when you need different staging, images or sentence order.
 
-1. **Locale-aware script loading** — the engine automatically selects translated script variants based on the active locale.
-2. **UI string localization** — menu titles, hints, and system messages are resolved through a `Localization` class that maps keys to locale-specific strings.
+From the engine checkout, scan a project for Japanese translations.
 
-The active locale is set at startup with the `--locale` CLI flag (default: `en`).
+```bash
+./gradlew extractJvnTranslations -PjvnGameProject=/path/to/project -PjvnLocale=ja -PjvnEmptyMissing=true
+```
 
----
+Open `config/locales/ja.properties`. Find a line of dialogue by its original text
+in the comments. Fill in the value after `source.<hash>=` and leave the key
+unchanged. Start the game in Japanese and check that line. After editing the
+source script, run the command again. Existing translated values are preserved,
+but a changed line can get a new key. See [catalog options](../../scripting/vns/runtime/vns-localization.md#2-extract-a-translation-catalog).
 
 ## Setting the Locale
 
@@ -25,10 +28,10 @@ The active locale is set at startup with the `--locale` CLI flag (default: `en`)
 
 ### In the Project Manifest
 
-The `jvn.project` file can specify a default locale:
+The editor and runtime use `runtime.locale` in `jvn.project`. The default is `en`, and an explicit `--locale` overrides the manifest.
 
 ```properties
-locale=en
+runtime.locale=ja
 ```
 
 ---
@@ -39,10 +42,14 @@ When the engine loads a VNS script, it tries a locale-specific variant first:
 
 ### Resolution Order
 
-For `scripts/story/prologue.vns` with `--locale ja`:
+For a script named `story/prologue.vns` in the scripts folder, `--locale ja` tries these paths in order.
 
-1. `scripts/story/prologue.ja.vns` ← locale-specific
-2. `scripts/story/prologue.vns` ← fallback (default language)
+1. `scripts/story/prologue.ja.vns`
+2. `scripts/ja/story/prologue.vns`
+3. `scripts/story/prologue.vns`
+
+English (`en`) loads the original directly. A broken translated script produces
+a parse error. The fallback is for a missing file.
 
 ### File Naming Convention
 
@@ -61,17 +68,11 @@ The locale code is inserted before the `.vns` extension: `<name>.<locale>.vns`.
 
 ### How It Works
 
-The `VnScenarioLoader` (used by `RuntimeVnInterop`, `JesVnBridge`, and all menu scenes) builds a candidate list:
-
-```java
-// For script "scripts/story/prologue.vns" with locale "ja":
-candidates = [
-    "scripts/story/prologue.ja.vns",   // locale variant
-    "scripts/story/prologue.vns"        // fallback
-]
-```
-
-The first candidate found on the filesystem or classpath is loaded.
+`VnScenarioLoader` checks the same candidates for included scripts. A translated
+chapter can still use a shared file of character declarations. When calling
+`VnScenarioLoader` from Java, pass `story/prologue.vns` relative to the scripts
+folder. The runtime normalizes a leading `scripts/` in the entry path for you,
+but passing it directly to the loader can skip the locale subdirectory.
 
 ### What Gets Localized in Scripts
 
@@ -96,6 +97,14 @@ hero: Welcome to our story!
 
 > Begin the adventure -> chapter1
 > Learn more -> tutorial
+
+@label chapter1
+hero: Here we go!
+[end]
+
+@label tutorial
+hero: Choose a route.
+[end]
 ```
 
 **Japanese:**
@@ -109,6 +118,14 @@ hero: 物語へようこそ！
 
 > 冒険を始める -> chapter1
 > もっと知る -> tutorial
+
+@label chapter1
+hero: 行きましょう！
+[end]
+
+@label tutorial
+hero: ルートを選んでください。
+[end]
 ```
 
 Labels, jumps, and flow control remain the same — only display text changes.
@@ -117,40 +134,33 @@ Labels, jumps, and flow control remain the same — only display text changes.
 
 ## Locale Properties Files
 
-The New Project Wizard generates a locale stub at `config/locales/<locale>.properties`. This
-file provides text key mappings that the runtime resolves via `VnTextFormatter`.
+The wizard writes a UTF-8 properties file for the selected language. Add one file per language.
 
 ### File Location
 
 ```text
 config/locales/en.properties
 config/locales/ja.properties
-config/locales/de.properties
 ```
 
 ### Format
 
-Standard Java `.properties` format. Supports `{name}`, `{0}`, `{1}` placeholders and the
-special `{value}` token for settings items.
+Use one `key=value` per line. Keep placeholders and keys unchanged across languages.
 
 ### Example
 
 ```properties
 # config/locales/en.properties
+opening.title=The Garden
+opening.start=Start
+settings.music=Music {value}
+```
 
-# --- Menu labels (used in .menu screen titleText / hintsText) ---
-menu.main.title=Main Menu
-menu.main.hints=Arrow keys to navigate, Enter to select
-menu.settings.title=Settings
-
-# --- Settings item labels ({value} expands to current setting) ---
-settings.bgm=BGM Volume: {value}
-settings.sfx=SFX Volume: {value}
-settings.fullscreen=Fullscreen: {value}
-
-# --- Dialogue / story text ---
-greeting=Hello, {name}!
-farewell=Goodbye, {name}. Until we meet again.
+```properties
+# config/locales/ja.properties
+opening.title=庭
+opening.start=はじめる
+settings.music=音楽 {value}
 ```
 
 ### How `{value}` Works
@@ -171,39 +181,32 @@ The engine provides default English strings for standard UI elements:
 
 | Key | Default (en) |
 |-----|-------------|
-| `main.title` | `"Main Menu"` |
+| `menu.new_game` | `"New Game"` |
 | `load.title` | `"Load Game"` |
 | `save.title` | `"Save Game"` |
 | `settings.title` | `"Settings"` |
 | `common.back` | `"Back"` |
 | `common.confirm` | `"Confirm"` |
 
-A project's locale file only needs the keys that it changes. Missing keys come from the project's English file and then
-from the engine.
+For named keys, the loader checks `config/locales/`, `game/strings/` and `strings/`
+in order for the selected language, then English. The first value wins. A named
+key with an empty value deliberately hides the text. For generated `source.<hash>`
+keys, only the first readable catalog contributes translations. Blank or missing
+entries leave the original text on screen.
 
 ### Overriding via Menu Files
 
-Menu screen `titleText` and `hintsText` in `.menu` files override the localization defaults:
+Use the same keys in every language. In the existing `main.menu`, change the
+title and the label of your start item. Substitute its actual ID for `start`.
 
 ```properties
-# config/menu/menus/main.menu
-titleText=My Visual Novel
-hintsText=Enter: Select    Esc: Quit
+titleText=i18n:opening.title
+item.start.label=i18n:opening.start
 ```
 
-For multi-language menus, you have two options:
-
-**Option A: Locale-specific menu files**
-
-```text
-config/menu/menus/
-├── main.menu           # Default
-├── main.ja.menu        # Japanese (if engine supports locale-aware config loading)
-```
-
-**Option B: Use `{locale}` keys in a shared file** (if supported by your custom runtime code)
-
----
+In `settings.menu`, use `item.bgm_volume.label=i18n:settings.music`. Changing
+languages keeps the same actions and layout. A file named `main.ja.menu` would
+define a separate screen ID.
 
 ## Directory Structure for Translations
 
@@ -221,22 +224,17 @@ scripts/story/
 
 ### Large Project (Many Languages)
 
-Organize by locale directories for easier management:
+To group translations by language, mirror the original directory under each
+locale in the scripts folder.
 
 ```text
 scripts/
-├── story/              # Default (English)
-│   ├── prologue.vns
-│   └── chapter1.vns
-├── story.ja/           # Japanese translations
-│   ├── prologue.ja.vns
-│   └── chapter1.ja.vns
-└── story.zh/           # Chinese translations
-    ├── prologue.zh.vns
-    └── chapter1.zh.vns
+├── story/prologue.vns
+├── ja/story/prologue.vns
+└── zh/story/prologue.vns
 ```
 
-Note: The engine resolves by filename pattern (`<name>.<locale>.vns`), not by directory. Place locale files wherever they're discoverable by the asset system.
+If both forms exist, the filename with the locale suffix wins.
 
 ### Shared Assets
 
@@ -257,7 +255,9 @@ Reference locale-specific assets in the locale-specific scripts:
 ```vns
 # prologue.vns (English)
 @background title assets/ui/title_en.png
+```
 
+```vns
 # prologue.ja.vns (Japanese)
 @background title assets/ui/title_ja.png
 ```
@@ -286,14 +286,14 @@ Both files define the same characters with different display names. The locale-a
 
 ### Pattern 2: ICU Text Formatting for Numbers/Plurals
 
-VNS supports ICU message format for locale-aware number and plural formatting:
+Use single braces for JVN’s plural and number patterns. Use `${name}` for a plain variable.
 
 ```vns
-narrator: You collected ${count, plural, one{# item} other{# items}}.
-narrator: Your score is ${score, number}.
+narrator: You collected {count, plural, one{# item} other{# items}}.
+narrator: Your score is {score, number}.
 ```
 
-These format correctly regardless of locale.
+Translate the words in each case and test several counts. JVN implements a [subset of ICU-style formatting](../../scripting/vns/language/vns-text-formatting.md).
 
 ### Pattern 3: Incremental Translation
 
@@ -355,7 +355,7 @@ If your project targets multiple languages, use a font that covers all required 
 All locale variants must use the same `@label` names and `@scenario` IDs. Only display text should differ.
 
 **Missing translation shows English:**
-This is correct fallback behavior. If `prologue.ja.vns` doesn't exist, the engine uses `prologue.vns`. Menu texts that are missing in `ja.properties` appear in English too. Track which files need translation.
+This is correct fallback behavior. If neither Japanese variant exists, the engine uses `prologue.vns`. Menu texts that are missing in `ja.properties` appear in English too. Track which files need translation.
 
 **Wrong locale code:**
 Use standard ISO 639-1 codes: `en`, `ja`, `zh`, `ko`, `de`, `fr`, `es`, `pt`, `ru`, etc.
@@ -364,7 +364,7 @@ Use standard ISO 639-1 codes: `en`, `ja`, `zh`, `ko`, `de`, `fr`, `es`, `pt`, `r
 If Japanese text shows as boxes, the font doesn't have kanji glyphs. Switch to a CJK-capable font in `dialogue.layout`.
 
 **Locale not passed to runtime:**
-The `--locale` flag must be passed to the runtime. The editor's Run button uses the project manifest's locale setting.
+Check `runtime.locale` in `jvn.project`. Use `--locale ja` for a one-off test.
 
 ---
 

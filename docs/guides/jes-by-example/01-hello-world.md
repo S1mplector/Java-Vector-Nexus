@@ -27,8 +27,10 @@ scene "HelloWorld" {
 
 ## Run It
 
+Save the scene as `scripts/hello.jes` inside your project. From the engine checkout, replace `/path/to/game` with the folder containing `jvn.project`. See [Runtime options](../../runtime/core/runtime.md#cli-options) for Windows and multiple files.
+
 ```bash
-./gradlew :runtime:run --args='--jes game/scenes/hello.jes'
+./jvnw runtime --assets /path/to/game --jes scripts/hello.jes
 ```
 
 You should see white text reading "Hello from JES!" on a black background.
@@ -63,7 +65,7 @@ entity "title" {
 
 - Entity names must be **unique** within a scene
 - Names are used to reference entities from timelines, input handlers, and Java code
-- Entities render in **declaration order** (first declared = drawn first = furthest back)
+- The scene draws lower depths first. At equal depth the initial order follows declaration order.
 
 ### The `component` Block
 
@@ -91,7 +93,7 @@ component Label2D {
 | `text` | string | `""` | Text to display |
 | `x` | number | `0` | Horizontal position (pixels from left) |
 | `y` | number | `0` | Vertical position (pixels from top) |
-| `size` | number | `14` | Font size in points |
+| `size` | number | `16` | Font size in pixels |
 | `bold` | boolean | `false` | Bold rendering |
 | `color` | color | `rgb(1,1,1,1)` | Text color as `rgb(r,g,b,a)` with 0–1 floats |
 
@@ -101,7 +103,7 @@ component Label2D {
 
 JES uses float-based RGBA colors:
 
-```jes
+```text
 rgb(1, 0, 0, 1)       // solid red
 rgb(0, 0.5, 1, 1)     // sky blue
 rgb(1, 1, 1, 0.5)     // semi-transparent white

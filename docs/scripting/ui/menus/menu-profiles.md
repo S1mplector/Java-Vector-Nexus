@@ -1,110 +1,48 @@
 # Menu Profiles
 
-Menu profiles are JVN's data-driven menu system for main/load/save/settings/custom menu screens, plus the dialogue UI layout system. Everything is defined in plain properties files — no code changes needed to customize menus and dialogue presentation.
+A menu profile is the set of text files that define a game's menus: title menu, pause, save, load, settings, and your own.
+You need no Java code to change them, and every game starts with built-in versions of all of them.
 
-Core classes:
-- `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfile.java`
-- `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileLoader.java`
-- `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileValidator.java`
-- `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiLayoutLoader.java`
+## The Files
 
----
+| To change | Edit | Reference |
+|---|---|---|
+| Title, items, and what they do | `config/menu/menus/<id>.menu` | [Menu Screens](menu-screens.md), [Menu Actions](../layout/structure/menu-actions.md) |
+| Positions and spacing | `config/menu/layouts/<id>.layout` | [Menu Layouts](../layout/structure/menu-layouts.md) |
+| Colors, fonts, images, background | `config/menu/styles/<id>.style` | [Menu Styles](menu-styles.md) |
+| Title logo, music, sounds, look of menus over the story | `config/menu/theme/menu.theme` | [Title Screen & Menu Presentation](../../../project-setup/content/title-screen.md) |
+| Which files are used (optional) | `config/menu/registry/menu.registry` | [Menu Registry](../layout/structure/menu-registry.md) |
 
-## Who This Is For
+These are separate systems with their own files:
 
-Use menu profiles if you want to build or restyle:
+| To change | Edit | Reference |
+|---|---|---|
+| Textbox, choices, NVL and bubbles | `config/ui/dialogue.layout` | [Dialogue Layout & Style](../layout/components/dialogue-layout.md) |
+| A window during the story that shows variables | `config/screens/<id>.screen` | [Reactive Overlay Screens](reactive-screens.md) |
+| The same with a free arrangement of parts | `config/facets/<id>.facet` | [JVN Facets](../facets.md) |
 
-- main menus
-- load/save/settings screens
-- custom menu flows
-- dialogue UI layout and textbox presentation
-
-This is the right system when you want project-specific UI without writing Java code.
-
-## What You Will Learn
-
-This page gives you the beginner map for:
-
-- which files make up a menu profile
-- how screens, layouts, styles, and dialogue UI fit together
-- what a minimal working config looks like
-- which deeper docs to read for structure vs appearance vs tooling
-
-## Read This Next
-
-- New to JVN overall: [Choose Your Path in JVN](../../../guides/choose-your-path.md)
-- Need file-level orientation: [Common JVN File Types](../../../guides/common-file-types.md)
-- Want the practical workflow first: [Text-First Layout Workflow](../layout/workflow/text-first-layout-workflow.md)
-
----
-
-## Sub-Document Reference
-
-### Menu System
-
-- **[Menu Screens](menu-screens.md)** — `.menu` files, item declarations, actions, navigation, bounds, slot previews, inheritance, custom actions
-- **[Reactive Overlay Screens](reactive-screens.md)** — `.screen` overlays driven by `VnState` variables and VNS `[screen show/call]`
-- **[JVN Facets](../facets.md)** — nested freeform reactive UI trees that share the overlay-screen lifecycle
-- **[Menu Layouts](../layout/structure/menu-layouts.md)** — `.layout` files, list positioning, line height, text alignment, title placement, built-in layouts
-- **[Menu Styles](menu-styles.md)** — `.style` files, item colors/fonts/shadows, button skins, title/hints styling, backgrounds
-- **[Button Layouts](../layout/structure/menu-button-layouts.md)** — per-button positional layouts, explicit bounds, and resolution hints
-
-### Dialogue UI
-
-- **[Dialogue Layout & Style](../layout/components/dialogue-layout.md)** — textbox geometry, name box, dialogue text, choice buttons, textbox action buttons, fonts, colors, character framing
-
----
-
-## Directory Structure
+A menu names its layout and style, so several menus can share them:
 
 ```text
-config/
-├── menu/
-│   ├── registry/menu.registry      # Registry: declares IDs and defaults
-│   ├── menus/
-│   │   ├── main.menu               # Main menu screen
-│   │   ├── load.menu               # Load game screen
-│   │   ├── save.menu               # Save game screen
-│   │   ├── settings.menu           # Settings screen
-│   │   └── extras.menu             # Custom screens
-│   ├── layouts/
-│   │   ├── default.layout          # Default list layout
-│   │   └── slots.layout            # Save/load slot layout
-│   ├── styles/
-│   │   ├── default.style           # Default visual style
-│   │   └── neon.style              # Custom style
-│   └── buttons/
-│       └── main_buttons.properties # Button layout for main menu
-└── ui/
-    └── dialogue.layout             # Dialogue textbox layout + style
+main.menu
+  layout=default             -> layouts/default.layout
+  defaultItemStyle=default   -> styles/default.style
+  item.extras.action=open_menu:extras
+                             -> menus/extras.menu
 ```
-
----
 
 ## Quick Start
 
-### 1. Registry
-
-```properties
-# config/menu/registry/menu.registry
-defaultMenu=main
-menus=main,load,save,settings
-layouts=default,slots
-styles=default
-```
-
-### 2. Screen
+Three small files change the title menu. Everything you don't write keeps its built-in value.
 
 ```properties
 # config/menu/menus/main.menu
 titleText=My Game
-hintsText=↑↓ Navigate    Enter Select    Esc Quit
-layout=default
-defaultItemStyle=default
-items=start,load,settings,quit
+hintsText=Up/Down: Select    Enter: Confirm
+items=new_game,load,settings,quit
 
-item.start.label=New Game
-item.start.action=run_script:scripts/story/prologue.vns
+item.new_game.label=New Game
+item.new_game.action=new_game
 
 item.load.label=Load Game
 item.load.action=load_menu
@@ -116,129 +54,53 @@ item.quit.label=Quit
 item.quit.action=quit
 ```
 
-### 3. Layout
-
 ```properties
 # config/menu/layouts/default.layout
 listYStart=0.34
 lineHeight=68
 listWidthFactor=0.44
-textAlign=center
-hintsBottomMargin=36
 titleY=0.14
 ```
-
-### 4. Style
 
 ```properties
 # config/menu/styles/default.style
 itemColor=#DCE6F8
 itemSelectedColor=#FFE8A3
 itemDisabledColor=#7D8CA8
-itemSelectedPrefix=▶ 
-itemFontFamily=Segoe UI
 itemFontSize=28
 titleColor=#F2F7FF
 titleFontSize=56
 backgroundAsset=assets/backgrounds/title.png
 ```
 
----
+Run the project to see the result. The pause menu changes along with it, because it uses the same layout and style.
 
-## Loader Discovery
+## File Format
 
-`MenuProfileLoader` loads configuration in this order:
+- One `key=value` per line. If a key is repeated, the last one counts.
+- Comments start with `#` and need a line of their own. After a value, they become part of it.
+- Files are UTF-8, so labels can contain any language.
+- Spaces around a value are removed. Write one that should stay as `\u00a0`.
+- Paths use forward slashes and start at the project folder.
+- Booleans are `true`/`false`, `yes`/`no`, `on`/`off` or `1`/`0`.
 
-1. **Registry** — `menu.registry` (declares IDs and default screen)
-2. **Declared IDs** — menus/layouts/styles listed in registry
-3. **Discovered files** — auto-discovered from config directories
-4. **Fallback defaults** — built-in `MenuProfile.defaults()`
+## Checking a Profile
 
-Registry search paths:
-- `config/menu/registry/menu.registry`
-- `config/menu/menu.registry`
-- `config/menu/registry.properties`
-- `menu.registry`
+Problems such as unknown keys, invalid numbers and links to missing menus are reported when the game loads the files, and
+in the editor. See [Validation and Diagnostics](../layout/tooling/validation-diagnostics.md).
 
----
-
-## Inheritance
-
-All three file types support `extends=<parentId>`:
-
-```properties
-# config/menu/styles/neon_soft.style
-extends=neon
-itemSelectedColor=#8CFF66
-```
-
-Only explicitly set properties override the parent. Circular inheritance is detected and reported.
-
----
-
-## Action Type Reference
-
-| Type | Aliases | Description |
-|------|---------|-------------|
-| `NEW_GAME` | `new`, `start`, `start_game` | Start a new VN game |
-| `LOAD_MENU` | `load`, `continue` | Navigate to load screen |
-| `SAVE_MENU` | `save` | Navigate to save screen |
-| `SETTINGS_MENU` | `settings`, `options` | Navigate to settings |
-| `HISTORY_MENU` | `history`, `backlog` | Open dialogue history |
-| `TOGGLE_SKIP` | `skip` | Toggle skip playback |
-| `TOGGLE_AUTO` | `auto`, `auto_play` | Toggle auto playback |
-| `MAIN_MENU` | `main`, `title` | Return to main menu |
-| `OPEN_MENU` | `submenu`, `menu` | Open a named sub-menu |
-| `RUN_SCRIPT` | `script`, `play_script` | Run a VNS script |
-| `BACK` | `return` | Go back to previous screen |
-| `QUIT` | `exit` | Exit the application |
-| `GALLERY` | `gallery`, `cg` | Open the built-in CG gallery |
-| `MUSIC_ROOM` | `music`, `music_room` | Open the built-in music room |
-| `NOOP` | `none` | No action |
-
----
-
-## Validation
+Java code can load a profile with its messages:
 
 ```java
-List<String> issues = MenuProfileValidator.validate(profile);
+MenuProfileLoader.LoadResult result = MenuProfileLoader.loadWithDiagnostics();
+MenuProfile profile = result.profile();
+List<String> messages = result.diagnostics();
 ```
 
-Detects: missing default screen, empty screens, unknown layout/style refs, `OPEN_MENU` with missing target, `RUN_SCRIPT` without target.
+## Where to Go Next
 
----
-
-## Editor Support
-
-JVN's Layout Studio edits the runtime source formats directly:
-
-| File type | Surface | Features |
-|-----------|--------|----------|
-| `.menu` | Layout Studio | Source template, item diagnostics, asset helpers |
-| `.layout` | Layout Studio | Geometry template and range diagnostics |
-| `.style` | Layout Studio | Style template and asset helpers |
-| `.buttonlayout` | Source editor | Explicit normalized or pixel bounds |
-| `dialogue.layout` | Layout Studio | Runtime-loader diagnostics and dialogue templates |
-| `menu.registry` | Layout Editors sidebar/source editor | Cross-file validation and direct properties editing |
-
-Layout Studio supports source undo/redo and writes the properties text atomically.
-
----
-
-## Recommended Authoring Pattern
-
-1. Start with `default` layout and style.
-2. Define `main`, `load`, `save`, `settings` screens first.
-3. Add custom screens (`extras`, `credits`) using `OPEN_MENU`.
-4. Use `extends` for style variants instead of duplicating.
-5. Keep action targets explicit and stable.
-6. Validate profile before release.
-
----
-
-## Related Docs
-
-- [Documentation Index](../../../INDEX.md)
-- [VNS Scripting](../../vns/overview/vns-scripting.md) — runtime story flow
-- [Editor Guide](../../../editor/core/editor.md) — editing modes
-- [Title Screen & Menu Presentation](../../../project-setup/content/title-screen.md)
+- [Complete Menu Tutorial](../layout/workflow/complete-menu-tutorial.md) builds a set of menus step by step.
+- [Text-First Layout Workflow](../layout/workflow/text-first-layout-workflow.md) shows how to work in Layout Studio.
+- [Menu Inheritance](../layout/structure/menu-inheritance.md) explains variants, and what a file takes over from the
+  built-in menus.
+- [Common Recipes](../layout/reference/common-recipes.md) has short solutions to copy.

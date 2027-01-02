@@ -27,16 +27,15 @@ hero: Let's see what the merchant has.
 @label shop_menu
 merchant: Welcome! You have ${gold} gold.
 
-> Buy Sword (50g)
+[menu]
+> Buy Sword (50g) -> shop_menu
   [if gold >= 50 goto buy_sword]
   merchant: You don't have enough gold!
-  [jump shop_menu]
-> Buy Shield (30g)
+> Buy Shield (30g) -> shop_menu
   [if gold >= 30 goto buy_shield]
   merchant: You don't have enough gold!
-  [jump shop_menu]
-> Leave
-  [jump leave_shop]
+> Leave -> leave_shop
+[/menu]
 
 @label buy_sword
 [dec gold 50]
@@ -72,30 +71,29 @@ hero: Sword and shield — I'm ready for anything!
 ### `[set key value]`
 
 ```vns
-[set score 0]              # integer
-[set player_name "Alice"]  # string
-[set has_key true]         # boolean
-[set difficulty "hard"]    # string
-[set gold 500]             # integer
-[set ratio 1.5]            # double
+[set score 0]
+[set player_name "Alice"]
+[set has_key true]
+[set ratio 1.5]
 ```
 
-Value types are inferred automatically:
-- `true` / `false` → boolean
-- Numeric tokens → integer or double
-- Everything else → string
+The value decides the type:
+- `true` and `false` are yes/no values (booleans)
+- `0` and `1.5` are numbers
+- Everything else is text, such as `"Alice"`
 
 ### `@var` Directive
 
-Parse-time shorthand for `[set]`:
+`@var` does the same as `[set]`. Use it at the top of the script to give each variable its first value:
 
 ```vns
 @var score = 0
 @var player_name = Alice
-@var seen_intro            # defaults to true (boolean flag)
+# Without a value, the variable is true
+@var seen_intro
 ```
 
-Place `@var` directives near the top of the script alongside `@character` declarations.
+Give every variable a first value before you compare it. `[if gold >= 50]` counts as false while `gold` has no value.
 
 ---
 
@@ -113,6 +111,12 @@ Place `@var` directives near the top of the script alongside `@character` declar
 
 If a variable doesn't exist when `[inc]` or `[dec]` is used, it starts at 0.
 
+`delta` must be a number such as `50`. The name of another variable doesn't work there: `[dec gold price]` would subtract 1. To calculate with variables, use `[eval]`, which [chapter 9](09-advanced-variables.md#calculating-with-variables) explains:
+
+```vns
+[eval gold = gold - price]
+```
+
 ---
 
 ## Variable Interpolation
@@ -126,9 +130,11 @@ narrator: Day ${day_count} of the journey.
 ```
 
 Interpolation works in:
-- Dialogue text
+- Dialogue text and speaker names
+- Choice text
 - `[hud]` messages
-- Some command arguments
+
+It doesn't work in other commands. `[set total ${gold}]` stores the text `${gold}`.
 
 ---
 
@@ -172,7 +178,7 @@ If the condition is false, execution continues to the next line.
 | `<` | Less than |
 | `<=` | Less than or equal |
 
-```vns
+```text
 [if score == 100]
 [if name != "Alice"]
 [if gold > 0]
@@ -201,12 +207,14 @@ If the condition is false, execution continues to the next line.
 A variable name alone checks truthiness:
 
 ```vns
-[if has_key]                  # true if has_key is truthy (true, non-zero, non-empty)
+[if has_key]
   hero: I have the key!
 [endif]
 
-[if has_key goto use_key]     # shortcut form
+[if has_key goto use_key]
 ```
+
+It counts as true if it is `true`, a number other than 0 or a text that isn't empty. A variable without a value counts as false.
 
 ---
 
@@ -218,11 +226,12 @@ A variable name alone checks truthiness:
 @var affinity_sakura = 0
 @var affinity_takeshi = 0
 
-# After choices...
-[inc affinity_sakura]    # when player favors Sakura
-[inc affinity_takeshi]   # when player favors Takeshi
+# In the lines of a choice that favors Sakura
+[inc affinity_sakura]
+# In the lines of a choice that favors Takeshi
+[inc affinity_takeshi]
 
-# Route determination
+# Where the routes split
 [if affinity_sakura > affinity_takeshi goto sakura_route]
 [if affinity_takeshi > affinity_sakura goto takeshi_route]
 [jump neutral_route]
@@ -245,15 +254,16 @@ hero: I survived! HP: ${hp}, Gold: ${gold}
 ### Flag Gating
 
 ```vns
-[if !found_secret_door]
-  narrator: The wall looks ordinary.
-[else]
+@var found_secret_door = false
+
+@label corridor
+[if found_secret_door]
   narrator: A hidden passage!
-  > Enter the passage
-    [jump secret_room]
+[else]
+  narrator: The wall looks ordinary.
 [endif]
-> Continue forward
-  [jump next_area]
+> Enter the passage -> secret_room [if found_secret_door]
+> Continue forward -> next_area
 ```
 
 ### Multi-Condition Endings
@@ -291,16 +301,15 @@ narrator: There's always next time.
 [inc attempts]
 hero: Attempt #${attempts}...
 
-> Try combination A
+[menu]
+> Try combination A -> puzzle
   [if attempts >= 3 goto solve_puzzle]
   hero: That wasn't right.
-  [jump puzzle]
-> Try combination B
+> Try combination B -> puzzle
   hero: Nope, not that either.
-  [jump puzzle]
-> Give up
+> Give up -> leave
   hero: I'll come back later.
-  [jump leave]
+[/menu]
 ```
 
 ---
@@ -326,20 +335,18 @@ narrator: Energy: ${energy} | Money: ${money} | Happiness: ${happiness}
 
 hero: What should I do today?
 
-> Work (Energy -3, Money +20)
+[menu]
+> Work (Energy -3, Money +20) -> day_start
   [if energy >= 3 goto work]
   hero: I'm too tired to work.
-  [jump day_start]
-> Exercise (Energy -2, Happiness +2)
+> Exercise (Energy -2, Happiness +2) -> day_start
   [if energy >= 2 goto exercise]
   hero: I don't have enough energy.
-  [jump day_start]
-> Rest (Energy +4, Happiness +1)
-  [jump rest]
-> Shop (Money -15, Happiness +3)
+> Rest (Energy +4, Happiness +1) -> rest
+> Shop (Money -15, Happiness +3) -> day_start
   [if money >= 15 goto shop]
   hero: I can't afford it.
-  [jump day_start]
+[/menu]
 
 @label work
 [dec energy 3]
@@ -398,13 +405,13 @@ narrator: Energy: ${energy} | Money: ${money} | Happiness: ${happiness}
 
 ## Key Takeaways
 
-1. `[set key value]` creates variables; `@var key = value` is the directive form
-2. `[inc]`/`[dec]` modify numbers; `[flag]`/`[unflag]` toggle booleans
-3. `${key}` interpolates variable values in dialogue text
+1. `@var key = value` gives a variable its first value; `[set key value]` changes it
+2. `[inc]`/`[dec]` change numbers; `[flag]`/`[unflag]` set a variable to true or false
+3. `${key}` shows a value in dialogue, choices and HUD messages
 4. `[if]`/`[elif]`/`[else]`/`[endif]` for block conditionals
 5. `[if condition goto label]` for one-line conditional jumps
 6. Operators: `==`, `!=`, `>`, `>=`, `<`, `<=`, `&&`, `||`, `!`
-7. Bare variable names are truthy checks
+7. A variable name alone checks whether the value is true, not 0 and not empty
 8. Variables persist across labels and choices within the same playthrough
 
 ---

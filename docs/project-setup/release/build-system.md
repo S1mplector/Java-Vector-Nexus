@@ -1,24 +1,20 @@
 # Build System
 
-JVN's game packaging has three output layers:
+Reference for packaging a game: every command, property, output file and release profile key. To release a game step by
+step, follow [Deployment & Packaging](deployment.md). The [Build workspace](../../editor/core/build-workspace.md) in the editor
+runs the same tasks.
 
-- **Portable zip**: cross-target zip with runtime jars and JavaFX jars. Players still need Java 21 installed.
-- **Desktop bundle**: self-contained zip with a prebuilt target runtime plus target-specific JavaFX natives. Players do not need Java installed.
-- **Native package**: app image or installer built by `jpackage`. Locally this is current-host only. Players do not need Java installed.
+Run the commands in the engine folder, with JDK 21. On Windows, use `.\jvnw.bat` and `.\gradlew.bat`.
 
-Portable packaging supports `type=vn` and `type=jes` game manifests. It rejects `type=gradle` manifests and the engine workspace itself because those describe development run commands, not a distributable game.
-
-Need the shipping-oriented overview first? Start at [JVN Build And Release Docs](README.md).
-
-The [Build workspace](../../editor/core/build-workspace.md) exposes these tasks in the editor.
+Packaging works for projects with `type=vn` and `type=jes`. It refuses `type=gradle` and the engine workspace itself.
 
 ## Choosing A Format
 
-| Format | Use It When | Player Needs Java? | Cross-Target From One Machine? |
-|---|---|---:|---:|
-| **Portable zip** | You want the lightest packaging path and Java 21 on the player machine is acceptable | Yes | Yes |
-| **Desktop bundle** | You want a normal shippable desktop artifact without asking players to install Java | No | Yes |
-| **Native package** | You need installer/app-bundle polish, host integration, signing, or store-ready packaging | No | Not locally |
+| Format | What it is | Players need Java? | Where you can build it |
+|---|---|---|---|
+| **Portable zip** | The game with JVN and JavaFX. The smallest package. | Java 21 or later; a full JDK if the game has inline Java | Any computer, for every target |
+| **Desktop bundle** | The same, with Java included. The usual choice. | No | Any computer, for every target |
+| **Native package** | An app image or installer made with `jpackage`, which can be signed | No | Only a computer with the target system and processor |
 
 ## Editor Popup
 
@@ -53,26 +49,17 @@ The popup is described from the editor side in [Editor Guide](../../editor/core/
 
 ## CLI Commands
 
-All CLI builds require `-PjvnGameProject=<dir>`. The path is used exactly as provided, so quote paths with spaces or intentional trailing whitespace.
-
-For engine development, the root build now exposes a few short feedback-loop commands:
-
-| Command | Purpose |
-|---------|---------|
-| `./jvnw compile` / `./gradlew compileAll` | Compile every module without running tests |
-| `./jvnw quick` / `./gradlew quickCheck` | Compile every module and run the fast core/runtime verification slice |
-| `./jvnw build-info` / `./gradlew printJvnBuildEnvironment` | Print active Java, Gradle, JavaFX, build-dir, and module configuration |
-| `./gradlew buildSystemHelp` | Print the recommended build commands from Gradle |
-
-Use `./jvnw quick` while iterating and `./jvnw ci` before sharing a larger change.
+Game commands need `-PjvnGameProject=<dir>`, the folder with `jvn.project`. Put the whole argument in quotes if the path
+contains spaces.
 
 | Command | Output |
 |---------|--------|
-| `./jvnw dist -PjvnGameProject=<dir>` | Game archive for the current host OS/arch |
-| `./jvnw dist-all -PjvnGameProject=<dir>` | Game archives for every supported target |
+| `./jvnw dist -PjvnGameProject=<dir>` | Portable ZIP for this computer's platform |
+| `./jvnw dist-all -PjvnGameProject=<dir>` | Portable ZIPs for every supported target |
 | `./jvnw dist-runtime -PjvnGameProject=<dir>` | Self-contained desktop bundle for the current target |
 | `./jvnw dist-runtime-all -PjvnGameProject=<dir>` | Self-contained desktop bundles for every supported target |
 | `./jvnw dist-preflight -PjvnGameProject=<dir>` | Validate the selected package plan and write JSON/Markdown build reports |
+| `./jvnw dist-clean` | Delete the packages in the default output folder |
 | `./jvnw runtime-cache` | Print cached prebuilt desktop runtimes |
 | `./jvnw runtime-cache-clear` | Clear cached prebuilt desktop runtimes |
 | `./jvnw native -PjvnGameProject=<dir>` | Current-host native package using the host default type |
@@ -87,7 +74,9 @@ Use `./jvnw quick` while iterating and `./jvnw ci` before sharing a larger chang
 | `./gradlew assembleJvnGameBundledRuntimeCurrent -PjvnGameProject=<dir>` | Self-contained desktop bundle for the current target |
 | `./gradlew assembleJvnGameBundledRuntime -PjvnGameProject=<dir>` | Self-contained desktop bundles for every supported target |
 | `./gradlew packageJvnGameNativeCurrent -PjvnGameProject=<dir>` | Current-host native package |
-| `./gradlew releaseJvnGameNativeCurrent -PjvnGameProject=<dir>` | Native package + signing/notarization/publish hooks |
+| `./gradlew releaseJvnGameNativeCurrent -PjvnGameProject=<dir>` | Same as `./jvnw release-native` |
+| `./gradlew releaseJvnGamePortableCurrent -PjvnGameProject=<dir>` | Portable ZIP for this platform, then the publish commands |
+| `./gradlew releaseJvnGameBundledRuntimeCurrent -PjvnGameProject=<dir>` | Desktop bundle for this platform, then the publish commands |
 | `./gradlew validateJvnGameProject -PjvnGameProject=<dir>` | Validate and print selected game metadata |
 | `./gradlew validateJvnGameDependencies -PjvnGameProject=<dir>` | Scan missing assets/audio/fonts/scripts, unused media, bad stage presets, menu links, timeline references, and packaging blockers |
 | `./gradlew printJvnGamePortableTargets` | List supported platform targets |
@@ -96,18 +85,47 @@ Use `./jvnw quick` while iterating and `./jvnw ci` before sharing a larger chang
 | `./gradlew printJvnGameNativePackageTypes` | List supported native package types for this host |
 | `./gradlew printJvnGameReleaseProfiles` | List available release profiles from the selected game project |
 
-Optional properties:
+### What each kind of task does
+
+| Step | `dist`, `dist-runtime`, `native` | `assembleJvnGameRelease`, **Ship …** in the editor | `release…` tasks, **Run Release Hooks** and **Sign & Release Package** in the editor |
+| --- | :-: | :-: | :-: |
+| Check `jvn.project` and the first script | Yes | Yes | Yes |
+| [Scan for missing files](#asset-and-dependency-validation) | No | Yes | No |
+| Verify the package and write its checksum | Yes | Yes | Yes |
+| Write a release manifest | No | Yes | No |
+| Sign for macOS (`mac.sign`) | Native only | Native only | Native only |
+| Sign for Windows (`win.sign`), notarize for macOS | No | No | Native only |
+| Run publish commands | No | No | Yes |
+
+> [!IMPORTANT]
+> `assembleJvnGameRelease` and **Ship Native** never sign Windows packages. Use `./jvnw release-native` or **Sign & Release Package**
+> if your profile has `win.sign=true`.
+
+### Properties
+
+`assembleJvnGameRelease`, `preflightJvnGameBuild`, `smokeTestJvnGameRelease` and the manifest, store and update tasks work on a selection.
+Pass the same selection to each of them:
+
+| Property | Values | Default |
+|----------|---------|---|
+| `-PjvnPackageMode=<mode>` | `portable`, `bundled`, `native` | `portable` |
+| `-PjvnGameTarget=<target>` | `current`, `all` or a [target](#portable-targets). Native packages only accept the current one. | `current` |
+| `-PjvnNativePackageType=<type>` | See [Local Native Packaging](#local-native-packaging) | `dmg`, `exe` or `deb` |
+| `-PjvnReleaseProfile=<name>` | A [release profile](#release-profiles) | `defaultProfile`, or else `default` |
+| `-PjvnPackageVariant=<name>` | A [variant](#variants) | `defaultVariant`, or else `standard` |
+
+Other properties:
 
 | Property | Purpose |
 |----------|---------|
 | `-PjvnGameName=<name>` | Override the archive/launcher display name |
-| `-PjvnGameVersion=<version>` | Override release version used in archive names |
+| `-PjvnGameVersion=<version>` | Override the game version. Without it, `version`, `releaseVersion` or `build.version` in `jvn.project` is used, and otherwise the engine's version. |
 | `-PjvnNativeVersion=<version>` | Override version used for native packages when installer rules require numeric versions |
-| `-PjvnNativePackageType=<type>` | Override current-host native package type (`app-image`, `dmg`, `pkg`, `exe`, `msi`, `deb`, `rpm`) |
-| `-PjvnBundledRuntimeImageType=<jre|jdk>` | Prefer a specific prebuilt runtime image type for desktop bundles |
+| `-PjvnBundledRuntimeImageType=<jre\|jdk>` | Choose a runtime image for desktop bundles. Inline Java requires the automatic choice or `jdk`. |
 | `-PjvnBundledRuntimeVendor=<vendor>` | Override the Adoptium vendor segment used for desktop-bundle runtime downloads (default: `eclipse`) |
 | `-PjvnRefreshBundledRuntime=true` | Force a fresh download of the prebuilt runtime archive instead of reusing the local cache |
-| `-PjvnReleaseProfile=<name>` | Select release profile from `jvn-release.properties` |
+| `-PjvnSmokeLaunch=true` | Also start the launcher of a native package to check the game's files, without a window |
+| `-PjvnZipCompression=<deflate\|store>` | `store` makes larger ZIPs faster |
 | `-PjvnDependencyProject=<dir>` | Override the project scanned by `validateJvnGameDependencies`; defaults to `jvnGameProject`, `jvnProject`, then the workspace root |
 | `-PjvnShowInfo=true` | Include informational dependency-scan findings such as unused media assets |
 | `-PjvnFailOnWarning=true` | Make `validateJvnGameDependencies` fail when warnings are present |
@@ -121,7 +139,16 @@ Archives are written to:
 <jvnBuildDir>/distributions/games/   (default: build/distributions/games/)
 ```
 
-If `-PjvnBuildOutputDir=<dir>` is set, packaged game artifacts and their `.sha256` sidecars are written there instead.
+If `-PjvnBuildOutputDir=<dir>` is set, packages and their `.sha256` files are written there instead. `dist-clean` doesn't delete files
+from such a folder.
+
+| Format | File name |
+| --- | --- |
+| Portable zip | `<name>-<version>-<target>.zip` |
+| Desktop bundle | `<name>-<version>-<target>-runtime.zip` |
+| Native package | `<name>-<native version>-<target>-<type>` with the ending of its type. An app image is a ZIP. |
+
+A variant other than `standard` is added after the version.
 
 Each completed game artifact also receives a sibling `.sha256` file. The checksum sidecar is written after the package has been opened and checked for required launch content, so a missing checksum is a useful sign that the build did not finish its packaging verification step.
 
@@ -177,7 +204,7 @@ The scan reports:
 - packaging blockers such as missing `jvn.project`, unsupported game type, or missing entry script
 - unused conventional media under `assets/`, `images/`, `audio/`, `fonts/`, `ui/`, `video/`, and `game/`
 
-Errors fail the task. Warnings are printed but do not fail unless `-PjvnFailOnWarning=true` is set. Informational cleanup findings, including unused media, are printed when `-PjvnShowInfo=true` is set.
+Errors fail the task and therefore `assembleJvnGameRelease`. Warnings are printed but do not fail unless `-PjvnFailOnWarning=true` is set. Informational cleanup findings, including unused media, are printed when `-PjvnShowInfo=true` is set.
 
 ## Portable Targets
 
@@ -192,12 +219,8 @@ Linux aarch64 is not part of the current supported target set. Add the target de
 
 ## Desktop Bundles
 
-Desktop bundles are the Ren'Py-like packaging path:
-
-- buildable for every supported desktop target from one machine
-- no Java install required on the player machine
-- game files stay visible as a normal packaged folder
-- launch scripts stay platform-native for the selected target
+A desktop bundle is a folder with the game and its own Java, so players don't have to install anything. One computer can
+build bundles for all targets.
 
 Internally a desktop bundle stages:
 
@@ -208,7 +231,8 @@ Internally a desktop bundle stages:
 
 The downloaded runtime archive is SHA-256 verified against the metadata returned by the Adoptium API before JVN reuses it. Each build extracts the verified archive directly into the package staging directory. Automatic selection tries a JDK when the JRE lacks modules required by the game or JavaFX. Games with inline Java require a JDK.
 
-That means JVN no longer depends on local `jlink` for cross-target self-contained desktop builds.
+The first bundle for a target needs a network connection. Later builds use the cached archive. With Gradle's `--offline`, only
+the cache is used.
 
 Downloaded runtime archives and their selection metadata live under `<jvnBuildDir>/downloads/jvnRuntime/` and `<jvnBuildDir>/vendor-runtimes/` (default: `build/...`). Use `./jvnw runtime-cache` to inspect them and `./jvnw runtime-cache-clear` to wipe them.
 
@@ -226,11 +250,11 @@ Supported native package types by host:
 - Windows: `app-image`, `exe`, `msi`
 - Linux: `app-image`, `deb`, `rpm`
 
+The default is `dmg`, `exe` or `deb`. Notarization skips app images.
+
 ## Cross-Host Native Builds
 
 True cross-host native packaging is handled through the reusable CI matrix workflow at [native-builds.yml](../../../.github/workflows/native-builds.yml).
-
-Treat GitHub here as the current execution backend, not as a packaging requirement. The real requirement is matching host builders for the native targets.
 
 That workflow fans out to matching GitHub-hosted runners for:
 
@@ -267,13 +291,13 @@ jobs:
       run_release_profile_hooks: true
 ```
 
-This workflow needs no acceptance receipt. Remove the old receipt secret mapping when updating your workflow. The reusable workflow builds the engine revision specified by its `uses` reference.
+With `run_release_profile_hooks: true`, the `release…` tasks run, and your publish commands run once for every package. The workflow builds the engine revision specified by its `uses` reference.
 
 For monorepos, set `game_project_path` to the game folder. For manual dispatches in the engine repository, set `game_repository` to the external game repo you want to package. Use `game_version` when you need to override the version coming from `jvn.project`.
 
 ## Archive Layout
 
-Each archive expands into a self-contained game folder:
+A portable ZIP expands into this folder. It expects Java on the player’s machine.
 
 ```text
 <game>-<version>-<target>/
@@ -289,12 +313,17 @@ Each archive expands into a self-contained game folder:
 |   `-- javafx/
 |       `-- javafx native jars for the target
 |-- BUILD-METADATA.txt
+|-- JVN-ATTRIBUTION.txt
+|-- JVN-EXPORT-CONTRACT.properties
+|-- JVN-LICENSE.md
 `-- README.txt
 ```
 
+Keep the three `JVN-` files. They hold the engine's license, its notices, and the hashes used to verify the package.
+
 Windows archives use `.bat` launchers. Linux and macOS archives use executable shell scripts.
 
-The launchers keep JavaFX jars on the module path and the rest of JVN on the classpath. They fail early with a clear message when Java is missing, Java is older than 21, or the bundled `game/jvn.project` file is missing.
+The launchers keep JavaFX jars on the module path and the rest of JVN on the classpath. They stop with a message if Java or `game/jvn.project` is missing. On Linux and macOS, they also refuse Java versions before 21. Players on Windows with an older Java see Java's own error, so a desktop bundle is safer for them.
 
 Runtime configuration such as `entryVns`, `width`, `height`, `runtime.ui`, `runtime.audio`, and `runtime.locale` is read from the bundled `game/jvn.project`. VN builds also pass the resolved entry script to `--script`; JES builds pass the configured `entry` file to `--jes`.
 
@@ -309,6 +338,7 @@ Desktop bundles expand into this shape:
 |-- lib/
 |-- runtime/
 |-- BUILD-METADATA.txt
+|-- JVN-*                  (the same three files as above)
 `-- README.txt
 ```
 
@@ -320,10 +350,10 @@ Native packaging uses `jpackage` with:
 
 - input jars from the JVN runtime modules
 - the bundled `game/` directory in macOS app content or beside the launcher JARs on Windows and Linux
-- a prebuilt runtime image from `createJvnGameRuntimeImageCurrent`
+- a Java runtime made with `jlink` from your JDK (`createJvnGameRuntimeImageCurrent`)
 - `com.jvn.runtime.GamePackageLauncher` as the package entrypoint
 
-Current-host native app versions must satisfy installer rules, so JVN derives a numeric native version automatically when the game version is a development label such as `0.1.2-SNAPSHOT`. Override it with `-PjvnNativeVersion=...` when needed.
+Installers only accept versions of three numbers, and the first may not be 0. JVN therefore derives a native version: `1.2-beta` becomes `1.2.0`, and `0.4.2` becomes `1.4.2`. Before version 1.0, pass `-PjvnNativeVersion=...` if you don't want that.
 
 ## Release Profiles
 
@@ -353,14 +383,45 @@ profile.release.mac.notarytoolProfile=AC_PASSWORD
 profile.release.publish.command.1=butler push "{artifact}" user/game:mac
 ```
 
-Supported first-pass profile categories:
+A key is looked up as `profile.<selected profile>.<key>`, then `profile.default.<key>`, then `<key>`. So put shared values into
+`profile.default.`. For switches, `false`, `no`, `off`, `0` and an empty value mean no, and anything else means yes. Files are searched
+relative to the folder of the release file and then to the project.
 
-- package metadata: `vendor`, `description`, `aboutUrl`, `copyright`, `licenseFile`, `icon`
-- runtime tuning: `runtime.modules`
-- mac packaging: `mac.packageIdentifier`, `mac.packageName`, `mac.sign`, `mac.signingIdentity`, `mac.keychain`, `mac.notarize`, `mac.notarytoolProfile`, `mac.entitlements`, `mac.appStore`
-- Windows packaging/signing: `win.dirChooser`, `win.menu`, `win.shortcut`, `win.perUserInstall`, `win.console`, `win.sign`, `win.signtool`, `win.certificateFile`, `win.certificatePasswordEnv`, `win.subjectName`, `win.timestampUrl`
-- Linux packaging: `linux.shortcut`, `linux.packageName`, `linux.appCategory`, `linux.debMaintainer`, `linux.rpmLicenseType`
-- publish hooks: `publish.command.<n>`
+| For | Keys |
+| --- | --- |
+| Package information | `appName`, `vendor`, `description`, `aboutUrl`, `copyright`, `licenseFile`, `icon`, `installDir` |
+| Java | `runtime.modules`, additional modules for the included runtime |
+| macOS package | `mac.packageIdentifier`, `mac.packageName`, `mac.appCategory`, `mac.appStore` |
+| macOS signing | `mac.sign`, `mac.signingIdentity`, or `mac.appImageSignIdentity` and `mac.installerSignIdentity`; `mac.signingKeyUserName`, `mac.packageSigningPrefix`, `mac.keychain`, `mac.entitlements` |
+| macOS notarization | `mac.notarize`, `mac.notarytoolProfile`, `mac.staple` (on by default) |
+| Windows installer | `win.dirChooser`, `win.menu`, `win.shortcut`, `win.perUserInstall`, `win.console` |
+| Windows signing | `win.sign`, `win.certificateFile` with `win.certificatePasswordEnv`, or `win.subjectName`; `win.signtool`, `win.timestamp` (on by default), `win.timestampUrl` |
+| Linux | `linux.shortcut`, `linux.packageName`, `linux.appCategory`, `linux.debMaintainer`, `linux.rpmLicenseType` |
+| Left out of packages | `package.exclude.<n>`, and `package.windows.exclude.<n>`, `package.linux.exclude.<n>` or `package.macos.exclude.<n>` for one platform |
+| Publishing | `publish.command.<n>` |
+| Stores and updates | `store.…` and `update.…`, explained below |
+
+`win.certificatePasswordEnv` is the name of an environment variable, not the password. Keep passwords and keys out of this file.
+
+`icon` names a file of the right type for each system: `.icns`, `.ico` or `.png`. If the type differs, the file with the same name and the right
+ending beside it is used. Without `icon`, JVN looks for `icon.icns`, `icon.ico` or `icon.png` in the project folder and in `assets/`.
+
+The `package.exclude` keys are only read from the selected profile, not from `profile.default.`.
+
+Publish commands run in the order of their numbers. They can contain `{artifact}`, `{artifactName}`, `{artifactDir}`, `{artifactType}`,
+`{packageType}`, `{gameName}`, `{gameVersion}`, `{nativeVersion}`, `{target}` and `{releaseProfile}`. Any other name in braces fails the build.
+
+### Variants
+
+A variant is a second edition of the game with fewer files, such as a demo. List what it leaves out:
+
+```properties
+variant.demo.exclude.1=assets/bonus/**
+variant.demo.exclude.2=scripts/story/chapter3.vns
+variant.demo.windows.exclude.1=assets/mac-only/**
+```
+
+Build it with `-PjvnPackageVariant=demo`. `defaultVariant` in the release file chooses the variant that is built without this property.
 
 ## Store bundles for Steam and itch.io
 
@@ -395,32 +456,21 @@ Inspect `<jvnBuildDir>/distributions/updates/<game>/` for the version folder. Ch
 
 ## Release Workflow
 
-1. Open the game in the editor and run it once from the editor.
-2. Open `Build & Publish...`.
-3. Set `version=1.0.0` (or your planned game version) in `jvn.project`. The editor starts at `0.1.0` for unversioned games and command-line builds can fall back to the engine version. Use `-PjvnGameVersion` to override it for a specific build.
-4. Build the current target for smoke testing.
-5. Build desktop bundles locally for the targets you want to ship.
-6. Smoke-test at least the current host locally, then use matching machines or CI for native installers when you need them.
-7. Run the release profile when signing, notarization, or publish commands are configured.
-8. Select the intended package in **Artifacts**, choose **Export verified package…**, and upload the exported pair or the matching CI files.
-
-CLI equivalent:
+[Deployment & Packaging](deployment.md) lists the steps. In short, for a desktop bundle:
 
 ```bash
-./jvnw dist-runtime \
+./gradlew assembleJvnGameRelease \
   -PjvnGameProject=/absolute/path/to/my-game \
-  -PjvnGameVersion=1.0.0
+  -PjvnGameVersion=1.0.0 \
+  -PjvnPackageMode=bundled
 ```
 
 ## Remaining Gaps
 
-What is still not solved:
-
-- local `jpackage` remains host-bound; cross-host native packaging depends on CI or self-hosted matching runners
-- Linux aarch64 remains unsupported
-- platform-store specific publishing still needs profile command templates and external tooling
-- mac signing/notarization and Windows signing require real local credentials/tools; JVN now provides hooks, not credentials
-
+- Native packages for another platform need a computer of that platform or the GitHub workflow.
+- Linux on ARM isn't supported.
+- Uploading to a store needs your own publish command and the store's tools.
+- Signing and notarization need your own certificates and accounts.
 
 ## Final release validation
 

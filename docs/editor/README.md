@@ -42,11 +42,12 @@ Find instructions for opening projects, editing scripts, running previews and sh
 1. [Editor Guide](core/editor.md#supported-editing-modes)
 2. [VNS Diagnostics](sidebars/right/sidebar-vns-diagnostics.md)
 3. [Label Flow Map](sidebars/right/sidebar-label-flow-map.md)
+4. [Find and copy a timeline block](sidebars/overview/sidebar-utilities.md#find-a-timeline-in-a-long-script)
 
 ### I need visual staging or animation tools
 
 1. [Puppeteer Launcher](sidebars/right/sidebar-puppeteer-launcher.md)
-2. [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md)
+2. [Author a first pose](puppeteer/puppeteer-editor-guide.md#author-a-first-pose) or [animate the camera](puppeteer/puppeteer-editor-guide.md#camera-animation)
 3. [Scene Lighting Studio](sidebars/right/sidebar-image-tint-tool.md)
 4. [Storyboard Overlay](sidebars/right/sidebar-storyboard-overlay.md)
 5. [Story Map](sidebars/left/sidebar-story-timeline.md)

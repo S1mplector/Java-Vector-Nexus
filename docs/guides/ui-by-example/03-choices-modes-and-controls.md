@@ -55,12 +55,21 @@ The four states communicate availability and focus independently. Do not rely on
 @label question
 narrator: Which route should we take?
 
-> Enter the station
-  [jump station]
-> Follow the maintenance tunnel [if clues >= 2]
-  [jump tunnel]
-> Wait for Iris
-  [jump wait]
+> Enter the station -> station
+> Follow the maintenance tunnel -> tunnel [if clues >= 2]
+> Wait for Iris -> wait
+
+@label station
+narrator: We walked into the station.
+[end]
+
+@label tunnel
+narrator: The second clue led us underground.
+[end]
+
+@label wait
+narrator: Iris arrived on the next train.
+[end]
 ```
 
 Test both sides of every condition. A disabled choice must remain readable enough to explain that an option exists while looking clearly unavailable.
@@ -75,47 +84,42 @@ Textbox controls use coordinates relative to the textbox, not the viewport:
 textBoxButton.ids=auto,skip,log,save,hide
 
 textBoxButton.auto.label=Auto
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
+textBoxButton.auto.action=toggle_auto
 textBoxButton.auto.x=0.58
 textBoxButton.auto.y=0.04
 textBoxButton.auto.width=0.075
 textBoxButton.auto.height=0.14
 
 textBoxButton.skip.label=Skip
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
+textBoxButton.skip.action=toggle_skip
 textBoxButton.skip.x=0.665
 textBoxButton.skip.y=0.04
 textBoxButton.skip.width=0.075
 textBoxButton.skip.height=0.14
 
 textBoxButton.log.label=Log
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
+textBoxButton.log.action=toggle_history
 textBoxButton.log.x=0.75
 textBoxButton.log.y=0.04
 textBoxButton.log.width=0.065
 textBoxButton.log.height=0.14
 
 textBoxButton.save.label=Save
-textBoxButton.save.action=save
-textBoxButton.save.target=quick
+textBoxButton.save.action=quick_save
 textBoxButton.save.x=0.825
 textBoxButton.save.y=0.04
 textBoxButton.save.width=0.075
 textBoxButton.save.height=0.14
 
 textBoxButton.hide.label=Hide
-textBoxButton.hide.action=ui
-textBoxButton.hide.target=hide
+textBoxButton.hide.action=toggle_ui
 textBoxButton.hide.x=0.91
 textBoxButton.hide.y=0.04
 textBoxButton.hide.width=0.075
 textBoxButton.hide.height=0.14
 ```
 
-Declare every ID in `textBoxButton.ids`; properties for an undeclared button do not create it.
+List every button in `textBoxButton.ids` to control drawing order. Without that line the loader discovers buttons in unspecified order. The [textbox actions](../../scripting/ui/layout/components/textbox-action-buttons.md#actions) differ from menu actions. Here Save writes the quick-save slot. Use `save_menu` for a slot picker.
 
 ---
 

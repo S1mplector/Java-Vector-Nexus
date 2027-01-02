@@ -10,7 +10,7 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/LayoutEditorLauncherView
 
 The Layout Launcher provides a centralized dashboard for all layout customization files in a JVN project. It scans dialogue layouts, menu layouts, menu styles, and menu screen definitions, reports their status, and opens them in the text-first Layout Studio.
 
-- **Default side:** Right
+- **Open it:** **View → Panels → Analysis & Flow → Layout Launcher**
 - **Tab name:** Layout Launcher
 - **Refreshes:** On project load and via the Refresh button
 
@@ -65,11 +65,11 @@ Each layout item displays a colored status badge:
 
 | Status | Color | Meaning |
 |--------|-------|---------|
-| **DEFAULT** | Gray | File exists but matches the auto-generated default |
-| **CUSTOMIZED** | Green | File exists and has been modified from the default |
+| **DEFAULT** | Gray | None of the properties the launcher checks differs from its default |
+| **CUSTOMIZED** | Green | At least one checked property indicates customization |
 | **MISSING** | Red | Expected file was not found on disk |
 
-Status detection works by comparing the file content hash against a known default template hash, or by simply checking file existence.
+The launcher checks selected properties such as list spacing, alignment and button artwork. A **DEFAULT** badge can appear on an edited file. Open the source before replacing it.
 
 ---
 
@@ -107,7 +107,7 @@ The bottom section shows the menu registry state:
 | Field | Description |
 |-------|-------------|
 | **Registry file** | Path to `menu.registry` |
-| **Default menu** | The menu ID configured as the startup menu |
+| **Default menu** | The ID treated as the title menu |
 | **Registered menus** | List of all registered menu screen IDs |
 
 ### Inline Registry Editor
@@ -116,14 +116,16 @@ The registry panel includes an **inline editor** for direct registry modificatio
 
 | Control | Description |
 |---------|-------------|
-| **defaultMenu field** | Editable TextField for the startup menu ID |
+| **defaultMenu field** | Title menu ID. Normally `main` |
 | **menus field** | Editable TextField for comma-separated menu IDs |
 | **layouts field** | Editable TextField for comma-separated layout IDs |
 | **styles field** | Editable TextField for comma-separated style IDs |
 | **Save Registry button** | Writes all fields to `config/menu/registry/menu.registry` |
 | **Open File button** | Opens the registry file in the text editor |
 
-Changes to the registry are applied immediately when clicking **Save Registry**, and the item list refreshes to reflect the new state.
+The desktop game starts with `main`. Changing **Default Menu** changes title-menu behavior, including how Esc works. To show another menu first, see [Starting With Another Menu](../../../scripting/ui/layout/structure/menu-registry.md#starting-with-another-menu).
+
+**Save Registry** rewrites the standard registry with the four fields above and refreshes the cards. If you use extra keys or comments, edit the file directly. A project can specify another `menuRegistry` path for the scan, but the launcher’s save, open and auto-registration actions still use `config/menu/registry/menu.registry`.
 
 ---
 
@@ -140,7 +142,7 @@ Menu screen cards display comprehensive wiring information and validation status
 | **Quick-assign ComboBoxes** | Editable dropdowns for layout and style assignment |
 | **Navigation flow indicators** | Shows "Navigates to: load, settings" based on item actions |
 | **Validation warnings** | Orange border on cards with detected issues |
-| **Clone/Duplicate button** | Copies the screen file content and auto-registers in registry |
+| **Clone button** | Copies the screen file content and auto-registers in registry |
 
 ### Quick-Assign Workflow
 
@@ -148,8 +150,8 @@ The quick-assign ComboBoxes allow you to change layout or style references direc
 
 1. Click the layout or style ComboBox on a screen card
 2. Select from the pre-populated list of known IDs (discovered during scan)
-3. The change is written immediately to the `.menu` file via `quickAssignScreenProperty()`
-4. The card updates to reflect the new reference
+3. The launcher writes `layout` or `defaultItemStyle` to the `.menu` file immediately. Choosing `default` removes the key, so an inherited value may take effect.
+4. Choose **Refresh** to recheck references.
 
 ### Wiring Validation Warnings
 
@@ -163,18 +165,11 @@ Screen cards show validation warnings for:
 | **Screen not registered** | Screen exists but isn't listed in menu.registry |
 | **File doesn't exist** | Screen is registered but the .menu file is missing |
 
-Warnings appear as an orange border on the card with a list of specific issues in the detail section.
+Open the orange-bordered card to read its warnings. The launcher checks every `item.<id>.target` against screen IDs, including script paths for `run_script`. It skips inline targets such as `action=open_menu:extras`. Confirm the [action and target](../../../scripting/ui/layout/structure/menu-actions.md) and test the route in the running game.
 
 ### Clone/Duplicate
 
-The **Clone/Duplicate** button on each screen card:
-
-1. Copies the entire content of the source `.menu` file
-2. Generates a new filename based on the source (e.g., `main.menu` → `main_copy.menu`)
-3. Auto-registers the new screen in the menu.registry
-4. Refreshes the item list to show the new screen
-
-This is useful for creating similar menu screens without manually copying files.
+On an existing screen card choose **Clone** and enter a name without the extension. The suggested name for `main.menu` is `main_copy`. A new copy goes beside the original. The launcher adds its ID to the standard registry, rescans the files and opens the copy. If the name already exists, the launcher opens that file and leaves its contents intact.
 
 ---
 
@@ -244,11 +239,11 @@ record LayoutItem(
 
 When `refreshStatus()` is called:
 
-1. Scans `config/ui/` for dialogue layout files
+1. Reads the configured `dialogueLayout`, normally `config/ui/dialogue.layout`
 2. Scans `config/menu/layouts/` for menu layout files
 3. Scans `config/menu/styles/` for menu style files
 4. Scans `config/menu/menus/` for menu screen files
-5. Reads `config/menu/registry/menu.registry` for registry data
+5. Reads `menuRegistry`, normally `config/menu/registry/menu.registry`, and adds cards for listed screens even if their files are missing
 6. Computes status for each discovered file
 7. Rebuilds the item list UI
 

@@ -13,6 +13,11 @@ specification.
 - Directive and command names are case-insensitive in the current Contract 1 implementation.
 - Identifiers, labels, asset paths, and user-provided values retain their documented case behavior.
 
+**Implementation note.** Put comments on separate lines. An inline `#` in dialogue
+is visible to the player, and text after a bracketed command can fail parsing or
+become part of its payload. The path directives `@background`, `@charimg` and
+`@charlayer` have their own trailing comment handling.
+
 ## Top-Level Forms
 
 A non-empty, non-comment line MUST be one of these forms:
@@ -58,6 +63,23 @@ document is tracked as Contract 1 reconciliation work.
 The current command catalog is maintained in the [VNS Commands Reference](../../vns/language/vns-commands.md).
 That page is explanatory during reconciliation; parser acceptance alone does not permanently reserve
 undocumented syntax.
+
+### Playback examples
+
+```vns
+[save]
+[call save auto]
+timeline async {
+  move "hero" { x: 80 dur: 300 }
+}
+[jes_timeline exit wait]
+```
+
+These independent examples illustrate the current implementation. Quick save takes
+no arguments. Autosave uses the save provider. An inline timeline waits by default,
+with modifiers before the opening brace. A registered timeline continues immediately
+unless asked to wait. The last two examples assume a visible hero and a registered
+clip named `exit`.
 
 ## Runtime Agreement
 

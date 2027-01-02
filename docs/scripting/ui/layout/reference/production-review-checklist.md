@@ -6,7 +6,7 @@ uses every feature; mark non-applicable checks explicitly rather than silently s
 ## Source contract
 
 - [ ] Layout Studio reports no syntax, duplicate-key, unknown-key, range, or deprecation warnings.
-- [ ] Layout Editors reports no missing registry members, layout/style references, or targets.
+- [ ] Layout Launcher reports no missing registry members, layout/style references, or targets.
 - [ ] IDs match filenames, including case.
 - [ ] Asset paths are project-relative and use forward slashes.
 - [ ] Compatibility aliases have been replaced with current keys.
@@ -15,7 +15,7 @@ uses every feature; mark non-applicable checks explicitly rather than silently s
 
 ## Menu behavior
 
-- [ ] The configured default screen opens.
+- [ ] The game starts on `main` with the intended title treatment.
 - [ ] Every visible item has the intended enabled state and action.
 - [ ] Every `open_menu` action reaches its target.
 - [ ] Every `back` action returns to the intended previous screen.

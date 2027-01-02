@@ -90,7 +90,7 @@ Commands use `[command args...]` bracket syntax. The parser's `parseCommand` met
 | Command | Example | Node Type |
 |---------|---------|-----------|
 | `jes` | `[jes push scene.jes label after]` | JES scene control |
-| `java` | `[java com.example.Hook#method args]` | Java reflection call |
+| `java` | `[java com.jvn.game.Hook#method args]` | Java reflection call |
 | `settings` | `[settings textspeed 20]` | Settings modification |
 | `save` | `[save]` | Auto-save |
 | `hud` | `[hud Chapter 2 — The Forest]` | HUD message |
@@ -148,7 +148,7 @@ The parser does not process text effects — they're stored as raw text in the d
 ```vns
 > Go to the park -> park_scene
 > Stay home -> home_scene
-> Ask for directions [if !knows_way] -> ask_directions
+> Ask for directions -> ask_directions [if !knows_way]
 ```
 
 Choices are buffered line-by-line. When a non-choice line is encountered, the buffer is flushed as a single choice node. Each choice can have:

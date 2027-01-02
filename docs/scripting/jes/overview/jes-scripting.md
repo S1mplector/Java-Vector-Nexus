@@ -90,8 +90,10 @@ scene "Demo" {
 
 Run directly:
 
+Save the scene as `scripts/demo.jes` inside your project. From the engine checkout, replace `/path/to/game` with the folder containing `jvn.project`. See [Runtime options](../../../runtime/core/runtime.md#cli-options) for Windows and multiple files.
+
 ```bash
-./gradlew :runtime:run --args='--jes game/scenes/demo.jes'
+./jvnw runtime --assets /path/to/game --jes scripts/demo.jes
 ```
 
 What happened in that example:
@@ -142,7 +144,7 @@ Each JES feature area has its own detailed documentation with examples:
 
 - **[Scenes & Entities](../scene/jes-scenes-entities.md)** — scene structure, entity declarations, lifecycle, merging, save/load
 - **[Component Reference](../scene/components.md)** — all 12 component types with full property tables
-- **[Timeline & Actions](../timeline/jes-timeline.md)** — 27 timeline actions covering movement, transforms, camera, audio, combat, particles, control flow, custom properties, and calls
+- **[Timeline & Actions](../timeline/jes-timeline.md)** — scene actions covering movement, transforms, camera, audio, combat, particles, control flow, custom properties, and calls
 
 ### Systems
 
@@ -165,13 +167,14 @@ Each JES feature area has its own detailed documentation with examples:
 
 | Category | Actions |
 |----------|---------|
-| **Movement** | `move`, `walkToTile`, `pivot` |
+| **Movement** | `move`, `walkToTile`, `pivot`, `depth` |
 | **Transform** | `rotate`, `scale`, `fade`, `visible` |
 | **Camera** | `cameraMove`, `cameraZoom`, `cameraShake`, `cameraFollow` |
 | **Audio** | `playAudio`, `stopAudio` |
 | **Combat** | `damage`, `heal` |
 | **Particles** | `emitParticles` |
-| **Appearance** | `setParallax` |
+| **Appearance** | `setParallax`, `brightness`, `exposure`, `property` |
+| **Scene cues** | `show`, `hide`, `replace`, `expression`, `scene`, `event` |
 | **Timing** | `wait`, `waitForCall` |
 | **Flow** | `label`, `jump`, `call` |
 | **Composite** | `parallel`, `loop` |
@@ -180,6 +183,8 @@ Each JES feature area has its own detailed documentation with examples:
 
 ## Component Quick Reference
 
+Write `component Character2D` for a character. `CharacterEntity2D` is the Java class the loader constructs. Unknown type names can parse successfully and still produce nothing on screen.
+
 | Component | Purpose |
 |-----------|---------|
 | `Panel2D` | Colored rectangle |
@@ -187,7 +192,7 @@ Each JES feature area has its own detailed documentation with examples:
 | `Label2D` | Text display |
 | `ParticleEmitter2D` | Particle effects |
 | `PhysicsBody2D` | Physics rigid body (circle/box) |
-| `CharacterEntity2D` | Animated sprite-sheet character |
+| `Character2D` | Animated sprite-sheet character |
 | `Stats` | RPG stats (HP, MP, ATK, DEF) |
 | `Inventory` | Item storage with slots |
 | `Equipment` | Equipment slot management |
@@ -233,7 +238,7 @@ scene "RPGDemo" {
   }
 
   entity "hero" {
-    component CharacterEntity2D {
+    component Character2D {
       spriteSheet: "assets/characters/knight.png"
       frameW: 16
       frameH: 16
@@ -253,7 +258,7 @@ scene "RPGDemo" {
   }
 
   entity "npc" {
-    component CharacterEntity2D {
+    component Character2D {
       spriteSheet: "assets/characters/villager.png"
       frameW: 16
       frameH: 16
@@ -267,6 +272,10 @@ scene "RPGDemo" {
     component Ai2D { type: "patrol" patrolRadius: 60 patrolIntervalMs: 3000 moveSpeed: 30 }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 

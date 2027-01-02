@@ -100,7 +100,7 @@ button.secret.visibleIf=persistent.trueEnding == true
 button.buy.enabledIf=coins >= 10
 ```
 
-Screen and button conditions use the VNS condition evaluator. Persistent values are mirrored under `persistent.<key>`.
+Add `secret` to the `buttons` list and supply its label and action before testing its visibility. Set `ui.shopUnlocked` to true before calling the shop. Screen and button conditions use the VNS condition evaluator. Persistent values are mirrored under `persistent.<key>`.
 
 ---
 
@@ -122,13 +122,13 @@ timerAction=hide
 buttons=
 ```
 
-For a timed call, use `timerAction=return` and set `timerTarget` so the waiting script resumes with a known value.
+Show the notification with `[screen show saved]` after a successful save. Its timer runs for 1.8 seconds. For a timed call, use `timerAction=return` and set `timerTarget` so the waiting script resumes with a known value.
 
 ---
 
 ## Discovery Order Matters
 
-`[screen show id]` and `[screen call id]` search Facets before ordinary screen files. Keep IDs unique unless a Facet intentionally replaces a `.screen` implementation.
+`[screen show id]` and `[screen call id]` look in `config/facets/` before `config/screens/`. A loose `.facet` in the project root comes [last](../../scripting/ui/menus/reactive-screens.md#file-discovery). Keep IDs unique unless a Facet intentionally replaces a `.screen` implementation.
 
 Recommended paths:
 

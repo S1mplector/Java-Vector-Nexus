@@ -1,514 +1,284 @@
 # VNS By Example — JES and Java Integration
 
-Launch JES gameplay scenes from VNS, call Java code, embed inline timelines, and build hybrid visual novel + gameplay projects.
+Open a playable JES scene from a story, use its result, animate characters with an inline timeline, and run Java code from a script.
 
 **Difficulty:** Advanced
 **Time:** 25 minutes
-**Concepts:** `[jes push]`, `[jes replace]`, `[jes pop]`, `[jes_call]`, `[java]`, `[call provider payload]`, inline `timeline {}`, data flow
+**Concepts:** `[jes push]`, `[jes replace]`, `return`, inline `timeline {}`, `[java]` blocks, `[plugin]`
 
 ---
 
 ## The Script
 
+The story opens a small arena scene. The player picks an opponent there, and the story reacts to the result.
+
+Save this as `scripts/story/arena_story.vns`:
+
 ```vns
-@scenario hybrid_game
+@scenario arena_story
 @character narrator ""
-@character hero "Yuki"
 @character guide "Guide"
 
-@charimg hero neutral assets/characters/yuki/neutral.png
-@charimg hero determined assets/characters/yuki/determined.png
-@charimg hero happy assets/characters/yuki/happy.png
-@charimg guide neutral assets/characters/guide/neutral.png
-
-@background town assets/backgrounds/town.png
-@background arena_entrance assets/backgrounds/arena_gate.png
-
-@var player_level = 1
 @var gold = 100
+@var arena_result = ""
+@var arena_score = 0
 
 @label start
-[bg town]
-[show guide center neutral]
 guide: Welcome, adventurer! Ready for the arena?
 
-> Enter the Arena
-  [jump arena_prep]
+[menu]
+> Enter the arena -> arena
 > Not yet
   guide: Come back when you're ready.
   [end]
+[/menu]
 
-@label arena_prep
-[bg arena_entrance]
-[show hero center determined]
-hero: Let's do this.
-
-# Launch JES minigame with parameters
-[jes push game/scenes/arena.jes label arena_done with difficulty=normal level=${player_level} gold=${gold}]
+@label arena
+[jes push scripts/scenes/arena.jes label arena_done]
+[wait 1]
 
 @label arena_done
-# JES scene returned — variables arena_score and arena_result are now set
-[bg town]
-[show hero center happy]
-[show guide center neutral]
-
-guide: How did it go?
-
 [if arena_result == "victory"]
-  hero: I won! Scored ${arena_score} points!
-  [inc gold arena_score]
-  [inc player_level]
-  guide: Congratulations! Level ${player_level} now!
+  [eval gold = gold + arena_score]
+  guide: You won! Here are {arena_score, number} gold.
 [elif arena_result == "defeat"]
-  hero: I lost... only scored ${arena_score}.
-  guide: Don't give up!
+  guide: You lost. Don't give up!
 [else]
-  hero: I had to retreat.
-  guide: There's no shame in that.
+  guide: There's no shame in a retreat.
 [endif]
+narrator: Gold: {gold, number}
 
-narrator: Gold: ${gold}
+> Play again -> arena
+> Leave -> leave
 
-> Play again
-  [jump arena_prep]
-> Leave
-  guide: See you next time!
-  [end]
+@label leave
+guide: See you next time!
+[end]
 ```
+
+## The Scene
+
+Save this as `scripts/scenes/arena.jes`:
+
+```jes
+scene "Arena" {
+  entity "title" {
+    component Label2D {
+      text: "Choose your opponent"
+      x: 60
+      y: 120
+      size: 28
+      bold: true
+      color: rgb(1, 1, 1, 1)
+    }
+  }
+
+  entity "keys" {
+    component Label2D {
+      text: "1: Slime    2: Dragon    Esc: Retreat"
+      x: 60
+      y: 170
+      size: 18
+      color: rgb(0.7, 0.8, 1, 1)
+    }
+  }
+
+  on key "1" do return { arena_result: "victory" arena_score: 40 }
+  on key "2" do return { arena_result: "defeat" arena_score: 5 }
+  on key "ESCAPE" do return { arena_result: "retreat" arena_score: 0 }
+}
+```
+
+Run the story and choose **Enter the arena**. The JES scene fills the window. Press **1**. The story comes back, and the guide gives you 40 gold.
+
+If an error names `arena.jes` instead, check the path in `[jes push]`. It starts at the project folder.
+
+---
+
+## How the Result Comes Back
+
+1. `[jes push]` puts the JES scene on top of the story. The story stays loaded below it.
+2. `return` in the JES scene closes that scene. Each property in its braces becomes a variable of the story.
+3. The story continues at the label after `label`.
+
+The scene can also choose the label itself: `return { label: "secret_ending" }` overrides the one in `[jes push]`.
+
+> [!IMPORTANT]
+> Write `[wait 1]` directly after `[jes push]`. Without it, the story runs on behind the JES scene until the next dialogue line or choice, and repeats those lines after the return. A reward such as `[inc gold 50]` would then be paid twice.
 
 ---
 
 ## `[jes]` Commands
 
-### `[jes push]` — Launch JES (Pausable)
+### `[jes push]` — Open a Scene and Come Back
 
 ```vns
-[jes push path/to/scene.jes]
-[jes push path/to/scene.jes label return_label]
-[jes push path/to/scene.jes label return_label with key1=val1 key2=val2]
+[jes push scripts/scenes/arena.jes]
+[jes push scripts/scenes/arena.jes label arena_done]
+[jes push scripts/scenes/arena.jes label arena_done with difficulty=hard round=3]
 ```
 
 | Part | Required | Description |
 |------|----------|-------------|
-| `push` | yes | Pushes JES scene onto scene stack |
-| `path` | yes | Path to `.jes` file |
-| `label return_label` | no | VNS label to jump to when JES returns |
-| `with key=value ...` | no | Parameters sent to JES `init` handler |
+| path | yes | Path to the `.jes` file |
+| `label return_label` | no | Where the story continues. Without it, the story continues with the next line |
+| `with key=value ...` | no | Values for the scene's `init` handler, which is written in Java |
 
-VNS **pauses** while JES is active. When JES calls `return`, VNS resumes.
-
-### `[jes replace]` — Permanent Switch
+The values after `with` are fixed. `${variable}` isn't replaced there: `gold=${gold}` passes the text `${gold}`. To start a scene with different settings, push it from different branches:
 
 ```vns
-[jes replace game/overworld.jes]
-[jes replace game/overworld.jes with zone=forest]
+[if level >= 5 goto hard_arena]
+[jes push scripts/scenes/arena_easy.jes label arena_done]
+[wait 1]
+
+@label hard_arena
+[jes push scripts/scenes/arena_hard.jes label arena_done]
+[wait 1]
 ```
 
-Replaces VNS entirely. No return. Use for permanent mode switches.
-
-### `[jes pop]` — Pop JES from Stack
+### `[jes replace]` — Switch for Good
 
 ```vns
-[jes pop]
+[jes replace scripts/scenes/overworld.jes]
 ```
 
-Forces the top JES scene off the stack. Rarely needed — JES scenes typically pop themselves via `return`.
+Closes the story and opens the scene instead. There is no way back to the story, so save everything important first.
 
-### `[jes_call]` — Call into Active JES
+### Short Forms
 
-```vns
-[jes_call spawnWave count=5]
-[jes_call setDifficulty level=hard]
-```
-
-Sends a call to the currently active JES scene without pushing a new one.
-
-### Direct Commands
-
-```vns
-[jes_push game/arena.jes]
-[jes_replace game/boss.jes]
-[jes_pop]
-```
-
-Equivalent to `[jes push ...]`, `[jes replace ...]`, `[jes pop]` but as single-word commands.
-
----
-
-## Data Flow: VNS ↔ JES
-
-### VNS → JES (Launch Parameters)
-
-```vns
-[jes push arena.jes with difficulty=hard level=5 gold=200]
-```
-
-JES receives these in its `init` handler:
-
-```java
-scene.registerCall("init", props -> {
-    String difficulty = (String) props.get("difficulty");
-    int level = Integer.parseInt((String) props.get("level"));
-    int gold = Integer.parseInt((String) props.get("gold"));
-});
-```
-
-### JES → VNS (Return Data)
-
-```java
-scene.invokeCall("return", Map.of(
-    "arena_score", "150",
-    "arena_result", "victory"
-));
-```
-
-VNS receives these as variables:
-
-```vns
-@label arena_done
-[if arena_result == "victory"]
-  narrator: You scored ${arena_score}!
-[endif]
-```
-
-### Passing VNS Variables
-
-Use `${variable}` interpolation in the `with` clause:
-
-```vns
-@var player_level = 5
-@var gold = 200
-
-[jes push arena.jes label done with level=${player_level} gold=${gold}]
-```
-
----
-
-## `[java]` — Java Method Calls
-
-Call static Java methods directly from VNS:
-
-```vns
-[java com.example.GameHooks#beginEncounter goblin 3]
-[java com.example.Analytics#trackEvent chapter_complete]
-```
-
-### Format
-
-```
-[java fully.qualified.Class#methodName arg1 arg2 ...]
-```
-
-The method must be `public static` and accept `String...` or appropriate arguments.
-
-### Example Java Handler
-
-```java
-public class GameHooks {
-    public static void beginEncounter(String enemy, String count) {
-        int n = Integer.parseInt(count);
-        System.out.println("Starting encounter: " + n + "x " + enemy);
-    }
-}
-```
-
----
-
-## `[call provider payload]` — Interop Providers
-
-Call registered interop providers with arbitrary payloads:
-
-```vns
-[call jes_timeline hero_entrance]
-[call hud Achievement unlocked!]
-[call analytics chapter_complete]
-```
-
-### How Providers Work
-
-Providers are registered in Java:
-
-```java
-vnInterop.registerProvider("analytics", payload -> {
-    System.out.println("Analytics: " + payload);
-});
-```
-
-The `payload` is the remaining text after the provider name.
+`[jes_push ...]`, `[jes_replace ...]` and `[jes_pop]` do the same as `[jes push ...]`, `[jes replace ...]` and `[jes pop]`.
 
 ---
 
 ## Inline Timelines
 
-Embed JES timeline actions directly in VNS scripts:
+A `timeline` block animates characters inside the story, without a JES scene:
 
 ```vns
+[show hero center neutral]
 timeline {
-  entity "hero" {
-    0ms { x: 640, y: 396 }
-    300ms { x: 780, y: 396, easing: ease_out }
-  }
-  cameraMove 300ms 0 0 0.92
-  playAudio "assets/audio/sfx/whoosh.ogg"
+  move "hero" { x: 120 dur: 400 easing: ease_out_cubic }
+  rotate "hero" { deg: 5 dur: 400 }
+  playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.8 }
+  wait 400
+  rotate "hero" { deg: 0 dur: 200 }
 }
+hero: Over here!
 ```
 
-### When to Use Inline Timelines
+- `"hero"` is the character ID. The character must be on screen
+- `x` and `y` count in pixels from the character's usual place. `x: 120` moves 120 pixels to the right, and `x: 0` moves back
+- Actions start together. `wait` starts the following ones later
+- The story waits until the timeline has finished. Begin the block with `timeline nowait {` to go on at once
+- A story has no camera, so `cameraMove` and `cameraZoom` have no effect here. They work in JES scenes
+
+You rarely write these blocks by hand. Put the cursor where the animation should go, press **Ctrl/Cmd+Shift+A**, animate the characters in Puppeteer and choose **Apply & Return**. See the [Puppeteer Editor Guide](../../editor/puppeteer/puppeteer-editor-guide.md#from-a-vns-file-recommended).
 
 | Approach | Best For |
 |----------|----------|
-| `[jes push]` | Full gameplay scenes, minigames |
-| Inline `timeline {}` | Quick animation within a VN scene |
-| Puppeteer export | Complex pre-authored animations |
+| `[jes push]` | Minigames and playable scenes |
+| Inline `timeline {}` | An animation used once in the story |
+| `[call jes_timeline name]` | An animation saved in Puppeteer and used in several places |
 
-Inline timelines run inside the active VN scene. They're useful for:
-- Character entrance/exit animations
-- Camera effects during dialogue
-- Quick visual flourishes
+---
+
+## Java in a Script
+
+A `[java]` block runs Java code when the story reaches it. `Vn` gives access to variables and the stage:
+
+```vns
+@var hp = 30
+
+@label hit
+[java]
+int damage = 5 + new java.util.Random().nextInt(6);
+Vn.setVar("damage", damage);
+Vn.setVar("hp", Math.max(0, Vn.intVar("hp") - damage));
+[/java]
+narrator: You lose ${damage} HP. ${hp} left.
+```
+
+Each run gives a damage between 5 and 10. This is also the way to get random numbers in a story. The [commands reference](../../scripting/vns/language/vns-commands.md) lists what `Vn` can do.
+
+### Calling an Existing Method
+
+`[java Class#method args]` calls a `public static` method:
+
+```text
+[java com.jvn.mygame.GameHooks#beginEncounter goblin 3]
+```
+
+Only classes whose package begins with `com.jvn.` are allowed. For other classes, the game shows `java: class not allowed`. The class must be part of the engine build, because JVN doesn't compile Java files in a game project.
+
+### Commands from Plugins
+
+To add commands of your own that several projects can use, write a plugin and call it with `[plugin]`:
+
+```text
+[plugin studio.inventory.grant key 1]
+```
+
+[Plugin authoring](../../plugins/authoring.md) shows how to write one.
 
 ---
 
 ## Patterns
 
-### Minigame with Score Branching
+### A Scene Without a Result
 
-```vns
-@label before_minigame
-narrator: Time for a challenge!
-[jes push game/fishing.jes label fishing_done with bait=worm]
+A JES scene can play a cutscene and return by itself at the end of its timeline:
 
-@label fishing_done
-[if fish_caught > 0 goto caught_fish]
-narrator: No luck today.
-[jump continue]
+```jes
+scene "Opening" {
+  entity "title" {
+    component Label2D { text: "Chapter One" x: 300 y: 260 size: 40 color: rgb(1, 1, 1, 0) }
+  }
 
-@label caught_fish
-narrator: You caught ${fish_caught} fish!
-[inc gold fish_caught]
+  timeline {
+    fade "title" { alpha: 1 dur: 1200 }
+    wait 1500
+    fade "title" { alpha: 0 dur: 800 }
+    call "return" {}
+  }
+}
 ```
 
-### Exploration with Discovery Flags
-
 ```vns
-[jes push game/dungeon.jes label dungeon_done]
-
-@label dungeon_done
-[if found_treasure == "true"]
-  narrator: You found hidden treasure!
-  [inc gold 500]
-[endif]
-[if found_secret == "true"]
-  [flag secret_unlocked]
-  narrator: A secret passage has been revealed.
-[endif]
-```
-
-### Battle System
-
-```vns
-@label before_battle
-[set hero_hp_before ${hp}]
-[jes push game/battle.jes label battle_done with enemy=goblin_king hero_hp=${hp} hero_atk=${atk}]
-
-@label battle_done
-[if battle_result == "victory" goto victory]
-[if battle_result == "defeat" goto defeat]
-[if battle_result == "flee" goto fled]
-
-@label victory
-narrator: Victory!
-[inc exp battle_exp]
-[inc gold battle_gold]
-[set hp battle_hero_hp]
-hero: That was tough!
-[jump continue]
-
-@label defeat
-narrator: Defeat...
-[set hp 1]
-hero: I barely made it out...
-[jump continue]
-
-@label fled
-narrator: You escaped safely.
-[jump continue]
-```
-
-### Cutscene (No Data Return)
-
-```vns
-# Push a cinematic JES scene, no data exchange needed
-[jes push game/cutscenes/opening.jes label after_cutscene]
-
-@label after_cutscene
+[jes push scripts/scenes/opening.jes]
+[wait 1]
 narrator: The adventure begins...
 ```
 
-The JES scene plays its timeline and calls `return` with an empty map when done.
+### Discoveries as Flags
 
-### Permanent World Switch
-
-```vns
-narrator: The world opens before you.
-[jes replace game/overworld.jes with startZone=forest player=${player_name}]
-# No return — VNS is gone
-```
-
-### Stage Lighting Before JES
+Return `true` or `false` for things the player can find:
 
 ```vns
-@stagepreset sunset_park config/stage/sunset_park.stagepreset
+@label explore
+[jes push scripts/scenes/dungeon.jes label dungeon_done]
+[wait 1]
 
-[stage sunset_park]
-narrator: The golden hour.
-# Stage lighting affects the VN scene
-# When pushing to JES, the JES scene handles its own rendering
-
-[jes push game/park_explore.jes label explore_done]
-```
-
----
-
-## Architecture Overview
-
-```text
-┌──────────────────────────────┐
-│           Engine             │
-│  ┌────────┐  ┌────────────┐ │
-│  │  VNS   │  │    JES     │ │
-│  │ Scene  │  │   Scene    │ │
-│  │        │←→│            │ │
-│  │ State  │  │  Entities  │ │
-│  │ Vars   │  │  Timeline  │ │
-│  │ Script │  │  Physics   │ │
-│  └────┬───┘  └─────┬──────┘ │
-│       │             │        │
-│  ┌────┴─────────────┴────┐   │
-│  │      Scene Stack      │   │
-│  │  [VNS] → [JES push]  │   │
-│  │  [VNS] ← [JES return]│   │
-│  └───────────────────────┘   │
-└──────────────────────────────┘
-```
-
-### Key Architectural Points
-
-- VNS and JES don't call each other directly
-- They communicate through the **scene stack** and **VnInterop**
-- Launch parameters flow VNS → JES via the `init` handler
-- Return data flows JES → VNS as session variables
-- Each system handles its own rendering and update loop
-
----
-
-## Full Example: Adventure Hub
-
-```vns
-@scenario adventure
-@character narrator ""
-@character hero "Yuki"
-@character guild "Guildmaster"
-
-@charimg hero neutral assets/characters/yuki/neutral.png
-@charimg hero happy assets/characters/yuki/happy.png
-@charimg hero determined assets/characters/yuki/determined.png
-@charimg guild neutral assets/characters/guild/neutral.png
-@charimg guild pleased assets/characters/guild/pleased.png
-
-@background guild_hall assets/backgrounds/guild_hall.png
-@background world_map assets/backgrounds/world_map.png
-
-@var gold = 500
-@var level = 1
-@var quests_complete = 0
-
-@label hub
-[bg guild_hall]
-[show guild center neutral]
-guild: Welcome back! What'll it be?
-narrator: Level: ${level} | Gold: ${gold} | Quests: ${quests_complete}
-
-> Take a Quest
-  [jump quest_select]
-> Visit the Shop
-  [jes push game/shop.jes label shop_done with gold=${gold} level=${level}]
-  @label shop_done
-  [set gold shop_remaining_gold]
-  guild: Got some new gear?
-  [jump hub]
-> Train (Level Up)
-  [jes push game/training.jes label train_done with level=${level}]
-  @label train_done
-  [if training_passed == "true"]
-    [inc level]
-    [hud Level Up! Now level ${level}]
-    [show guild center pleased]
-    guild: You've grown stronger!
-  [else]
-    guild: Keep at it.
-  [endif]
-  [jump hub]
-> Save and Quit
-  [save]
-  [hud Saved!]
-  [end]
-
-@label quest_select
-[bg world_map]
-[show hero center determined]
-hero: Where should I go?
-
-> Forest (Easy)
-  [jes push game/quests/forest.jes label quest_done with difficulty=easy level=${level}]
-> Mountains (Medium)
-  [if level >= 3 goto mountains_quest]
-  hero: I need to be level 3 for the mountains.
-  [jump quest_select]
-> Dragon's Lair (Hard)
-  [if level >= 5 goto dragon_quest]
-  hero: Level 5 required. I'm not ready.
-  [jump quest_select]
-> Back
-  [jump hub]
-
-@label mountains_quest
-[jes push game/quests/mountains.jes label quest_done with difficulty=medium level=${level}]
-
-@label dragon_quest
-[jes push game/quests/dragon.jes label quest_done with difficulty=hard level=${level}]
-
-@label quest_done
-[bg guild_hall]
-[show guild center neutral]
-
-[if quest_result == "victory"]
-  [inc quests_complete]
-  [inc gold quest_reward]
-  [show guild center pleased]
-  guild: Excellent work! Here's ${quest_reward} gold.
-  [show hero center happy]
-  hero: Another quest complete!
-[elif quest_result == "defeat"]
-  guild: Don't worry. Rest up and try again.
-[else]
-  guild: Smart to retreat when outmatched.
+@label dungeon_done
+[if found_treasure]
+  narrator: You found hidden treasure!
+  [inc gold 500]
 [endif]
-
-[jump hub]
 ```
+
+In the scene, `return { found_treasure: true }` sets the flag.
 
 ---
 
 ## Key Takeaways
 
-1. `[jes push file.jes label return with key=val]` launches JES from VNS
-2. `[jes replace]` permanently switches to JES (no return)
-3. `[jes_call]` sends commands to an already active JES scene
-4. `[java Class#method args]` calls static Java methods
-5. `[call provider payload]` invokes registered interop providers
-6. Inline `timeline {}` embeds JES animation in VN scenes
-7. Data flows VNS → JES via `with` parameters and JES → VNS via `return` variables
-8. VNS variables (`${var}`) can be interpolated into launch parameters
+1. `[jes push file.jes label name]` opens a JES scene, and `return { key: value }` brings values back as variables
+2. Write `[wait 1]` after `[jes push]`
+3. `[jes replace]` switches to JES without a way back
+4. An inline `timeline {}` animates characters that are on screen; positions count from their usual place
+5. A `[java]` block runs Java code and exchanges values through `Vn.setVar` and `Vn.intVar`
+6. `[plugin]` calls commands that a plugin adds
+
+---
 
 ## Next
 
@@ -518,9 +288,7 @@ Continue to [Reactive UI with Facets](11-reactive-ui-and-facets.md) to build a v
 
 ## Related Docs
 
-- [JES By Example](../jes-by-example.md) — the JES tutorial series
-- [VNS-JES Architecture](../../scripting/vns/integration/vns-jes-architecture.md) — full architecture reference
-- [Java-JES Cross-Development](../../scripting/vns/integration/java-jes-cross-development.md) — hybrid development guide
-- [JES Bridge & Java Hooks](../../scripting/jes/integration/jes-bridge.md) — complete Java API reference
-- [VNS Interop](../../scripting/vns/integration/vns-interop.md) — interop provider reference
+- [JES By Example](../jes-by-example.md) — build the scenes you open from a story
+- [JES and VNS Integration Cookbook](../integration-cookbook.md) — more complete examples, also with Java handlers
+- [VNS Interop](../../scripting/vns/integration/vns-interop.md) — all interop commands
 - [Back to Index](../vns-by-example.md)

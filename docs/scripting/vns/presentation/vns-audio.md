@@ -274,7 +274,8 @@ narrator: Victory!
 ```vns
 @label voiced_scene
 [bgm assets/audio/bgm/emotional.ogg]
-[volume bgm 0.3]  # lower BGM so voice is clear
+# lower BGM so voice is clear
+[volume bgm 0.3]
 [volume voice 1.0]
 
 [voice assets/audio/voices/hero/confession_01.ogg]
@@ -284,7 +285,8 @@ hero: I've been meaning to tell you something.
 hero: All this time, I...
 
 [voice_stop]
-[volume bgm 0.7]  # bring BGM back up
+# bring BGM back up
+[volume bgm 0.7]
 narrator: The words hung in the air.
 ```
 

@@ -377,11 +377,12 @@ narrator: Welcome to the arcade!
 @label play_shooter
 narrator: Loading shooter...
 [jes push game/minigames/shooter.jes label after_shooter with difficulty=normal]
+[wait 1]
 
 @label after_shooter
 narrator: Shooter result: ${score} points, rank ${rank}.
 [if score > high_score]
-  [set high_score ${score}]
+  [eval high_score = score]
   narrator: {b}New high score!{/b}
   [sfx assets/audio/sfx/fanfare.ogg]
 [endif]
@@ -390,11 +391,12 @@ narrator: Shooter result: ${score} points, rank ${rank}.
 @label play_puzzle
 narrator: Loading puzzle...
 [jes push game/minigames/puzzle.jes label after_puzzle with level=1]
+[wait 1]
 
 @label after_puzzle
 narrator: Puzzle result: ${score} points.
 [if score > high_score]
-  [set high_score ${score}]
+  [eval high_score = score]
   narrator: {b}New high score!{/b}
 [endif]
 [jump start]
@@ -412,10 +414,10 @@ narrator: See you next time!
 
 ```jes
 scene "Shooter" {
-  // ... game entities and logic ...
-
-  // When game ends:
-  // call "return" { label: "after_shooter" score: 1500 rank: "S" }
+  timeline {
+    wait 1000
+    call "return" { label: "after_shooter" score: 1500 rank: "S" }
+  }
 }
 ```
 
@@ -434,25 +436,23 @@ Using inline timeline blocks for cinematic moments without leaving VNS.
 [bg throne_room]
 [bgm assets/audio/bgm/epic.ogg]
 
-# Hero slides in from off-screen with camera zoom
+# Hero slides in from off-screen and grows slightly
 [show hero center neutral]
 timeline {
-  entity "hero" {
-    0ms { x: -200, alpha: 0.0 }
-    800ms { x: 640, alpha: 1.0, easing: ease_out }
-  }
-  cameraMove 0ms 0 0 1.0
-  cameraMove 800ms 0 -30 0.92
-  playAudio "assets/audio/sfx/whoosh.ogg"
+  move "hero" { x: -800 dur: 0 }
+  fade "hero" { alpha: 0 dur: 0 }
+  wait 50
+  move "hero" { x: 0 dur: 800 easing: ease_out_quad }
+  fade "hero" { alpha: 1 dur: 500 }
+  scale "hero" { sx: 1.08 sy: 1.08 dur: 800 }
+  playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.8 }
 }
 
-[wait 200]
 hero: I have arrived.
 
-# Dramatic camera pull-back
+# Restore normal scale
 timeline {
-  cameraMove 0ms 0 -30 0.92
-  cameraMove 600ms 0 0 1.0
+  scale "hero" { sx: 1 sy: 1 dur: 600 }
 }
 
 narrator: The hero stood tall in the throne room.

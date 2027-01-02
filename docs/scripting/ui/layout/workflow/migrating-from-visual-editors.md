@@ -1,6 +1,6 @@
 # Migrating from Older Visual Layout Editors
 
-Existing JVN projects already use the properties formats read by Layout Studio. Open the existing `.menu`, `.layout`, `.style`, or `dialogue.layout` file in **Layout Editors**. The current Studio renders a preview with the JavaFX game renderer and writes your design edits into the open file.
+Existing JVN projects already use the properties formats read by Layout Studio. Open the existing `.menu`, `.layout`, `.style`, or `dialogue.layout` file in **Layout Launcher**. The current Studio renders a preview with the JavaFX game renderer and writes your design edits into the open file.
 
 | Operation | Where to do it |
 |---|---|

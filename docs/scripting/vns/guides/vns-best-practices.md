@@ -288,8 +288,8 @@ Choices should be scannable at a glance:
 Show choices only when they make narrative sense:
 
 ```vns
-> Use the key [if has_key] -> use_key
-> Force the lock [if strength >= 5] -> force_lock
+> Use the key -> use_key [if has_key]
+> Force the lock -> force_lock [if strength >= 5]
 > Look for another way -> search
 ```
 
@@ -299,13 +299,13 @@ Always provide at least one unconditional choice so the player isn't stuck:
 
 ```vns
 # Good — "Leave" is always available
-> Cast fireball [if mana >= 20] -> cast_fire
-> Use the artifact [if has_artifact] -> use_artifact
+> Cast fireball -> cast_fire [if mana >= 20]
+> Use the artifact -> use_artifact [if has_artifact]
 > Retreat -> retreat
 
 # Bad — all choices might be hidden
-> Cast fireball [if mana >= 20] -> cast_fire
-> Use the artifact [if has_artifact] -> use_artifact
+> Cast fireball -> cast_fire [if mana >= 20]
+> Use the artifact -> use_artifact [if has_artifact]
 ```
 
 ---
@@ -390,10 +390,12 @@ If two included files declare the same label, it's a parse error. Use prefixes:
 
 ```vns
 # characters/aria.vns
-@label aria_intro         # prefixed with character name
+# prefixed with character name
+@label aria_intro
 
 # characters/kai.vns
-@label kai_intro          # no collision
+# no collision
+@label kai_intro
 ```
 
 ### Pitfall 4: Using `[call]` when you mean `[gosub]`
@@ -434,7 +436,8 @@ Using `[bg parkId]` without declaring `@background parkId <path>` won't show an 
 @background park assets/backgrounds/park.png
 
 @label start
-[bg park]    # works — "park" is declared
+# works — "park" is declared
+[bg park]
 ```
 
 ### Pitfall 7: Forgetting to enable global position mode

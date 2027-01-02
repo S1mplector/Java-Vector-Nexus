@@ -1,340 +1,194 @@
 # Settings Screen Configuration
 
-Complete guide to configuring the JVN settings menu screen — built-in setting items, dynamic `{value}` placeholders, slider/toggle behavior, and custom settings.
-
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuScreenSpec.java`
-Defaults: `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfile.java`
-
----
-
-## Overview
-
-The settings screen is a standard menu screen whose items represent adjustable game settings. Item labels use `{value}` placeholders that the runtime replaces with the current setting value (e.g., "BGM Volume: 80%"). The engine provides built-in handling for common settings like text speed, volume levels, auto-advance delay, and skip behavior.
-
----
-
-## File Location
-
-```text
-config/menu/menus/settings.menu
-```
-
----
-
-## Basic Settings Screen
+Choose which settings the player can change, how they are called, and what their sliders and switches look like. The menu
+is `config/menu/menus/settings.menu`, an ordinary [menu file](../../menus/menu-screens.md) whose item IDs name the
+settings:
 
 ```properties
 # config/menu/menus/settings.menu
 titleText=Settings
 hintsText=Up/Down: Select    Left/Right: Adjust    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-wrapSelection=true
+layout=settings
+defaultItemStyle=settings
 
-items=text_speed,bgm_volume,sfx_volume,back
+items=text_speed,auto_play_delay,bgm_volume,sfx_volume,voice_volume,skip_unread,ui_font_scale,back
 
-item.text_speed.label=Text Speed: {value}
-item.bgm_volume.label=BGM Volume: {value}
-item.sfx_volume.label=SFX Volume: {value}
+item.text_speed.label=Text Speed {value}
+item.auto_play_delay.label=Auto-Advance {value}
+item.bgm_volume.label=Music {value}
+item.sfx_volume.label=Sound Effects {value}
+item.voice_volume.label=Voices {value}
+item.skip_unread.label=Skip Unread Text {value}
+item.ui_font_scale.label=Text Size {value}
 
 item.back.label=Back
-item.back.style=slot
 item.back.action=back
 ```
 
----
+Without this file, the built-in settings menu is used.
+
+## Built-in Settings
+
+| Item ID | Setting | Control | Range | Shown as |
+|---|---|---|---|---|
+| `text_speed` | Time per character. Higher is slower. | Slider | 10–120 ms | `30 ms` |
+| `auto_play_delay` | Wait before automatic advancing | Slider | 500–5000 ms | `800 ms`, `2 s` |
+| `skip_unread` | Skipping also passes unread lines | Switch | | `On`, `Off` |
+| `skip_after_choices` | Skipping continues after a choice | Switch | | `On`, `Off` |
+| `click_reveal_before_advance` | The first click shows the whole line | Switch | | `On`, `Off` |
+| `bgm_volume` | Music | Slider | 0–100% | `70%` |
+| `sfx_volume` | Sound effects | Slider | 0–100% | `80%` |
+| `voice_volume` | Voices | Slider | 0–100% | `100%` |
+| `ui_font_scale` | Size of texts | Slider | 75–200% | `100%` |
+| `text_to_speech` | Lines are read aloud | Switch | | `On`, `Off` |
+| `accessibility_theme` | Colors and fonts for accessibility | Choice | | `None`, `High Contrast`, `OpenDyslexic` |
+| `input_profile` | Key bindings: Right saves them to a file, Left or Enter loads them | Action | | `Save/Load` |
+| `physics_fixed_step` | Physics step, 0 for variable | Slider | 0–50 ms | `0 ms` |
+| `physics_max_substeps` | Most physics steps per frame | Slider | 1–8 | `4` |
+
+> [!WARNING]
+> `display_width`, `display_height`, `auto_fit_resolution` and `physics_default_friction` are accepted too, but the game
+> only stores them. Changing them has no effect, so leave them out of your menu.
+
+The ranges are those of the sliders. With Left and Right, some values can go further.
+
+Some shorter names work too, such as `bgm` and `music` for `bgm_volume`, `sfx`, `voice`, `tts` and `text_size`. If you need
+an item ID of your own, name the setting as the `target`:
+
+```properties
+item.music_row.label=Music {value}
+item.music_row.target=bgm_volume
+```
+
+Changes apply at once. They are stored in the player's settings file when the menu closes. Each save also contains the
+settings of its time, and loading it brings them back.
 
 ## The {value} Placeholder
 
-The `{value}` token in item labels is replaced at runtime with the current setting value. The format depends on the setting type:
+`{value}` in a label is replaced with the current value.
 
-| Setting | Display Format | Example |
-|---------|---------------|---------|
-| Volume sliders | Percentage | `80%` |
-| Text speed | ms per character | `30` |
-| Auto delay | Milliseconds | `2000` |
-| Boolean toggles | `ON` / `OFF` | `ON` |
+| Label | Shown |
+|---|---|
+| `Music {value}` | Music 70% |
+| `Music` | Music: 70% |
+| no `label` at all | The engine's name in the player's language, with the value |
+
+Set `showValue=false` on an item to leave the value out, for example if a slider shows it well enough.
+
+## Controls
+
+| Input | Slider | Switch |
+|---|---|---|
+| Left, Right | Changes the value by a step | Switches |
+| Enter | — | Switches |
+| Mouse | Sets the value where you click or drag | Switches |
+
+### Sliders
+
+Every slider setting gets a simple slider inside its item. Change it with these properties, each written as
+`item.<id>.<property>`:
+
+| Property | Description |
+|---|---|
+| `sliderX`, `sliderY`, `sliderWidth` | Position and width on the screen: fractions up to 1, pixels above |
+| `sliderTrackAsset` (or `sliderBaseAsset`) | Image of the track |
+| `sliderTrackHeight` | Height of the track in pixels; the image's height, or 8 |
+| `sliderFillAsset` | Image of the filled part, cut off at the value |
+| `sliderFillActiveAsset`, `sliderFillInactiveAsset` | The same while the item is selected, or not selected |
+| `sliderShowFill` | `false` hides the filled part |
+| `sliderKnobAsset` | Image of the knob |
+| `sliderKnobActiveAsset`, `sliderKnobInactiveAsset` | The same while the item is selected, or not selected |
+| `sliderKnobWidth`, `sliderKnobHeight` | Size of the knob in pixels; the image's size, or 12 |
+| `sliderKnobOffsetX`, `sliderKnobOffsetY` | Moves the knob in pixels |
+
+Set at least one of these to add a button that puts the setting back to its default:
+
+| Property | Description |
+|---|---|
+| `sliderResetAsset`, `sliderResetActiveAsset`, `sliderResetInactiveAsset` | Image of the button |
+| `sliderResetX`, `sliderResetY` | Position on the screen; left of the slider by default |
+| `sliderResetWidth`, `sliderResetHeight` | Size; the image's size, or 24 pixels |
+
+### Switches
+
+A switch shows only its text, until you set at least one of these:
+
+| Property | Description |
+|---|---|
+| `toggleCheckedAsset`, `toggleUncheckedAsset` | Images for on and off. Without them, a check box is drawn. |
+| `toggleX`, `toggleY` | Position on the screen; at the right end of the item by default |
+| `toggleWidth`, `toggleHeight` | Size; the image's size, or 26 pixels |
 
 ```properties
-# At runtime, the player sees:
-# "Text Speed: 30"     (not "Text Speed: {value}")
-# "BGM Volume: 80%"    (not "BGM Volume: {value}")
-item.text_speed.label=Text Speed: {value}
-item.bgm_volume.label=BGM Volume: {value}
+item.skip_unread.label=Skip Unread Text
+item.skip_unread.showValue=false
+item.skip_unread.toggleWidth=26
+item.skip_unread.toggleHeight=26
 ```
 
----
+## Groups and Pages
 
-## Built-in Setting Item IDs
-
-The engine recognizes these item IDs and automatically binds them to the corresponding game setting:
-
-### Audio Settings
-
-| Item ID | Setting | Adjust | Range |
-|---------|---------|--------|-------|
-| `bgm_volume` | Background music volume | Left/Right | 0--100% |
-| `sfx_volume` | Sound effects volume | Left/Right | 0--100% |
-| `voice_volume` | Voice audio volume | Left/Right | 0--100% |
+Headings divide a long list:
 
 ```properties
-item.bgm_volume.label=BGM Volume: {value}
-item.sfx_volume.label=SFX Volume: {value}
-item.voice_volume.label=Voice Volume: {value}
-```
+items=audio_header,bgm_volume,sfx_volume,text_header,text_speed,back
 
-### Text Settings
-
-| Item ID | Setting | Adjust | Range |
-|---------|---------|--------|-------|
-| `text_speed` | Text reveal speed (ms/char) | Left/Right | Numeric |
-| `auto_play_delay` | Auto-advance delay (ms) | Left/Right | Numeric |
-| `skip_unread` | Skip unread text | Left/Right | ON/OFF |
-| `skip_after_choices` | Continue skipping after choices | Left/Right | ON/OFF |
-| `click_reveal_before_advance` | Click reveals text before advancing | Left/Right | ON/OFF |
-
-```properties
-item.text_speed.label=Text Speed: {value}
-item.auto_play_delay.label=Auto Advance Delay: {value}
-item.skip_unread.label=Skip Unread Text: {value}
-item.skip_after_choices.label=Skip After Choices: {value}
-item.click_reveal_before_advance.label=Click Reveals Before Advance: {value}
-```
-
-### Physics Settings (Advanced)
-
-| Item ID | Setting | Adjust | Range |
-|---------|---------|--------|-------|
-| `physics_fixed_step` | Physics fixed timestep | Left/Right | Numeric |
-| `physics_max_substeps` | Physics max substeps | Left/Right | Numeric |
-| `physics_default_friction` | Default friction coefficient | Left/Right | Numeric |
-
-```properties
-item.physics_fixed_step.label=Physics Fixed Step: {value}
-item.physics_max_substeps.label=Physics Max Substeps: {value}
-item.physics_default_friction.label=Physics Friction: {value}
-```
-
-### Input Settings
-
-| Item ID | Setting | Adjust | Range |
-|---------|---------|--------|-------|
-| `input_profile` | Active input profile | Left/Right | Profile names |
-
-```properties
-item.input_profile.label=Input Profile: {value}
-```
-
----
-
-## Examples
-
-### Example 1: Standard Settings Screen
-
-```properties
-# config/menu/menus/settings.menu
-titleText=Settings
-hintsText=Up/Down: Select    Left/Right: Adjust    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-wrapSelection=true
-
-items=text_speed,bgm_volume,sfx_volume,voice_volume,auto_play_delay,skip_unread,skip_after_choices,click_reveal_before_advance,back
-
-item.text_speed.label=Text Speed: {value}
-item.bgm_volume.label=BGM Volume: {value}
-item.sfx_volume.label=SFX Volume: {value}
-item.voice_volume.label=Voice Volume: {value}
-item.auto_play_delay.label=Auto Advance Delay: {value}
-item.skip_unread.label=Skip Unread Text: {value}
-item.skip_after_choices.label=Skip After Choices: {value}
-item.click_reveal_before_advance.label=Click Reveals Before Advance: {value}
-
-item.back.label=Back
-item.back.style=slot
-item.back.action=back
-```
-
-### Example 2: Minimal Settings (Audio Only)
-
-```properties
-# config/menu/menus/settings.menu
-titleText=Audio Settings
-hintsText=Left/Right: Adjust    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-wrapSelection=true
-
-items=bgm_volume,sfx_volume,back
-
-item.bgm_volume.label=Music: {value}
-item.sfx_volume.label=Sound Effects: {value}
-
-item.back.label=Done
-item.back.action=back
-```
-
-### Example 3: Categorized Settings with Section Headers
-
-Use `noop` disabled items as visual section dividers. If you want them to render like
-real section headers instead of disabled menu buttons, add `renderAs=section`:
-
-```properties
-# config/menu/menus/settings.menu
-titleText=Settings
-hintsText=Up/Down: Select    Left/Right: Adjust    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-wrapSelection=true
-
-items=audio_header,bgm_volume,sfx_volume,voice_volume,text_header,text_speed,auto_play_delay,skip_unread,back
-
-# Section header (non-interactive)
-item.audio_header.label=── Audio ──
-item.audio_header.action=noop
+item.audio_header.label=Audio
 item.audio_header.enabled=false
 item.audio_header.renderAs=section
-item.audio_header.fontWeight=BOLD
-item.audio_header.fontSize=18
 
-item.bgm_volume.label=Music Volume: {value}
-item.sfx_volume.label=SFX Volume: {value}
-item.voice_volume.label=Voice Volume: {value}
-
-# Section header
-item.text_header.label=── Text ──
-item.text_header.action=noop
+item.text_header.label=Text
 item.text_header.enabled=false
 item.text_header.renderAs=section
-item.text_header.fontWeight=BOLD
-item.text_header.fontSize=18
+```
 
-item.text_speed.label=Text Speed: {value}
-item.auto_play_delay.label=Auto Advance: {value}
-item.skip_unread.label=Skip Unread: {value}
+Settings don't scroll. If they don't fit, put them on several pages. `settings_menu` with a target switches between them,
+and Back leaves the settings from every page:
 
+```properties
+# config/menu/menus/settings.menu
+items=text_tab,audio_tab,text_speed,auto_play_delay,back
+item.text_tab.label=Text
+item.text_tab.action=settings_menu:settings
+item.audio_tab.label=Audio
+item.audio_tab.action=settings_menu:settings_audio
+```
+
+```properties
+# config/menu/menus/settings_audio.menu
+titleText=Settings
+layout=settings
+defaultItemStyle=settings
+items=text_tab,audio_tab,bgm_volume,sfx_volume,back
+item.text_tab.label=Text
+item.text_tab.action=settings_menu:settings
+item.audio_tab.label=Audio
+item.audio_tab.action=settings_menu:settings_audio
 item.back.label=Back
-item.back.style=slot
 item.back.action=back
 ```
 
-Notes:
-- `renderAs=section` and `role=section` are both recognized.
-- Section items stay non-selectable because they are disabled.
-- Use per-item `fontFamily`, `fontWeight`, and `fontSize` to give section headers their own typography.
+## Settings of Your Own
 
-### Example 4: Settings with Custom Labels
+The settings menu can only change the settings in the table above. An item for anything else, such as a difficulty, needs
+Java code:
 
-You can use any label text; the `{value}` placeholder is replaced regardless:
+- Give it a [custom action](../structure/menu-actions.md#custom-actions). Enter, Left and Right all call your handler,
+  which can't tell them apart.
+- `{value}` isn't replaced for an unknown setting.
 
-```properties
-item.bgm_volume.label=🎵 Background Music ({value})
-item.sfx_volume.label=🔊 Sound Effects ({value})
-item.text_speed.label=⏱ Reading Speed: {value} ms/char
-```
+Without Java code, ask for such a preference in the story with a choice and keep it in a variable.
 
-### Example 5: Settings Accessible from In-Game Pause Menu
+## Troubleshooting
 
-```properties
-# config/menu/menus/pause_settings.menu
-extends=settings
-titleText=Pause Settings
-hintsText=Esc: Resume Game
-
-# Remove physics/input settings; keep only gameplay-relevant ones
-items=text_speed,bgm_volume,sfx_volume,auto_play_delay,resume
-
-item.resume.label=Resume Game
-item.resume.style=slot
-item.resume.action=back
-```
-
----
-
-## Custom Settings
-
-For settings not built into the engine, use custom item IDs with extras:
-
-```properties
-item.difficulty.label=Difficulty: {value}
-item.difficulty.action=noop
-item.difficulty.settingKey=game.difficulty
-item.difficulty.settingType=enum
-item.difficulty.settingValues=Easy,Normal,Hard
-```
-
-The `settingKey`, `settingType`, and `settingValues` keys are preserved as extras in `MenuItemSpec.extras()`. Your runtime code reads these extras and handles the setting adjustment:
-
-```java
-MenuItemSpec item = screen.items().get(idx);
-String settingKey = item.extras().get("settingKey");
-String settingType = item.extras().get("settingType");
-// Handle custom setting logic
-```
-
----
-
-## Recommended Layout and Style
-
-The built-in `submenu` layout works well for settings:
-
-```properties
-# config/menu/layouts/submenu.layout
-listYStart=0.24
-lineHeight=62
-listWidthFactor=0.64
-textAlign=left
-hintsBottomMargin=30
-titleY=0.11
-```
-
-Left alignment keeps `{value}` placeholders aligned when setting names have different lengths.
-
-The `submenu` style provides appropriate colors:
-
-```properties
-# config/menu/styles/submenu.style
-# (uses engine defaults or extends=default)
-```
-
----
-
-## Runtime Validation Checklist
-
-- [ ] Settings screen opens from the main menu or pause menu
-- [ ] All `{value}` placeholders are replaced with actual values (no literal `{value}` text)
-- [ ] Left/Right keys adjust slider values (volume, speed)
-- [ ] Left/Right keys toggle boolean values (ON/OFF)
-- [ ] Adjusted values are reflected immediately in the label
-- [ ] Audio changes take effect immediately (BGM volume change is audible)
-- [ ] Text speed changes affect the next dialogue line
-- [ ] Settings persist when navigating away and returning
-- [ ] Settings persist after quitting and relaunching
-- [ ] Disabled section header items are not selectable
-- [ ] "Back" navigation returns to the previous screen
-- [ ] Hints text shows the correct key bindings
-
----
-
-## Common Mistakes
-
-**Literal {value} shown instead of the actual value:**
-The item ID must match a built-in setting name, or your custom runtime code must handle the replacement. If neither applies, `{value}` appears literally.
-
-**Wrong item ID:**
-`bgm` won't work; it must be `bgm_volume`. Check the built-in ID table above.
-
-**Settings don't persist:**
-Settings are saved in the game's save data. If the save system isn't configured, settings reset on restart. Check the save system configuration.
-
-**Left/Right doesn't adjust:**
-Ensure the item ID matches a recognized setting. Custom settings require runtime handler code.
-
----
+| Problem | Cause |
+|---|---|
+| The label shows `{value}` | The item ID isn't a setting. Compare it with the table. |
+| `defaultItemStyle` changes only some items | The built-in items name the style `settings`. Change `settings.style`, or set `item.<id>.style`. |
+| Only one item is left | The file changes an item but has no `items` line. See [Items](../structure/menu-inheritance.md#items). |
 
 ## Related Docs
 
 - [Menu Screens](../../menus/menu-screens.md)
 - [Menu Actions & Navigation](../structure/menu-actions.md)
 - [VNS Settings & Modes](../../../vns/runtime/vns-settings-modes.md)
-- [VNS Save System](../../../vns/runtime/vns-save-system.md)

@@ -1,369 +1,200 @@
 # Textbox Action Buttons
 
-Complete guide to configuring clickable action buttons overlaid on the VN dialogue textbox — Auto, Skip, Log, Save, and custom buttons.
-
-Loader: `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiLayoutLoader.java`
-Spec: `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiActionButtonSpec.java`
-
----
-
-## Overview
-
-Textbox action buttons are small clickable controls rendered on top of the dialogue text box. They provide quick access to common VN functions — auto-play, skip, backlog, quick-save — without navigating to a menu. Buttons are declared in the same `dialogue.layout` file that controls the textbox geometry.
-
----
-
-## File Location
-
-Textbox action buttons are defined in the same file as the dialogue layout:
-
-- `config/ui/dialogue.layout` (primary)
-- `config/vn/dialogue.layout` (fallback)
-- `dialogue.layout` (fallback)
-
----
-
-## Declaration Syntax
-
-Buttons use a `textBoxButton.` prefix (or `button.` prefix in newer files):
+Add clickable controls such as Auto, Skip, Log and Save to the dialogue textbox. The buttons are declared in
+[`dialogue.layout`](dialogue-layout.md#file-location), next to the textbox they belong to.
 
 ```properties
-# Declare button IDs
-textBoxButton.ids=auto,skip,log,save
+textBoxButton.ids=auto,skip,log
 
-# Per-button properties
 textBoxButton.auto.label=AUTO
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
-textBoxButton.auto.x=0.82
-textBoxButton.auto.y=0.02
-textBoxButton.auto.width=0.08
-textBoxButton.auto.height=0.15
+textBoxButton.auto.action=toggle_auto
+textBoxButton.auto.x=0.78
+textBoxButton.auto.y=0.03
+textBoxButton.auto.width=0.06
+textBoxButton.auto.height=0.14
+
+textBoxButton.skip.label=SKIP
+textBoxButton.skip.action=toggle_skip
+textBoxButton.skip.x=0.85
+textBoxButton.skip.y=0.03
+textBoxButton.skip.width=0.06
+textBoxButton.skip.height=0.14
+
+textBoxButton.log.label=LOG
+textBoxButton.log.action=toggle_history
+textBoxButton.log.x=0.92
+textBoxButton.log.y=0.03
+textBoxButton.log.width=0.06
+textBoxButton.log.height=0.14
 ```
 
-### Alternative Prefix
-
-The `button.` prefix is also accepted:
-
-```properties
-button.ids=auto,skip,log
-button.auto.label=AUTO
-button.auto.action=mode
-button.auto.target=auto
-```
-
----
+The buttons appear only with the standard textbox, not in NVL or bubble mode, and only while a line of dialogue is
+shown. They disappear together with the interface when the player hides it.
 
 ## Button Properties
 
+Write each property as `textBoxButton.<id>.<property>`. There is no shorter prefix: `button.<id>.…` is reported as an
+unknown key and ignored.
+
 | Property | Default | Description |
-|----------|---------|-------------|
-| `label` | button ID | Display text rendered on the button |
-| `action` | `"noop"` | Action type (see table below) |
-| `target` | — | Action target (depends on action type) |
-| `enabled` | `true` | Whether the button is active |
-| `x` | `0` | Left edge (fraction of textbox width, 0–1) |
-| `y` | `0` | Top edge (fraction of textbox height, 0–1) |
-| `width` | `0.12` | Width (fraction of textbox width, 0.01–1) |
-| `height` | `0.25` | Height (fraction of textbox height, 0.01–1) |
-| `asset` | — | Normal state image asset path |
-| `hoverAsset` | — | Hover state image asset path |
-| `disabledAsset` | — | Disabled state image asset path |
-| `boundsPoints` | — | Polygon hit-test points (normalized to button rect) |
+|---|---|---|
+| `label` | the ID | Text on the button. Drawn only if the button has no image. |
+| `action` | `noop` | What a click does, see [Actions](#actions) |
+| `target` | — | What the action applies to. Can also be written after a colon: `action=open_menu:extras` |
+| `enabled` | `true` | `false` draws the button dimmed and ignores clicks |
+| `space` | `textbox` | What the position refers to: `textbox`, or `viewport` (also `screen`, `global`) |
+| `x`, `y` | `0` | Upper-left corner as a fraction (0–1) of that space |
+| `width` | `0.12` | Width as a fraction (0.01–1) |
+| `height` | `0.25` | Height as a fraction (0.01–1) |
+| `asset` | — | Image of the button |
+| `hoverAsset` | `asset` | Image while the mouse is over it |
+| `disabledAsset` | `asset` | Image while `enabled=false` |
+| `boundsPoints` | — | Outline that isn't a rectangle, see [Custom Shapes](#custom-shapes) |
 
-**Coordinate system:** All position and size values are **fractions of the textbox rectangle**, not the viewport. `x=0.82` means 82% from the left edge of the textbox.
+`textBoxButton.ids` sets which buttons exist and the order in which they are drawn; later ones are on top. If you leave
+it out, all buttons with properties are used, but their order isn't defined.
 
----
+A button that would reach past the right or bottom edge of its space is made smaller, and the loader reports the new
+size. Buttons are never smaller than 8 × 8 pixels.
 
-## Action Types
+## Actions
 
-| Action | Target | Description |
-|--------|--------|-------------|
-| `mode` | `auto` | Toggle auto-play mode |
-| `mode` | `skip` | Toggle skip mode |
-| `history` | `toggle` | Toggle backlog overlay |
-| `history` | `show` | Show backlog overlay |
-| `history` | `hide` | Hide backlog overlay |
-| `save` | `quick` | Quick save to most recent slot |
-| `save` | `menu` | Open save menu |
-| `ui` | `hide` | Hide the textbox (click to restore) |
-| `noop` | — | No action (decorative) |
+Case doesn't matter, and `-` or a space counts as `_`.
 
----
+| Action | Aliases | Effect |
+|---|---|---|
+| `advance` | — | Shows the whole line or goes to the next one, like a click on the scene |
+| `rollback` | `back` | Goes back one step in the story |
+| `toggle_auto` | `auto` | Switches automatic advancing on or off |
+| `toggle_skip` | `skip` | Switches skipping on or off |
+| `toggle_history` | `history` | Opens the dialogue history |
+| `toggle_ui` | `ui` | Hides the interface, including this button. The player shows it again with H. |
+| `quick_save` | `save_quick` | Saves to the quick-save slot |
+| `quick_load` | `load_quick` | Loads the quick save |
+| `save_menu` | `open_save_menu`, `menu_save`, `save_slots`, `open_save_slots` | Opens the save menu |
+| `load_menu` | `open_load_menu`, `menu_load`, `load_slots`, `open_load_slots` | Opens the load menu |
+| `settings_menu` | `open_settings_menu`, `menu_settings` | Opens the settings, or the settings page named by `target` |
+| `open_menu` | `menu_open` | Opens the menu named by `target`, which is required |
+| `main_menu` | `open_main_menu`, `menu_main` | Opens the main menu |
+| `quit` | `quit_game`, `close_game`, `exit` | Opens the menu that asks before quitting: `target`, or `confirm_exit` |
+| `noop` | `none` | Nothing |
+
+These names are not the same as the [menu actions](../structure/menu-actions.md): a textbox button has no `new_game` or
+`run_script`, for example. An unknown action is reported when the layout is loaded, and clicking the button shows
+"Unknown button action".
+
+> [!NOTE]
+> A menu opened with `open_menu` behaves like a submenu of the title screen, where `save_menu`, `history`, `toggle_skip`
+> and `toggle_auto` do nothing. For an in-game page with a Save entry, open it with `settings_menu` and the page's ID as
+> `target`.
 
 ## Examples
 
-### Example 1: Standard Auto/Skip/Log Buttons
-
-Three buttons in the top-right corner of the textbox:
+### Image Buttons
 
 ```properties
-textBoxButton.ids=auto,skip,log
+textBoxButton.ids=auto,save
 
-# Auto-play toggle
-textBoxButton.auto.label=AUTO
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
-textBoxButton.auto.x=0.82
-textBoxButton.auto.y=0.03
-textBoxButton.auto.width=0.06
-textBoxButton.auto.height=0.12
-
-# Skip toggle
-textBoxButton.skip.label=SKIP
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
-textBoxButton.skip.x=0.89
-textBoxButton.skip.y=0.03
-textBoxButton.skip.width=0.06
-textBoxButton.skip.height=0.12
-
-# Backlog toggle
-textBoxButton.log.label=LOG
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
-textBoxButton.log.x=0.82
-textBoxButton.log.y=0.18
-textBoxButton.log.width=0.06
-textBoxButton.log.height=0.12
-```
-
-### Example 2: Full Button Bar
-
-Six buttons across the bottom of the textbox:
-
-```properties
-textBoxButton.ids=auto,skip,log,save,load,hide
-
-textBoxButton.auto.label=Auto
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
-textBoxButton.auto.x=0.55
-textBoxButton.auto.y=0.82
-textBoxButton.auto.width=0.07
-textBoxButton.auto.height=0.14
-
-textBoxButton.skip.label=Skip
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
-textBoxButton.skip.x=0.63
-textBoxButton.skip.y=0.82
-textBoxButton.skip.width=0.07
-textBoxButton.skip.height=0.14
-
-textBoxButton.log.label=Log
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
-textBoxButton.log.x=0.71
-textBoxButton.log.y=0.82
-textBoxButton.log.width=0.07
-textBoxButton.log.height=0.14
-
-textBoxButton.save.label=Save
-textBoxButton.save.action=save
-textBoxButton.save.target=quick
-textBoxButton.save.x=0.79
-textBoxButton.save.y=0.82
-textBoxButton.save.width=0.07
-textBoxButton.save.height=0.14
-
-textBoxButton.load.label=Load
-textBoxButton.load.action=save
-textBoxButton.load.target=menu
-textBoxButton.load.x=0.87
-textBoxButton.load.y=0.82
-textBoxButton.load.width=0.07
-textBoxButton.load.height=0.14
-
-textBoxButton.hide.label=Hide
-textBoxButton.hide.action=ui
-textBoxButton.hide.target=hide
-textBoxButton.hide.x=0.93
-textBoxButton.hide.y=0.82
-textBoxButton.hide.width=0.06
-textBoxButton.hide.height=0.14
-```
-
-### Example 3: Image-Based Buttons
-
-Using custom button artwork instead of text labels:
-
-```properties
-textBoxButton.ids=auto,skip,log
-
-textBoxButton.auto.label=
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
+textBoxButton.auto.action=toggle_auto
 textBoxButton.auto.asset=assets/ui/btn_auto.png
 textBoxButton.auto.hoverAsset=assets/ui/btn_auto_hover.png
-textBoxButton.auto.disabledAsset=assets/ui/btn_auto_off.png
 textBoxButton.auto.x=0.84
 textBoxButton.auto.y=0.04
 textBoxButton.auto.width=0.05
-textBoxButton.auto.height=0.10
+textBoxButton.auto.height=0.16
 
-textBoxButton.skip.label=
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
-textBoxButton.skip.asset=assets/ui/btn_skip.png
-textBoxButton.skip.hoverAsset=assets/ui/btn_skip_hover.png
-textBoxButton.skip.x=0.90
-textBoxButton.skip.y=0.04
-textBoxButton.skip.width=0.05
-textBoxButton.skip.height=0.10
-
-textBoxButton.log.label=
-textBoxButton.log.action=history
-textBoxButton.log.target=toggle
-textBoxButton.log.asset=assets/ui/btn_log.png
-textBoxButton.log.hoverAsset=assets/ui/btn_log_hover.png
-textBoxButton.log.x=0.94
-textBoxButton.log.y=0.04
-textBoxButton.log.width=0.05
-textBoxButton.log.height=0.10
+textBoxButton.save.action=quick_save
+textBoxButton.save.asset=assets/ui/btn_save.png
+textBoxButton.save.hoverAsset=assets/ui/btn_save_hover.png
+textBoxButton.save.x=0.90
+textBoxButton.save.y=0.04
+textBoxButton.save.width=0.05
+textBoxButton.save.height=0.16
 ```
 
-### Example 4: Minimal — Just Auto and Skip
+Images are stretched to the button's rectangle. If an image can't be loaded, the button is drawn with its label instead.
+
+### A Row Below the Text
+
+Full-width textboxes have room for a row along the bottom edge. Raise `dialogueTextBottomPadding` so that long lines
+don't run into it.
 
 ```properties
-textBoxButton.ids=auto,skip
+dialogueTextBottomPadding=48
 
-textBoxButton.auto.label=A
-textBoxButton.auto.action=mode
-textBoxButton.auto.target=auto
-textBoxButton.auto.x=0.92
-textBoxButton.auto.y=0.04
-textBoxButton.auto.width=0.035
-textBoxButton.auto.height=0.10
+textBoxButton.ids=save,load,settings
 
-textBoxButton.skip.label=S
-textBoxButton.skip.action=mode
-textBoxButton.skip.target=skip
-textBoxButton.skip.x=0.96
-textBoxButton.skip.y=0.04
-textBoxButton.skip.width=0.035
-textBoxButton.skip.height=0.10
+textBoxButton.save.label=Save
+textBoxButton.save.action=save_menu
+textBoxButton.save.x=0.70
+textBoxButton.save.y=0.82
+textBoxButton.save.width=0.08
+textBoxButton.save.height=0.14
+
+textBoxButton.load.label=Load
+textBoxButton.load.action=load_menu
+textBoxButton.load.x=0.79
+textBoxButton.load.y=0.82
+textBoxButton.load.width=0.08
+textBoxButton.load.height=0.14
+
+textBoxButton.settings.label=Settings
+textBoxButton.settings.action=settings_menu
+textBoxButton.settings.x=0.88
+textBoxButton.settings.y=0.82
+textBoxButton.settings.width=0.10
+textBoxButton.settings.height=0.14
 ```
 
-### Example 5: No Textbox Buttons
+### A Button in the Corner of the Screen
 
-Simply don't declare any button IDs:
+With `space=viewport`, the position and size are fractions of the whole screen:
 
 ```properties
-# No textBoxButton.ids line → no buttons rendered
+textBoxButton.ids=menu
+textBoxButton.menu.label=MENU
+textBoxButton.menu.action=settings_menu
+textBoxButton.menu.space=viewport
+textBoxButton.menu.x=0.92
+textBoxButton.menu.y=0.02
+textBoxButton.menu.width=0.06
+textBoxButton.menu.height=0.05
 ```
 
----
+## Custom Shapes
 
-## Positioning Guide
-
-The textbox action button coordinate system:
-
-- **x=0, y=0** = top-left corner of the textbox
-- **x=1, y=1** = bottom-right corner of the textbox
-- Button `width` and `height` are also fractions of the textbox
-
-### Common Layouts
-
-**Top-right row:**
-```properties
-# Button 1         Button 2         Button 3
-# x=0.80           x=0.87           x=0.94
-# y=0.03           y=0.03           y=0.03
-# w=0.06           w=0.06           w=0.05
-# h=0.12           h=0.12           h=0.12
-```
-
-**Bottom-right row:**
-```properties
-# Same x values but y=0.82, h=0.14
-```
-
-**Vertical stack on right edge:**
-```properties
-# x=0.92 for all
-# y=0.05, 0.20, 0.35, 0.50 (stacked vertically)
-# w=0.06, h=0.12
-```
-
----
-
-## Custom Hit-Test Shapes
-
-For non-rectangular button images, define a polygon:
+`boundsPoints` gives a button an outline that isn't rectangular. It limits both what is drawn and where the button can be
+clicked.
 
 ```properties
 textBoxButton.auto.boundsPoints=0.1,0;0.9,0;1,0.5;0.9,1;0.1,1;0,0.5
 ```
 
-Points are normalized (0–1) relative to the button's bounding rectangle. Minimum 3 points. The engine uses this polygon for mouse hit-testing instead of the rectangular bounds.
+Points are `x,y` pairs separated by semicolons, as fractions of the button's rectangle. At least three are needed.
 
----
+## Hiding the Buttons in a Scene
 
-## Disabled Buttons
+A script can switch the buttons off and on again:
 
-Buttons can be disabled at startup or conditionally by runtime code:
-
-```properties
-# Disabled by default (e.g., feature not yet implemented)
-textBoxButton.save.enabled=false
-textBoxButton.save.disabledAsset=assets/ui/btn_save_disabled.png
+```vns
+[set ui.textBoxButtons off]
+[set ui.textBoxButtons on]
 ```
 
-Disabled buttons:
-- Render with the `disabledAsset` if provided
-- Don't respond to mouse clicks
-- Are visually distinct from enabled buttons
+See [VNS Interop](../../../vns/integration/vns-interop.md) for the other variables that change the dialogue interface.
 
----
+## Troubleshooting
 
-## Runtime Validation Checklist
-
-- [ ] All declared buttons appear on the textbox
-- [ ] Buttons are positioned correctly within the textbox rectangle
-- [ ] Button labels render (if using text labels)
-- [ ] Button images render (if using assets)
-- [ ] Auto button toggles auto-play mode
-- [ ] Skip button toggles skip mode
-- [ ] Log button opens/closes the backlog overlay
-- [ ] Save button triggers a quick save (or opens save menu)
-- [ ] Hide button hides the textbox
-- [ ] Hover state images swap on mouse-over
-- [ ] Disabled buttons are visually distinct and non-clickable
-- [ ] Buttons don't overlap each other
-- [ ] Buttons don't obscure important dialogue text
-- [ ] At different resolutions, buttons scale with the textbox
-
----
-
-## Common Mistakes
-
-**Buttons outside the textbox:**
-If `x + width > 1.0` or `y + height > 1.0`, the button extends beyond the textbox. Ensure coordinates fit within the 0–1 range.
-
-**Buttons overlap dialogue text:**
-Position buttons in areas where text won't reach — typically the top-right corner or bottom edge. Adjust `dialogueTextRightPadding` to leave room.
-
-**Wrong prefix:**
-Using `button.` when the file uses `textBoxButton.` or vice versa. Check which prefix your file uses and be consistent.
-
-**Forgetting the IDs declaration:**
-```properties
-# Wrong — properties exist but IDs are not declared
-textBoxButton.auto.label=AUTO
-textBoxButton.auto.action=mode
-
-# Correct — declare IDs first
-textBoxButton.ids=auto
-textBoxButton.auto.label=AUTO
-textBoxButton.auto.action=mode
-```
-
----
+| Problem | Cause |
+|---|---|
+| "Unknown button action: mode" | Older examples used `mode`/`auto` or `save`/`quick`. Write `toggle_auto`, `toggle_skip` or `quick_save`. |
+| A button shows its ID | `label` is missing or empty, and the button has no image |
+| Dialogue runs under the buttons | Increase `dialogueTextRightPadding` or `dialogueTextBottomPadding` |
+| Accented or non-Latin labels look garbled | `dialogue.layout` is read as Latin-1. Write other characters as `\uXXXX`, such as `\u2026` for an ellipsis. |
 
 ## Related Docs
 
 - [Dialogue Layout & Style](dialogue-layout.md)
 - [Choice Buttons](choice-buttons.md)
-- [Character Framing](character-framing.md)
+- [Validation and Diagnostics](../tooling/validation-diagnostics.md)
 - [VNS Settings & Modes](../../../vns/runtime/vns-settings-modes.md)

@@ -9,6 +9,8 @@ Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene
 
 ## Physics World
 
+Gravity starts at zero. Give a body an initial velocity or set `scene.getWorld().setGravity(0, 980)` from Java to make it fall.
+
 Every `JesScene2D` has a built-in `PhysicsWorld2D` that simulates rigid body dynamics. The world runs `step()` each frame, resolving collisions, applying velocities, and updating body positions.
 
 ---
@@ -44,16 +46,16 @@ entity "objectName" {
 | Property | Default | Description |
 |----------|---------|-------------|
 | `shape` | `circle` | `"circle"` or `"box"` |
-| `x`, `y` | 0 | Initial position |
+| `x`, `y` | 0 | Circle center or top left of the box |
 | `r` | 0.5 | Radius (circle shape only) |
 | `w`, `h` | 1 | Width/height (box shape only) |
-| `mass` | 1.0 | Mass for dynamics (0 = infinite/static) |
+| `mass` | 1.0 | Positive mass. Zero or negative values give 1. |
 | `restitution` | 0.2 | Bounciness (0 = no bounce, 1 = full bounce) |
 | `static` | false | If true, body does not move |
 | `sensor` | false | If true, detects overlap without physical response |
 | `vx`, `vy` | 0 | Initial velocity |
-| `color` | — | Debug visualization color |
-| `onTrigger` | — | Call handler name invoked on collision |
+| `color` | — | Body fill color |
+| `onTrigger` | — | Call name for sensor overlaps, defaults to `sensorHit` |
 
 ---
 
@@ -115,7 +117,7 @@ Static bodies never move but participate in collision response. Other bodies bou
 entity "floor" {
   component PhysicsBody2D {
     shape: box
-    x: 400
+    x: 0
     y: 580
     w: 800
     h: 20
@@ -130,7 +132,7 @@ entity "left_wall" {
   component PhysicsBody2D {
     shape: box
     x: 0
-    y: 300
+    y: 0
     w: 20
     h: 600
     static: true
@@ -169,7 +171,7 @@ Use sensors for:
 
 ## Collision Callbacks
 
-When `onTrigger` is set, the handler is invoked with collision info:
+An overlap between a sensor and a non-sensor can trigger a call on every simulation step. Guard one-time rewards in the handler.
 
 ```jes
 entity "pocket" {
@@ -187,14 +189,16 @@ entity "pocket" {
 
 The callback receives props including:
 - `other` — name of the other entity involved
-- `thisBody` / `otherBody` — physics body references
+- `sensor` — name of the sensor entity
+
+The two names are present only for registered bodies. Unnamed spawned bodies can leave `other` absent.
 
 **Java handler:**
 
 ```java
 scene.registerCall("handlePocket", props -> {
     String other = (String) props.get("other");
-    if (other != null) {
+    if (other != null && other.startsWith("ball_")) {
         scene.removeEntity(other);
         // Score tracking, effects, etc.
     }
@@ -249,11 +253,11 @@ Cast a ray between two points and check for collision:
 ```java
 PhysicsWorld2D.RaycastHit hit = scene.raycast(x1, y1, x2, y2);
 if (hit != null) {
-    // hit.body, hit.point, hit.normal, hit.distance
+    // hit.body, hit.x, hit.y, hit.nx, hit.ny, hit.distance
 }
 ```
 
-Used internally by AI line-of-sight checks and can be used by custom Java hooks.
+Use this for body intersections in Java. The built-in AI checks line of sight separately by sampling blocked tiles.
 
 ---
 
@@ -274,11 +278,7 @@ Toggle the physics debug overlay with:
 on key "D" do toggleDebug
 ```
 
-The overlay draws:
-- Circle/box outlines for all physics bodies
-- Body colors as specified in the component
-- Collision contact points
-- Grid overlay (when tilemaps are present)
+The overlay outlines sensors in blue and other bodies in red. The component itself supplies the fill color.
 
 ---
 
@@ -299,16 +299,16 @@ scene "PoolTable" {
 
   // Table borders (static walls)
   entity "top_wall" {
-    component PhysicsBody2D { shape: box x: 400 y: 50 w: 700 h: 10 static: true restitution: 0.7 }
+    component PhysicsBody2D { shape: box x: 50 y: 50 w: 700 h: 10 static: true restitution: 0.7 }
   }
   entity "bottom_wall" {
-    component PhysicsBody2D { shape: box x: 400 y: 450 w: 700 h: 10 static: true restitution: 0.7 }
+    component PhysicsBody2D { shape: box x: 50 y: 440 w: 700 h: 10 static: true restitution: 0.7 }
   }
   entity "left_wall" {
-    component PhysicsBody2D { shape: box x: 50 y: 250 w: 10 h: 400 static: true restitution: 0.7 }
+    component PhysicsBody2D { shape: box x: 50 y: 50 w: 10 h: 400 static: true restitution: 0.7 }
   }
   entity "right_wall" {
-    component PhysicsBody2D { shape: box x: 750 y: 250 w: 10 h: 400 static: true restitution: 0.7 }
+    component PhysicsBody2D { shape: box x: 740 y: 50 w: 10 h: 400 static: true restitution: 0.7 }
   }
 
   // Corner pockets (sensors)
@@ -331,6 +331,7 @@ scene "PoolTable" {
       shape: circle
       x: 250
       y: 250
+      vx: 210
       r: 10
       mass: 1.0
       restitution: 0.9
@@ -354,7 +355,6 @@ scene "PoolTable" {
     component Label2D { text: "Score: 0" x: 10 y: 10 size: 16 bold: true color: rgb(1, 1, 1, 1) }
   }
 
-  on key "SPACE" do strike
   on key "R" do resetBalls
   on key "D" do toggleDebug
 }

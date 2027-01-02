@@ -70,6 +70,7 @@ item.save_slot.slotPreviewX=10
 item.save_slot.slotPreviewY=5
 item.save_slot.slotPreviewWidth=144
 item.save_slot.slotPreviewHeight=81
+item.save_slot.textX=170
 ```
 
 ```properties
@@ -81,6 +82,7 @@ defaultItemStyle=slot
 items=save_slot
 
 item.save_slot.action=load_menu
+item.save_slot.controlsVisible=false
 item.save_slot.slotPreviewEnabled=true
 item.save_slot.slotPreviewPlaceholderAsset=assets/ui/save/empty.png
 item.save_slot.slotPreviewFrameAsset=assets/ui/save/frame.png
@@ -88,9 +90,12 @@ item.save_slot.slotPreviewX=10
 item.save_slot.slotPreviewY=5
 item.save_slot.slotPreviewWidth=144
 item.save_slot.slotPreviewHeight=81
+item.save_slot.textX=170
 ```
 
-Preview geometry is pixel-based inside each item row. Configure all four preview measurements together.
+Values up to 1 are fractions of the row. Larger values are pixels. Set all four measurements and move the label past the picture with `textX`.
+
+This example hides the [load controls](../../scripting/ui/layout/screens/save-load-screens.md#page-and-favorite-controls) until you supply their images. Otherwise the invisible controls still respond to clicks. Use Left and Right to change load pages. The save menu always uses one list.
 
 Use a tall slot layout:
 
@@ -123,7 +128,7 @@ item.controls_header.enabled=false
 item.controls_header.renderAs=section
 item.controls_header.fontWeight=BOLD
 
-item.controls_body.label=Click or press Enter to advance. A toggles Auto, Ctrl/Cmd toggles Skip, and H hides the interface.
+item.controls_body.label=Click or press Enter to advance. H hides the interface.
 item.controls_body.action=noop
 item.controls_body.enabled=false
 item.controls_body.renderAs=body
@@ -159,7 +164,7 @@ layouts=default,submenu,slots
 styles=default,submenu,slot
 ```
 
-Add routes from the main or pause menu and test each screen from its real entry point.
+Open Settings with `settings_menu`, Load with `load_menu`, and Help with `open_menu:help`. Put `save_menu` in the pause menu so a story is open when you choose Save.
 
 ---
 
@@ -167,7 +172,7 @@ Add routes from the main or pause menu and test each screen from its real entry 
 
 1. Settings behavior is keyed by recognized item IDs and `{value}` labels.
 2. Save/load screens use runtime-expanded slot template items.
-3. Slot preview coordinates are pixels inside a row.
+3. Preview coordinates refer to the slot row.
 4. Help content uses non-interactive `section`, `body`, and `note` items.
 5. Standard screens remain ordinary menu-profile sources and inherit the same navigation, layout, and style system.
 

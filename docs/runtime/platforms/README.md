@@ -1,14 +1,14 @@
 # Platform Runtime Status
 
-This page describes what the repository can build today. A Java module that
-compiles on the desktop is not necessarily a deployable platform runtime.
+Players can run JVN games on **Windows, macOS and Linux** computers. Android, iOS and the browser are not supported.
+The repository has modules for them, but these can't run a game.
 
 ## Support Matrix
 
 | Target | Module | Current status | Shipping output |
 |---|---|---|---|
 | JavaFX desktop | `fx`, `runtime` | Supported primary runtime | Portable zip, bundled-runtime zip, native `jpackage` output |
-| Swing desktop | `swing`, `runtime` | Supported secondary renderer with a smaller scene surface | Same desktop launch process; select with `--ui swing` |
+| Swing desktop | `swing`, `runtime` | Secondary renderer for JES and other 2D scenes only. It can't show menus or stories. | Same packages; select with `--ui swing` |
 | Android | `android-runtime` | Scaffold only | None; no APK or AAB task |
 | iOS | `ios-runtime` | Scaffold only | None; no Xcode project, framework, app, or IPA task |
 | Browser | `web-runtime` | Executable Canvas 2D bootstrap; not game-ready | Static HTML + TeaVM JavaScript via `webDist` |
@@ -16,18 +16,22 @@ compiles on the desktop is not necessarily a deployable platform runtime.
 The project toolchain is Java 21. The desktop release system is the only
 production packaging path currently present in this repository.
 
+Games are packaged for Windows x64, Linux x64, and macOS on Intel and Apple Silicon. Linux on ARM isn't supported.
+
 ## Supported Desktop Workflow
 
 Run a project through the JavaFX runtime:
 
 ```bash
-./jvnw runtime -- --assets /path/to/game
+./jvnw runtime --assets /path/to/game
 ```
 
-Use Swing instead:
+On Windows, see [Basic Launch](../core/runtime.md#basic-launch) for how to write options.
+
+Show a JES scene with Swing:
 
 ```bash
-./jvnw runtime -- --assets /path/to/game --ui swing
+./jvnw runtime --assets /path/to/game --jes scripts/arcade.jes --ui swing
 ```
 
 Build desktop packages with the tasks documented in
@@ -36,8 +40,8 @@ supports portable packages that require Java on the player machine,
 self-contained bundled-runtime zips, and host-native `jpackage` output.
 
 Swing is an alternate AWT renderer, not a Java 8 compatibility mode. It uses
-the same Java 21 engine build and currently renders `Scene2D`; it does not have
-the JavaFX runtime's full menu/VN renderer registry.
+the same Java 21 engine build and only draws 2D scenes. In place of a menu or a story, it
+shows the message "No compatible scene loaded". Visual novels need JavaFX.
 
 ## Scaffold And Preview Modules
 

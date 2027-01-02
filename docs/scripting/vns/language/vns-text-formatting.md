@@ -1,6 +1,6 @@
 # VNS Text Formatting & ICU
 
-Advanced text formatting reference for variable interpolation, pluralization, gender/case selection, and number formatting.
+How to show variables in dialogue, choices and HUD messages, and how to adapt the text to their values.
 
 Formatter: `modules/core/src/main/java/com/jvn/core/vn/VnTextFormatter.java`
 
@@ -21,10 +21,11 @@ narrator: Your score is ${score} and you have ${gold} gold.
 
 ### Behavior
 
-- Missing variables resolve to **empty string** (no error).
-- Interpolation is **single-pass** — `${${nested}}` does not work.
-- Works in dialogue text, choice text, and HUD messages.
-- Use `${...}` form to avoid collisions with text-effect tags like `{shake}`.
+- A variable that isn't set shows nothing.
+- Names may contain letters, digits, `_`, `.` and `-`. `${${nested}}` doesn't work.
+- It works in dialogue text, speaker names, choice text, and HUD messages.
+- A value is shown as it is. Results of `[eval]` have decimals, such as `7.0`; write `{damage, number}` to show `7`.
+- A name that a [`@define`](vns-directives.md#define) declares is replaced when the script is loaded and never reads the variable.
 
 ---
 
@@ -53,9 +54,11 @@ The `#` token inside the text is replaced with the actual numeric value.
 | `zero` | count == 0 |
 | `one` | count == 1 |
 | `two` | count == 2 |
-| `few` | (not used in English) |
-| `many` | (not used in English) |
-| `other` | all other counts |
+| `other` | all other counts, and `zero` and `two` if the text has no case for them |
+
+The names follow English rules in every language. `few` and `many` are accepted but never chosen; use exact matches for languages that need them.
+
+Decimals are cut off, and a variable that isn't set or isn't a number counts as 0. Without a matching case or `other`, nothing is shown.
 
 ### Exact Match
 
@@ -99,7 +102,7 @@ narrator: {lives, plural, =0{No lives remaining!} one{# life remaining.} other{#
 
 ```vns
 [set potions 2]
-> Use a potion ({potions, plural, one{# left} other{# left}}) [if potions > 0] -> use_potion
+> Use a potion ({potions, plural, one{# left} other{# left}}) -> use_potion [if potions > 0]
 > Save potions for later -> skip
 ```
 
@@ -125,7 +128,9 @@ Choose text based on a string variable's value. Useful for gender, class, or any
 {variableName, select, value1{text} value2{text} other{text}}
 ```
 
-The `other` case is the fallback when no match is found.
+`other` is used when no case matches or the variable isn't set. Case doesn't matter in the comparison. Case names may contain letters, digits, `_` and `-`.
+
+The chosen text may contain `${name}`, but no further `{..., plural, ...}`, `select` or `number` blocks.
 
 ### Examples
 
@@ -179,8 +184,8 @@ Format numeric values cleanly.
 ### Behavior
 
 - Whole numbers display without decimals: `42.0` → `42`
-- Decimals display with 2 decimal places: `3.14159` → `3.14`
-- Non-numeric values pass through as-is.
+- Other numbers have 2 decimal places: `3.14159` → `3.14`. The decimal separator follows the language of the player's computer, such as `3,14`.
+- A variable that isn't set shows `0`, and other values are shown as they are.
 
 ### Examples
 
@@ -240,7 +245,7 @@ hero: I've collected {gem_count, plural, one{# gem} other{# gems}} so far.
 ### Choice Text
 
 ```vns
-> Buy sword ({gold_cost, number} gold) [if gold >= gold_cost] -> buy
+> Buy sword ({gold_cost, number} gold) -> buy [if gold >= gold_cost]
 ```
 
 ### HUD Messages
