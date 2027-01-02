@@ -130,6 +130,28 @@ public final class PuppeteerTimelineBaselines {
     return props;
   }
 
+  /**
+   * The Code pane omits editor comments. Use the original snapshots for every stage and restage,
+   * since the live scene may already be showing a different pose. The runtime base can differ
+   * from the initial pose when a previous timeline moved the character.
+   */
+  static void restorePreviewPositions(AnimationProject imported, AnimationProject original) {
+    if (imported.getSceneEntitySnapshotsView().isEmpty()) {
+      imported.setSceneEntitySnapshots(original.getSceneEntitySnapshotsView().values());
+      imported.setInitialSnapshot(original.getInitialSnapshot());
+      imported.setAuthoredSize(original.authoredSize());
+      if (imported.getStageContext() == null) imported.setStageContext(original.getStageContext());
+    }
+    for (var snapshot : imported.getSceneEntitySnapshotsView().values()) {
+      EntityTrack track = imported.getOrCreateTrack(snapshot.name());
+      if (isCameraTrack(track)) continue;
+      translateKeyframes(track.getKeyframes(PropertyType.X), snapshot.runtimeBaseX());
+      translateKeyframes(track.getKeyframes(PropertyType.Y), snapshot.runtimeBaseY());
+      addPivotOffsets(track, PropertyType.X, snapshot.originX(), snapshot.width());
+      addPivotOffsets(track, PropertyType.Y, snapshot.originY(), snapshot.height());
+    }
+  }
+
   /** Adds each entity's starting position to its position keyframes, and what its pivot adds to them. */
   private static void translateVnOffsetPositionKeysToSceneCoordinates(
       JesScene2D scene,

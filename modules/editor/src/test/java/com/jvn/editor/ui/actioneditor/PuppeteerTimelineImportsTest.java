@@ -36,6 +36,29 @@ class PuppeteerTimelineImportsTest {
   }
 
   @Test
+  void plainAndCompactPreviewsRestoreTheRuntimeBaseAndMovingPivot() {
+    var original = new AnimationProject();
+    // The preceding shot has already moved the actor 30 pixels from its runtime base.
+    original.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot(
+        "hero", "sprite", "hero.png", 990, 800, 100, 200, 0.5, 1, 0, true, 1,
+        940, 600, 1040, 800, 960, 800)));
+    var actor = original.getOrCreateTrack("hero");
+    actor.addKeyframe(PropertyType.X, new Keyframe(0, 990));
+    actor.addKeyframe(PropertyType.X, new Keyframe(500, 1150));
+    actor.addKeyframe(PropertyType.PIVOT_X, new Keyframe(0, 0.5));
+    actor.addKeyframe(PropertyType.PIVOT_X, new Keyframe(500, 0));
+    for (String code : List.of(CodeExporter.export(original), CodeExporter.exportCompact(original))) {
+      var staged = CodeImporter.importCode("test", code, original);
+      for (int time : new int[]{0, 250, 500}) {
+        assertEquals(actor.getValueAt(PropertyType.X, time),
+            staged.getTrack("hero").getValueAt(PropertyType.X, time), 0.5, code);
+      }
+    }
+    // An ordinary import still hands the offsets to the story loader.
+    assertEquals(40, CodeImporter.importCode("test", TIMELINE).getTrack("hero").getValueAt(PropertyType.X, 500));
+  }
+
+  @Test
   void loadsANamedTimelineFromTheProject() throws Exception {
     writeTimeline("wave", TIMELINE);
     assertNotNull(imports().importNamedTimeline("wave", true).getTrack("hero"));

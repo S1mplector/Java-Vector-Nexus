@@ -7714,7 +7714,7 @@ public class PuppeteerWindow extends Stage {
                 dirtyBeforePreviewStage = dirty;
             }
 
-            AnimationProject imported = CodeImporter.importCode(name, code);
+            AnimationProject imported = CodeImporter.importCode(name, code, previewBaselineProject);
             applyImportedProject(imported);
             previewStaged = true;
             stagedDraftCode = code;

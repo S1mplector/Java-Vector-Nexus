@@ -121,20 +121,16 @@ If the script changes while Puppeteer is open, use **Scene details** to check th
 
 ## Test an edit in code
 
-For a shorter sidestep, select the **Position X** diamond at **1500 ms**. In **Keyframes**, set **Value** to **1140** and press **Enter**. Scrub from the start to check that Juniper moves 180 pixels from her original X of 960.
-
-> **VNS position warning.** Staging the generated code can turn offsets into absolute coordinates. In this example that puts Juniper at X = 0 instead of 960 on the first frame. If that happens, use **Export → Discard Staged Preview** immediately. Do not commit or register the shifted animation.
-
-To recognize this issue, open a spare copy of the original sidestep and choose **Code** above the preview.
+Open the original sidestep and choose **Code** above the preview. You'll shorten the movement by 60 pixels. A VNS `move` uses an offset from Juniper’s starting position. The inspector shows her position on the stage.
 
 ![Timeline Code showing an edited X value, the stage button, the staged status and the red discard button.](../../assets/images/puppeteer/tour-tools/tools-code.png)
 
 1. In the second `move` block, change `x: 240` to `x: 180`. The panel should say **Manually edited**.
 2. Click the green preview button or choose **Export → Stage Code Preview**.
-3. Check for **Preview staged**. Compare the starting position and the turn with the inspector values above. On this shot the staged keys can read **0** and **180**.
-4. Choose the red **Discard Staged Preview** button. Check that the original five keys are back and the turn is at **1200** again. Use the inspector for the actual edit.
+3. Check for **Preview staged**. Scrub to the first frame, the turn and the end. **Position X** should read **960**, **1140** and **960**. The turn is now 180 pixels to the right of center.
+4. Choose the red **Discard Staged Preview** button to undo the experiment. The turn should return to **1200**. To keep the shorter movement instead, choose **Commit Staged Preview** and then **Apply & Return**. Save the script.
 
-For other edits, **Restage Code Preview** reads revised text. **Commit Staged Preview** keeps a verified result in this window. The two buttons on the left copy the code and regenerate it. Regenerating replaces your manual text. To keep the information needed to reopen groups and anchors, use **File → Workflow → Copy Editable Timeline Block**.
+**Restage Code Preview** reads revised text from the same starting position. The two buttons on the left copy the code and regenerate it. Regenerating replaces your manual text. To keep the information needed to reopen groups and anchors, use **File → Workflow → Copy Editable Timeline Block**.
 
 ## Recover a draft
 
@@ -143,7 +139,7 @@ When a newer draft exists, opening the timeline can bring up this dialog. The lo
 ![Draft recovery with the timeline name, age and three choices for the saved copy.](../../assets/images/puppeteer/tour-tools/tools-draft.png)
 
 1. Check the animation name and how recently the draft was saved. Choose **one** of the following actions.
-2. **Restore** opens the draft in the code preview. Check positions against the saved scene before deciding whether to commit it. If the character shifts as described above, discard the staged preview.
+2. **Restore** opens the draft in the code preview. Check positions against the saved scene before deciding whether to commit it. Choose **Discard Staged Preview** to return to the saved animation.
 3. **Keep Draft** sets this copy aside while you work on the current version.
 4. **Discard** deletes this recovery copy. Use it only when you’re sure you no longer need it.
 

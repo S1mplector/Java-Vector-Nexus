@@ -34,6 +34,53 @@ class PuppeteerExportReviewFxTest {
     @TempDir Path root;
 
     @Test
+    void stagingAnEditedSidestepUsesTheOriginalSceneOnEveryPass() throws Exception {
+        withWindow(window -> {
+            var scene = new JesScene2D();
+            var actor = new Sprite2D("juniper.png", 100, 200);
+            actor.setPosition(960, 800);
+            scene.add(actor);
+            scene.registerEntity("juniper", actor);
+            window.setRuntimeExportBaselines(PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene));
+            window.setScene(scene);
+            var project = window.project;
+            var track = project.getOrCreateTrack("juniper");
+            int time = 0;
+            for (double x : new double[]{960, 1020, 1200, 1020, 960}) {
+                track.addKeyframe(PropertyType.X, new Keyframe(time, x));
+                time += 750;
+            }
+            track.addKeyframe(PropertyType.Y, new Keyframe(0, 800));
+            track.addKeyframe(PropertyType.Y, new Keyframe(1500, 760));
+            project.setPlayheadMs(1500);
+            String original = CodeExporter.export(project);
+            assertTrue(original.contains("x: 240"), original);
+            String edited = original.replace("x: 240", "x: 180");
+            window.codePreview.setCode(edited);
+            window.codePreview.markManuallyEdited();
+            window.stagePreviewFromCode();
+            assertEquals(List.of(960.0, 1020.0, 1140.0, 1020.0, 960.0),
+                project.getTrack("juniper").getKeyframes(PropertyType.X).stream().map(Keyframe::getValue).toList());
+            assertEquals(760, project.getTrack("juniper").getValueAt(PropertyType.Y, 1500));
+            window.stagePreviewFromCode();
+            assertEquals(1140, project.getTrack("juniper").getValueAt(PropertyType.X, 1500));
+            window.discardStagedPreview();
+            assertEquals(original, CodeExporter.export(project));
+
+            window.codePreview.setCode(edited);
+            window.codePreview.markManuallyEdited();
+            window.stagePreviewFromCode();
+            window.commitStagedPreview();
+            assertEquals(960, project.getInitialSnapshotValue("juniper", PropertyType.X));
+            assertEquals(1140, project.getTrack("juniper").getValueAt(PropertyType.X, 1500));
+            assertEquals(edited, CodeExporter.export(project));
+            window.codePreview.setCode(CodeExporter.exportEditableInline(project, false));
+            window.stagePreviewFromCode();
+            assertEquals(1140, project.getTrack("juniper").getValueAt(PropertyType.X, 1500));
+        });
+    }
+
+    @Test
     void aCleanTimelineIsRegisteredAfterItsReview() throws Exception {
         String name = "review_clean";
         try {

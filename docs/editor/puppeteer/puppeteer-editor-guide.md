@@ -814,6 +814,9 @@ To play it, write one of these in a script:
 2. Click the button for staging. Puppeteer reads the code and shows the result on stage.
 3. Commit it to keep the result, or discard it to return to the animation before.
 
+In VNS, the code shows offsets and the stage shows scene coordinates. If Juniper starts at X = 960, staging
+`x: 180` puts her at X = 1140. Restaging uses the same starting point, even if the playhead is at the turn.
+
 The button for regenerating drops your text and writes the code of the animation again. The same commands are in the **Export** menu.
 Apply and register work only after you commit or discard.
 

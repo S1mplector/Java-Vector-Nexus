@@ -51,6 +51,11 @@ public class CodeImporter {
      * @return a new project
      */
     public static AnimationProject importCode(String name, String code) {
+        return importCode(name, code, null);
+    }
+
+    /** Staging plain timeline text needs the scene that its offsets were exported against. */
+    static AnimationProject importCode(String name, String code, AnimationProject previewBaseline) {
         if (code == null || code.isBlank()) {
             AnimationProject empty = new AnimationProject();
             empty.setName(name != null ? name : "Untitled");
@@ -76,6 +81,8 @@ public class CodeImporter {
         if (restoredEditorModel) {
             HandEditedTimeline.apply(project, data, code, metadata.precision);
             project.setAuthoredKeyframes();
+        } else if (previewBaseline != null) {
+            PuppeteerTimelineBaselines.restorePreviewPositions(project, previewBaseline);
         }
         if (!project.hasTimelineContent() && data.getDurationMs() > 0) project.setIntentionalWait(true);
         return project;
