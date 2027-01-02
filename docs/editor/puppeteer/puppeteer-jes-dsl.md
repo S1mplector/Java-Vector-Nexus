@@ -73,12 +73,12 @@ exports can have rounded rig values, so the editor allows extra rounding error f
 
 ### Dialogue Cue Markers
 
-Dialogue cue markers placed on the timeline are authoring metadata only — they never become a fired `event {}` block and have zero runtime footprint. Each marker exports as a `@jvn-puppeteer-cue` comment (carrying `time`, `speaker`, `text`, and an optional `id`) plus a human-readable `// cue:` line for quick scanning of the exported file:
+Dialogue cue markers placed on the timeline are authoring metadata only. They never become a fired `event {}` block and have zero runtime footprint. Each marker exports as a `@jvn-puppeteer-cue` comment (carrying `time`, `speaker`, `text`, and an optional `id`) plus a human-readable `// cue:` line for quick scanning of the exported file:
 
 ```jes
 // Puppeteer dialogue cue metadata. Runtime parsers ignore these comments.
 // @jvn-puppeteer-cue time=1200 speaker=Aria text=Wait%2C%20look%20out%21
-// cue: Aria — "Wait, look out!"
+// cue: Aria - "Wait, look out!"
 ```
 
 `speaker` and `text` are URL-encoded on the `@jvn-puppeteer-cue` line so embedded punctuation and newlines round-trip exactly on import; the `// cue:` line is a display-only convenience and collapses any newlines to a single space.
@@ -270,7 +270,7 @@ depth "overlay" {
 
 ### `visible` (Visibility Toggle)
 
-Sets an entity's visibility state as a binary flag. This is an **instant** action — it has no duration or easing.
+Sets an entity's visibility state as a binary flag. This is an **instant** action. It has no duration or easing.
 
 ```jes
 visible "hint_arrow" {
@@ -348,7 +348,7 @@ playAudio "assets/audio/sfx/whoosh.wav" {
 | `channel` | string | auto | Audio channel: `"sound"`, `"music"`, or `"voice"` (auto-detected from `bgm` if omitted) |
 | `fadein` | number | 0 | Fade-in duration in milliseconds (aliases: `fadein_ms`, `fade_in`) |
 
-Audio actions have no `dur` or `easing` — they fire instantly at their timestamp. Puppeteer's exporter writes `volume`, `loop`, and `bgm`. It adds `channel` for voice and other channels that `bgm` cannot express, and `fadein` when the cue fades in.
+Audio actions have no `dur` or `easing`. They fire instantly at their timestamp. Puppeteer's exporter writes `volume`, `loop`, and `bgm`. It adds `channel` for voice and other channels that `bgm` cannot express, and `fadein` when the cue fades in.
 
 ### `event` (Event Cue)
 
@@ -363,9 +363,9 @@ event "expression" {
 
 | Property | Type | Description |
 |----------|------|-------------|
-| (any key) | string | Arbitrary payload entries — all values are strings |
+| (any key) | string | Arbitrary payload entries. All values are strings |
 
-Event actions have no `dur` or `easing` — they fire instantly at their timestamp, like `playAudio`. The Puppeteer editor emits these from `EditorEventCue` entries. At runtime they are delivered through `SceneAccessor.onEventCue(...)`, and the default runtime interop maps built-in cue types onto JES scene sprites or VN scene character/background state.
+Event actions have no `dur` or `easing`. They fire instantly at their timestamp, like `playAudio`. The Puppeteer editor emits these from `EditorEventCue` entries. At runtime they are delivered through `SceneAccessor.onEventCue(...)`, and the default runtime interop maps built-in cue types onto JES scene sprites or VN scene character/background state.
 
 Cues that change the stage have short forms: `expression "hero" { value: "angry" }`, `show "hero" { ... }`, `hide "hero" { }`,
 `replace "hero" { ... }` and `scene { ... }`. Puppeteer writes these if the cue has a target.
@@ -912,7 +912,7 @@ The exporter formats numbers as:
 
 - [Puppeteer Editor Guide](puppeteer-editor-guide.md)
 - [Puppeteer Architecture](puppeteer.md)
-- [Hand-Coding Timelines](../../scripting/timeline/animation/timeline-hand-coding.md) — write animations by hand with 18 examples, time cursor model, and reusable templates
+- [Hand-Coding Timelines](../../scripting/timeline/animation/timeline-hand-coding.md) - write animations by hand with 18 examples, time cursor model, and reusable templates
 - [Timeline Animation (Core)](../../scripting/timeline/animation/timeline-animation.md)
 - [JES Timeline Actions](../../scripting/jes/timeline/jes-timeline.md)
 - [VNS Interop](../../scripting/vns/integration/vns-interop.md)

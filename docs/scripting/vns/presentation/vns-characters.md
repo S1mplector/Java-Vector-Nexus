@@ -339,7 +339,7 @@ And with `[char]` subcommands:
 | `y = 0.0` | Top of screen |
 | `y = 0.85` | Default character baseline |
 | `y = 1.0` | Bottom of screen |
-| `z` (optional) | Layer order integer — higher = drawn in front |
+| `z` (optional) | Layer order integer. Higher = drawn in front |
 
 ### Rendering behavior
 
@@ -388,9 +388,9 @@ hero: Come on, let's go!
 
 ### When to use which
 
-- **Predefined positions** (`center`, `left`, etc.) — standard dialogue scenes, simple staging.
-- **Named `@position`** — recurring custom spots (balcony, throne, podium) reused across multiple commands.
-- **Inline `at x,y`** — one-off precise placements, Puppeteer-style choreography, quick prototyping.
+- **Predefined positions** (`center`, `left`, etc.) - standard dialogue scenes, simple staging.
+- **Named `@position`** - recurring custom spots (balcony, throne, podium) reused across multiple commands.
+- **Inline `at x,y`** - one-off precise placements, Puppeteer-style choreography, quick prototyping.
 
 ---
 
@@ -402,7 +402,7 @@ JVN provides two ways to move characters: the **`[move]` top-level command** and
 
 ### Global Position Mode
 
-By default, characters are in **slot mode**: each `[show]` or `[move]` creates an independent display slot at the target position. The character has no memory of where it was before — it simply appears at the new position with an entrance animation (fade-in from screen edge).
+By default, characters are in **slot mode**: each `[show]` or `[move]` creates an independent display slot at the target position. The character has no memory of where it was before. It simply appears at the new position with an entrance animation (fade-in from screen edge).
 
 **Global position mode** gives a character persistent position memory. When enabled, the engine tracks where the character currently is, and `[move]` produces a **smooth slide tween** from the current position to the target instead of an entrance animation.
 
@@ -425,12 +425,12 @@ By default, characters are in **slot mode**: each `[show]` or `[move]` creates a
 | `[move hero right]` | Removes old slot, creates new slot at RIGHT with entrance fade-in from edge | **Slides** character from LEFT → RIGHT with tween animation |
 | `[show hero right]` while visible at LEFT | Removes LEFT slot, entrance at RIGHT | **Slides** from LEFT → RIGHT (same as `[move]`) |
 | `[hide hero]` | Exit animation | Exit animation |
-| Position after hide + re-show | No memory — always entrance animation | Remembers last position for anchor fallback |
+| Position after hide + re-show | No memory - always entrance animation | Remembers last position for anchor fallback |
 
 #### When to use global mode
 
-- **Use global mode** when characters need to physically move around the scene — stepping forward, switching sides, pacing, confrontation choreography.
-- **Use slot mode** (default) when characters simply appear and disappear at fixed positions — standard dialogue scenes where characters don't need to slide between positions.
+- **Use global mode** when characters need to physically move around the scene - stepping forward, switching sides, pacing, confrontation choreography.
+- **Use slot mode** (default) when characters simply appear and disappear at fixed positions - standard dialogue scenes where characters don't need to slide between positions.
 
 #### Typical pattern
 
@@ -444,13 +444,13 @@ By default, characters are in **slot mode**: each `[show]` or `[move]` creates a
 
 hero: So we meet at last.
 
-# Hero steps forward — smooth slide from left to center
+# Hero steps forward - smooth slide from left to center
 [move hero center determined]
 [wait 300]
 
 villain: You dare approach me?
 
-# Villain also steps forward — face-off
+# Villain also steps forward - face-off
 [move villain center smug]
 
 # Hero retreats
@@ -463,7 +463,7 @@ Without global mode, each `[move]` above would produce an entrance animation ins
 
 Global mode is **per-character** and persists for the duration of the scene (or until explicitly disabled). It survives label jumps within the same scenario. It is saved/restored with save files.
 
-Source: `modules/core/src/main/java/com/jvn/core/vn/VnState.java` — `isCharacterGlobalPositionEnabled()`, `showCharacterAnimated()`
+Source: `modules/core/src/main/java/com/jvn/core/vn/VnState.java`, `isCharacterGlobalPositionEnabled()`, `showCharacterAnimated()`
 
 ---
 
@@ -488,7 +488,7 @@ The simplest way to reposition a visible character:
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `charId` | Yes | Character ID to move |
-| `position` | Yes | Target position — predefined (`left`, `center`, etc.), named `@position`, or `at x,y` |
+| `position` | Yes | Target position - predefined (`left`, `center`, etc.), named `@position`, or `at x,y` |
 | `expression` | No | Expression to switch to after the move |
 | `easing` | No | Easing curve for the animation (see table below) |
 | `durationMs` | No | Duration in ms (default: ~320ms slide / ~200ms entrance) |
@@ -523,10 +523,10 @@ Plus `linear` (constant speed). Source: `modules/core/src/main/java/com/jvn/core
 **In** = accelerate from rest. **Out** = decelerate to rest. **In-Out** = both.
 
 Best picks for character movement:
-- **`ease_out_quad`** — natural deceleration (most common)
-- **`ease_out_back`** — slight overshoot, lively feel
-- **`ease_out_bounce`** — bouncy landing, comedic scenes
-- **`ease_in_out_cubic`** — smooth start and stop, cinematic pans
+- **`ease_out_quad`** - natural deceleration (most common)
+- **`ease_out_back`** - slight overshoot, lively feel
+- **`ease_out_bounce`** - bouncy landing, comedic scenes
+- **`ease_in_out_cubic`** - smooth start and stop, cinematic pans
 
 ---
 
@@ -540,10 +540,10 @@ For advanced choreography beyond basic show/hide, use the `[char]` (or `[charact
 |------------|---------|-------------|
 | `global` | `global_position` | Enable/disable persistent position mode |
 | `at` | `position`, `pos` | Set the character's anchor position (updates memory, shows if global mode) |
-| `move` | — | Animated slide to a new position (with optional expression, easing, duration) |
-| `show` | — | Show character at a position with an expression |
+| `move` | - | Animated slide to a new position (with optional expression, easing, duration) |
+| `show` | - | Show character at a position with an expression |
 | `expression` | `expr` | Change expression without moving |
-| `hide` | — | Animated exit |
+| `hide` | - | Animated exit |
 
 ### Setting anchor position
 
@@ -632,7 +632,7 @@ hero: So we meet at last.
 
 villain: You're braver than I expected.
 
-# Villain steps forward too — face-off at center
+# Villain steps forward too - face-off at center
 [char villain move center smug]
 [wait 200]
 
@@ -718,9 +718,9 @@ These durations are engine defaults and provide a polished feel without explicit
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Layered Character Presets Guide](vns-layered-charpresets.md) — practical guide to `@charlayer` + `@chargroup` + `@charpreset` with asset organization, cross-character refs, editor tooling
-- [Character Display Slots](vns-display-slots.md) — same-position sprite instances with `slot=`, `@displaypreset`, slot-only move/hide, and save/rollback behavior
-- [Movable Character Layer Groups](vns-movable-layer-groups.md) — focused guide for nested movable groups, target names, pivots, and migration patterns
-- [Directives & Declarations](../language/vns-directives.md) — `@character`, `@charimg`, `@charlayer`, `@chargroup`, `@charpreset`, `@displaypreset`
-- [Commands Reference](../language/vns-commands.md) — `[show]`, `[showpreset]`, `[hide]`, `[hidepreset]`, `[char]`
-- [Transitions & Screen Effects](vns-transitions.md) — visual effects that pair with character scenes
+- [Layered Character Presets Guide](vns-layered-charpresets.md) - practical guide to `@charlayer` + `@chargroup` + `@charpreset` with asset organization, cross-character refs, editor tooling
+- [Character Display Slots](vns-display-slots.md) - same-position sprite instances with `slot=`, `@displaypreset`, slot-only move/hide, and save/rollback behavior
+- [Movable Character Layer Groups](vns-movable-layer-groups.md) - focused guide for nested movable groups, target names, pivots, and migration patterns
+- [Directives & Declarations](../language/vns-directives.md) - `@character`, `@charimg`, `@charlayer`, `@chargroup`, `@charpreset`, `@displaypreset`
+- [Commands Reference](../language/vns-commands.md) - `[show]`, `[showpreset]`, `[hide]`, `[hidepreset]`, `[char]`
+- [Transitions & Screen Effects](vns-transitions.md) - visual effects that pair with character scenes

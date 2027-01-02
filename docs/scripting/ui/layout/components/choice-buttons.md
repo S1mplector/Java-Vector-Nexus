@@ -53,9 +53,9 @@ choiceTextXPadding=12
 
 | Key | Default | Range | Description |
 |-----|---------|-------|-------------|
-| `choiceFontFamily` | `SansSerif` | — | Font name or font file |
+| `choiceFontFamily` | `SansSerif` | - | Font name or font file |
 | `choiceFontSize` | `20` | > 0 | Font size |
-| `choiceFontWeight` | `NORMAL` | — | Font weight |
+| `choiceFontWeight` | `NORMAL` | - | Font weight |
 | `choiceTextXPadding` | `20` | ≥ 0 | Margin on both sides of the text in pixels |
 | `choiceTextXAlign` | `0` | 0–1 | Horizontal alignment: 0 left, 0.5 center, 1 right |
 | `choiceTextYAlign` | `-1` | -1 or 0–1 | Vertical alignment: 0 top, 0.5 middle, 1 bottom, or -1 to use the baseline offset |

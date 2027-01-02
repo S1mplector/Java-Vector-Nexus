@@ -83,9 +83,9 @@ cp build/sidebar-previews/sidebar-{dark,light}.png docs/assets/images/sidebars/
 | 11 | Image Attributes Tool | **[sidebar-image-attributes-tool.md](../right/sidebar-image-attributes-tool.md)** | Maintenance | Attribute-based character image assembly |
 | 12 | Scene Lighting Studio | **[sidebar-image-tint-tool.md](../right/sidebar-image-tint-tool.md)** | Chooser | Scene lighting, grading, occlusion, and `.stagepreset` export for VNS/Puppeteer |
 | 13 | Version Control | **[sidebar-version-control.md](../right/sidebar-version-control.md)** | Chooser | Git operations: commit, push, pull, branch, stash |
-| 14 | Timeline Outline | — | Chooser | Find, open and copy timeline blocks |
-| 15 | Editor Settings | — | Chooser | Configure appearance, panels and editor preferences |
-| 16 | Script Editor | — | Legacy, hidden | Search project files, includes and references |
+| 14 | Timeline Outline | - | Chooser | Find, open and copy timeline blocks |
+| 15 | Editor Settings | - | Chooser | Configure appearance, panels and editor preferences |
+| 16 | Script Editor | - | Legacy, hidden | Search project files, includes and references |
 
 ### Adding Panels
 
@@ -161,7 +161,7 @@ Check the file location before sharing a project. Story Map edits belong to the 
 
 ## Related Docs
 
-- [Editor Guide](../../core/editor.md) — main editor layout, editing modes, keyboard shortcuts
-- [Documentation Index](../../../INDEX.md) — complete documentation map
-- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md) — comprehensive Puppeteer usage
-- [Puppeteer JES DSL Reference](../../puppeteer/puppeteer-jes-dsl.md) — exported timeline code syntax
+- [Editor Guide](../../core/editor.md) - main editor layout, editing modes, keyboard shortcuts
+- [Documentation Index](../../../INDEX.md) - complete documentation map
+- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md) - comprehensive Puppeteer usage
+- [Puppeteer JES DSL Reference](../../puppeteer/puppeteer-jes-dsl.md) - exported timeline code syntax

@@ -30,11 +30,11 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 ## Start Here
 
-- [Build System](build-system.md) — commands, targets, runtime cache, release profiles
-- [Deployment & Packaging](deployment.md) — broader packaging strategy, asset bundling, distribution tradeoffs
+- [Build System](build-system.md) - commands, targets, runtime cache, release profiles
+- [Deployment & Packaging](deployment.md) - broader packaging strategy, asset bundling, distribution tradeoffs
 
-- [Game Licensing and JVN Attribution](licensing.md) — optional credit, packaged notices and MPL 2.0 source requirements
-- [License Acceptance and Receipts](license-acceptance.md) — optional local records and verification
+- [Game Licensing and JVN Attribution](licensing.md) - optional credit, packaged notices and MPL 2.0 source requirements
+- [License Acceptance and Receipts](license-acceptance.md) - optional local records and verification
 
 ## Common Routes
 
@@ -76,17 +76,17 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 ## Release Notes
 
-- [What’s New in JVN 0.13.0](whats-new-0.13.0.md) — playtesting, replay and Story Map tracking
-- [What’s New in JVN 0.12.0](whats-new-0.12.0.md) — safer saves, live editing and game distribution
-- [What’s New in JVN 0.11.0](whats-new-0.11.0.md) — offline editing, recovery drafts and safer save migration
-- [What’s New in JVN 0.10.1](whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock
-- [What’s New in JVN 0.10.0](whats-new-0.10.0.md) — self-paced tutorial and desktop game packaging
-- [What's New in JVN 0.9.6](whats-new-0.9.6.md) — watercolor tutorial menus and continuous music
-- [What's New in JVN 0.9.5](whats-new-0.9.5.md) — tutorial title screen and live script examples
-- [What's New in JVN 0.9.4](whats-new-0.9.4.md) — visual layouts, script editing, and the tutorial
-- [What's New in JVN 0.9.3](whats-new-0.9.3.md) — Ginger, choice routing and in-game menus
-- [What's New in JVN 0.9.2](whats-new-0.9.2.md) — Pip tutorial selection and graphite workspace colors
-- [What's New in JVN 0.9.1](whats-new-0.9.1.md) — Build workspace, launch cache and Tutorial Workspace fixes
-- [What's New in JVN 0.9.0](whats-new-0.9.0.md) — desktop installers, Run workspace, and scene lighting
-- [What's New in JVN 0.8.0](whats-new-0.8.0.md) — authoring, asset loading, persistence, and live-reload reliability
-- [What's New in JVN 0.7.0](whats-new-0.7.0.md) — licensing, Settings credit, and release verification
+- [What’s New in JVN 0.13.0](whats-new-0.13.0.md) - playtesting, replay and Story Map tracking
+- [What’s New in JVN 0.12.0](whats-new-0.12.0.md) - safer saves, live editing and game distribution
+- [What’s New in JVN 0.11.0](whats-new-0.11.0.md) - offline editing, recovery drafts and safer save migration
+- [What’s New in JVN 0.10.1](whats-new-0.10.1.md) - consistent sidebar tools and filters that fit the dock
+- [What’s New in JVN 0.10.0](whats-new-0.10.0.md) - self-paced tutorial and desktop game packaging
+- [What's New in JVN 0.9.6](whats-new-0.9.6.md) - watercolor tutorial menus and continuous music
+- [What's New in JVN 0.9.5](whats-new-0.9.5.md) - tutorial title screen and live script examples
+- [What's New in JVN 0.9.4](whats-new-0.9.4.md) - visual layouts, script editing, and the tutorial
+- [What's New in JVN 0.9.3](whats-new-0.9.3.md) - Ginger, choice routing and in-game menus
+- [What's New in JVN 0.9.2](whats-new-0.9.2.md) - Pip tutorial selection and graphite workspace colors
+- [What's New in JVN 0.9.1](whats-new-0.9.1.md) - Build workspace, launch cache and Tutorial Workspace fixes
+- [What's New in JVN 0.9.0](whats-new-0.9.0.md) - desktop installers, Run workspace, and scene lighting
+- [What's New in JVN 0.8.0](whats-new-0.8.0.md) - authoring, asset loading, persistence, and live-reload reliability
+- [What's New in JVN 0.7.0](whats-new-0.7.0.md) - licensing, Settings credit, and release verification

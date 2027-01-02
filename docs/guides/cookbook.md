@@ -160,9 +160,9 @@ narrator: You stand in the village square. Gold: ${gold}
 [show shopkeeper center neutral]
 shopkeeper: Welcome! What can I do for you?
 
-> Buy potion — 30g ({potions, plural, one{# owned} other{# owned}}) [if gold >= 30] -> buy_potion
-> Buy sword — 150g [if gold >= 150 && !sword_bought] -> buy_sword
-> Sell herbs — +20g [if has_herbs] -> sell_herbs
+> Buy potion (30g) ({potions, plural, one{# owned} other{# owned}}) [if gold >= 30] -> buy_potion
+> Buy sword (150g) [if gold >= 150 && !sword_bought] -> buy_sword
+> Sell herbs (+20g) [if has_herbs] -> sell_herbs
 > Leave -> shop_exit
 
 @label buy_potion
@@ -325,7 +325,7 @@ A character with mix-and-match body parts for many expression combinations.
 @charpreset alice embarrassed $base | $eyes_sad | $mouth_smile | $blush
 @charpreset alice studious $base | $eyes_neutral | $mouth_neutral | $glasses
 
-# 7 expressions from 11 layers — combinatorial power!
+# 7 expressions from 11 layers - combinatorial power!
 
 @label start
 [show alice center neutral]
@@ -592,7 +592,7 @@ Strategic save points that auto-save at chapter boundaries.
 @label start
 # Auto-save at chapter start
 [save]
-[hud Chapter 2 — The Forest]
+[hud Chapter 2. The Forest]
 
 narrator: Chapter 2 begins.
 
@@ -625,6 +625,6 @@ narrator: To be continued...
 
 ## Related Docs
 
-- [VNS Scripting Guide](../scripting/vns/overview/vns-scripting.md) — complete language reference
-- [Getting Started](getting-started.md) — first-time setup
-- [Documentation Index](../INDEX.md) — full docs map
+- [VNS Scripting Guide](../scripting/vns/overview/vns-scripting.md) - complete language reference
+- [Getting Started](getting-started.md) - first-time setup
+- [Documentation Index](../INDEX.md) - full docs map

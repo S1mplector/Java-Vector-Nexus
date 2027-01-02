@@ -104,45 +104,45 @@ Each VNS feature area has its own detailed documentation with extensive examples
 
 ### Language Features
 
-- **[Directives & Declarations](../language/vns-directives.md)** — `@scenario`, `@character`, `@background`, `@charimg`, `@charlayer`, `@chargroup`, `@charpreset`, `@displaypreset`, `@position`, `@label`, `@var`, `@define`, `@include`
-- **[Dialogue & Text](../language/vns-dialogue.md)** — colon form, quoted form, inline text effects (`{shake}`, `{wave}`, `{color}`, `{speed}`, `{delay}`), typewriter reveal, skip/auto modes
-- **[Choices & Branching](../language/vns-choices.md)** — multi-line choices, inline choices, conditional visibility, branching patterns (hub, merge, score-gated, nested)
-- **[Variables & Conditions](../language/vns-variables.md)** — set/inc/dec/flag/unflag/clear, condition expressions, if/elif/else/endif blocks, conditional jumps, interpolation
-- **[Text Formatting & ICU](../language/vns-text-formatting.md)** — `${var}` interpolation, `{var, plural, ...}`, `{var, select, ...}`, `{var, number}` formatting
+- **[Directives & Declarations](../language/vns-directives.md)** - `@scenario`, `@character`, `@background`, `@charimg`, `@charlayer`, `@chargroup`, `@charpreset`, `@displaypreset`, `@position`, `@label`, `@var`, `@define`, `@include`
+- **[Dialogue & Text](../language/vns-dialogue.md)** - colon form, quoted form, inline text effects (`{shake}`, `{wave}`, `{color}`, `{speed}`, `{delay}`), typewriter reveal, skip/auto modes
+- **[Choices & Branching](../language/vns-choices.md)** - multi-line choices, inline choices, conditional visibility, branching patterns (hub, merge, score-gated, nested)
+- **[Variables & Conditions](../language/vns-variables.md)** - set/inc/dec/flag/unflag/clear, condition expressions, if/elif/else/endif blocks, conditional jumps, interpolation
+- **[Text Formatting & ICU](../language/vns-text-formatting.md)** - `${var}` interpolation, `{var, plural, ...}`, `{var, select, ...}`, `{var, number}` formatting
 
 ### Systems
 
-- **[Characters & Sprites](../presentation/vns-characters.md)** — character declarations, layered sprites, display slots, movable layer groups, expression presets, positioning, animation, global position mode, layer ordering
-- **[Character Display Slots](../presentation/vns-display-slots.md)** — `slot=`, `@displaypreset`, `[showpreset]`, same-position sprite instances, slot-only move/hide, and save/rollback behavior
-- **[Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md)** — `@chargroup`, nested movable rigs, Puppeteer target names, pivots, and migration from repeated layer lists
-- **[Audio Commands](../presentation/vns-audio.md)** — BGM, SFX, voice, crossfade, seek, pause/resume, visualizer
-- **[Transitions & Screen Effects](../presentation/vns-transitions.md)** — fade/dissolve/crossfade/slide/wipe, particle weather, screen shake, screen flash, UI visibility
-- **[Subroutines & Flow Control](../flow/vns-flow-control.md)** — labels, jumps, call/return, conditionals, script switching, menu navigation
-- **[Interop & Integration](../integration/vns-interop.md)** — JES push/replace/pop, Java reflection calls, inline timelines, menu commands, timeline registry
+- **[Characters & Sprites](../presentation/vns-characters.md)** - character declarations, layered sprites, display slots, movable layer groups, expression presets, positioning, animation, global position mode, layer ordering
+- **[Character Display Slots](../presentation/vns-display-slots.md)** - `slot=`, `@displaypreset`, `[showpreset]`, same-position sprite instances, slot-only move/hide, and save/rollback behavior
+- **[Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md)** - `@chargroup`, nested movable rigs, Puppeteer target names, pivots, and migration from repeated layer lists
+- **[Audio Commands](../presentation/vns-audio.md)** - BGM, SFX, voice, crossfade, seek, pause/resume, visualizer
+- **[Transitions & Screen Effects](../presentation/vns-transitions.md)** - fade/dissolve/crossfade/slide/wipe, particle weather, screen shake, screen flash, UI visibility
+- **[Subroutines & Flow Control](../flow/vns-flow-control.md)** - labels, jumps, call/return, conditionals, script switching, menu navigation
+- **[Interop & Integration](../integration/vns-interop.md)** - JES push/replace/pop, Java reflection calls, inline timelines, menu commands, timeline registry
 
 ### Runtime & State
 
-- **[Scene Lifecycle & State](../runtime/vns-scene-lifecycle.md)** — VnScene node loop, VnState, node types, preflight, character visuals/tweening, screen effects, HUD messages, timeline runners
-- **[Save System](../runtime/vns-save-system.md)** — named slots, autosave, quick save/load, schema migration, JSON format, atomic writes, sidecar thumbnails, RPG passthrough
-- **[Rollback & History](../runtime/vns-rollback-history.md)** — rollback stack, forward/backward, dialogue history backlog, capture/restore
-- **[Settings & Playback Modes](../runtime/vns-settings-modes.md)** — text speed, volumes, skip mode, auto-play, UI hidden, click-reveal, key bindings
-- **[Localization](../runtime/vns-localization.md)** — locale-aware script loading, extracted source-text catalogs, UI string localization, multi-language project structure
+- **[Scene Lifecycle & State](../runtime/vns-scene-lifecycle.md)** - VnScene node loop, VnState, node types, preflight, character visuals/tweening, screen effects, HUD messages, timeline runners
+- **[Save System](../runtime/vns-save-system.md)** - named slots, autosave, quick save/load, schema migration, JSON format, atomic writes, sidecar thumbnails, RPG passthrough
+- **[Rollback & History](../runtime/vns-rollback-history.md)** - rollback stack, forward/backward, dialogue history backlog, capture/restore
+- **[Settings & Playback Modes](../runtime/vns-settings-modes.md)** - text speed, volumes, skip mode, auto-play, UI hidden, click-reveal, key bindings
+- **[Localization](../runtime/vns-localization.md)** - locale-aware script loading, extracted source-text catalogs, UI string localization, multi-language project structure
 
 ### Internals
 
-- **[Parsing Internals](../internals/vns-parsing.md)** — parse pipeline, regex patterns, conditional lowering, error model
-- **[Java + JES Cross Development](../integration/java-jes-cross-development.md)** — hybrid architecture, VNS↔JES↔Java patterns
+- **[Parsing Internals](../internals/vns-parsing.md)** - parse pipeline, regex patterns, conditional lowering, error model
+- **[Java + JES Cross Development](../integration/java-jes-cross-development.md)** - hybrid architecture, VNS↔JES↔Java patterns
 
 ### Architecture & Coordination
 
-- **[VNS ↔ JES Architecture](../integration/vns-jes-architecture.md)** — scene stack coordination, interop routing, bridge lifecycle, timeline runner data flow
+- **[VNS ↔ JES Architecture](../integration/vns-jes-architecture.md)** - scene stack coordination, interop routing, bridge lifecycle, timeline runner data flow
 
 ### Practical Guides
 
-- **[Tutorial: Building a Complete VN](../guides/vns-tutorial.md)** — full step-by-step project from setup to endings and JES minigame integration
-- **[Best Practices & Common Pitfalls](../guides/vns-best-practices.md)** — maintainability patterns, naming conventions, and common mistakes
-- **[Debugging & Troubleshooting](../guides/vns-debugging.md)** — parse/runtime diagnostics, common failure modes, and debugging techniques
-- **[Project Organization & Scaling](../guides/vns-project-organization.md)** — directory conventions, include strategies, and route management for larger projects
+- **[Tutorial: Building a Complete VN](../guides/vns-tutorial.md)** - full step-by-step project from setup to endings and JES minigame integration
+- **[Best Practices & Common Pitfalls](../guides/vns-best-practices.md)** - maintainability patterns, naming conventions, and common mistakes
+- **[Debugging & Troubleshooting](../guides/vns-debugging.md)** - parse/runtime diagnostics, common failure modes, and debugging techniques
+- **[Project Organization & Scaling](../guides/vns-project-organization.md)** - directory conventions, include strategies, and route management for larger projects
 
 ---
 
@@ -199,7 +199,7 @@ narrator: Your current score is ${score}.
 
 **Behavior:**
 - Missing variables resolve to **empty string** (no error).
-- Interpolation happens once per render — no nesting (`${${nested}}` does not work).
+- Interpolation happens once per render. No nesting (`${${nested}}` does not work).
 - VNS also supports ICU-style formatting for plurals, selection, and number formatting: `{varName, plural, one{# item} other{# items}}`.
 
 For advanced formatting (plurals, gender selection, number formatting), see **[Text Formatting & ICU](../language/vns-text-formatting.md)**.
@@ -236,7 +236,7 @@ narrator: You returned with score ${score}.
 [jump bad]
 
 @label good
-narrator: {score, plural, one{# point} other{# points}} — great result!
+narrator: {score, plural, one{# point} other{# points}}. Great result!
 [screen flash 0.5 200 255 215 0]
 [end]
 

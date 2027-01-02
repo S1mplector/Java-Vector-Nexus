@@ -10,7 +10,7 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/LayeredImageVisualizerVi
 
 A `.layersetup` file records which image is currently selected for every layer group in the visualizer. It is a plain-text key=value format that can be version-controlled, shared with teammates, or kept alongside your character assets as a reference preset.
 
-> **Editor-only artifact** — `.layersetup` files are *not* consumed by the JVN runtime. They exist solely for the editor's Layered Image Visualizer.
+> **Editor-only artifact** - `.layersetup` files are *not* consumed by the JVN runtime. They exist solely for the editor's Layered Image Visualizer.
 
 ---
 
@@ -106,15 +106,15 @@ Saved snippet files use names like
 
 ## Use Cases
 
-- **Preset sharing** — commit `.layersetup` files alongside your character assets so other team members can quickly load known-good expressions.
-- **Expression catalog** — export one `.layersetup` per expression to build a reference library.
-- **Script authoring** — use the charpreset export controls to copy or save paste-ready `@charpreset` declarations directly for VNS scripts.
-- **QA snapshots** — export both the `.layersetup` and a composited PNG for visual regression tracking.
+- **Preset sharing** - commit `.layersetup` files alongside your character assets so other team members can quickly load known-good expressions.
+- **Expression catalog** - export one `.layersetup` per expression to build a reference library.
+- **Script authoring** - use the charpreset export controls to copy or save paste-ready `@charpreset` declarations directly for VNS scripts.
+- **QA snapshots** - export both the `.layersetup` and a composited PNG for visual regression tracking.
 
 ---
 
 ## Related Docs
 
-- [Layered Image Visualizer](../sidebars/right/sidebar-layered-image-visualizer.md) — full sidebar documentation
-- [Image Attributes Tool](../sidebars/right/sidebar-image-attributes-tool.md) — attribute-based image assembly
-- [Scene Lighting Studio](../sidebars/right/sidebar-image-tint-tool.md) — scene lighting, grading, occlusion, and stage export
+- [Layered Image Visualizer](../sidebars/right/sidebar-layered-image-visualizer.md) - full sidebar documentation
+- [Image Attributes Tool](../sidebars/right/sidebar-image-attributes-tool.md) - attribute-based image assembly
+- [Scene Lighting Studio](../sidebars/right/sidebar-image-tint-tool.md) - scene lighting, grading, occlusion, and stage export

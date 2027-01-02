@@ -167,7 +167,7 @@ Put `[end]` or a jump before the label of a subroutine, so that the story doesn'
 @label start
 narrator: Before the cutscene.
 [gosub shared_cutscene]
-narrator: After the cutscene — we're back.
+narrator: We're back after the cutscene.
 [end]
 
 @label shared_cutscene
@@ -359,21 +359,21 @@ narrator: It took you ${attempts} attempt(s).
 @label morning
 [set time "morning"]
 [bg town_morning]
-narrator: Day ${day} — Morning.
+narrator: Day ${day}. Morning.
 # ... events ...
 [jump afternoon]
 
 @label afternoon
 [set time "afternoon"]
 [bg town_afternoon]
-narrator: Day ${day} — Afternoon.
+narrator: Day ${day}. Afternoon.
 # ... events ...
 [jump evening]
 
 @label evening
 [set time "evening"]
 [bg town_evening]
-narrator: Day ${day} — Evening.
+narrator: Day ${day}. Evening.
 # ... events ...
 [inc day]
 [if day > 7 goto finale]
@@ -389,7 +389,7 @@ narrator: The final day has come.
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Variables & Conditions](../language/vns-variables.md) — condition expressions
-- [Choices & Branching](../language/vns-choices.md) — choice-driven flow
-- [Commands Reference](../language/vns-commands.md) — full command list
-- [Interop & Integration](../integration/vns-interop.md) — JES/Java integration
+- [Variables & Conditions](../language/vns-variables.md) - condition expressions
+- [Choices & Branching](../language/vns-choices.md) - choice-driven flow
+- [Commands Reference](../language/vns-commands.md) - full command list
+- [Interop & Integration](../integration/vns-interop.md) - JES/Java integration

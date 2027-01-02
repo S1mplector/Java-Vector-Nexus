@@ -54,11 +54,11 @@ Source reference:
 
 ## What's Next
 
-- [VNS Commands Reference](../scripting/vns/language/vns-commands.md) — complete command catalog
-- [VNS Variables & Conditions](../scripting/vns/language/vns-variables.md) — full expression syntax
-- [Characters & Sprites](../scripting/vns/presentation/vns-characters.md) — character display details
-- [Audio Commands](../scripting/vns/presentation/vns-audio.md) — audio system reference
-- [JVN Facets](../scripting/ui/facets.md) — complete reactive interface reference
-- [VNS Interop](../scripting/vns/integration/vns-interop.md) — phone commands and external integration
-- [JES By Example](jes-by-example.md) — the same progressive tutorial series for JES scenes
-- [Cookbook](cookbook.md) — practical recipes for common patterns
+- [VNS Commands Reference](../scripting/vns/language/vns-commands.md) - complete command catalog
+- [VNS Variables & Conditions](../scripting/vns/language/vns-variables.md) - full expression syntax
+- [Characters & Sprites](../scripting/vns/presentation/vns-characters.md) - character display details
+- [Audio Commands](../scripting/vns/presentation/vns-audio.md) - audio system reference
+- [JVN Facets](../scripting/ui/facets.md) - complete reactive interface reference
+- [VNS Interop](../scripting/vns/integration/vns-interop.md) - phone commands and external integration
+- [JES By Example](jes-by-example.md) - the same progressive tutorial series for JES scenes
+- [Cookbook](cookbook.md) - practical recipes for common patterns

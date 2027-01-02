@@ -158,11 +158,11 @@ wait 500    // pause for 500ms
 
 ## Easing Curves
 
-Easing controls the *feel* of motion — whether it starts fast, ends slow, bounces, etc.
+Easing controls the *feel* of motion, whether it starts fast, ends slow, bounces, etc.
 
 | Category | Options |
 |----------|---------|
-| **Linear** | `linear` (default — constant speed) |
+| **Linear** | `linear` (default, constant speed) |
 | **Quadratic** | `ease_in_quad`, `ease_out_quad`, `ease_in_out_quad` |
 | **Cubic** | `ease_in_cubic`, `ease_out_cubic`, `ease_in_out_cubic` |
 | **Quartic** | `ease_in_quart`, `ease_out_quart`, `ease_in_out_quart` |
@@ -174,11 +174,11 @@ Easing controls the *feel* of motion — whether it starts fast, ends slow, boun
 
 **Common choices:**
 
-- `ease_out_cubic` — smooth deceleration (great for character movement)
-- `ease_in_out_quad` — gentle start and end (great for camera pans)
-- `ease_out_back` — slight overshoot (great for UI pop-in effects)
-- `ease_out_elastic` — springy arrival (great for playful animations)
-- `ease_out_bounce` — bouncing arrival (great for impact effects)
+- `ease_out_cubic` - smooth deceleration (great for character movement)
+- `ease_in_out_quad` - gentle start and end (great for camera pans)
+- `ease_out_back` - slight overshoot (great for UI pop-in effects)
+- `ease_out_elastic` - springy arrival (great for playful animations)
+- `ease_out_bounce` - bouncing arrival (great for impact effects)
 
 If you omit `easing`, the default is `linear` (constant speed).
 
@@ -267,7 +267,7 @@ timeline {
 
 ## Instant Actions (dur: 0)
 
-Setting `dur: 0` makes an action complete instantly — useful for teleporting or snapping:
+Setting `dur: 0` makes an action complete instantly, useful for teleporting or snapping:
 
 ```jes
 timeline {
@@ -286,12 +286,12 @@ timeline {
 2. `timeline { }` runs actions sequentially, top to bottom
 3. Core actions: `move`, `fade`, `scale`, `rotate`, `wait`
 4. Use `dur` in milliseconds and optional `easing` on tweens. A pause takes a plain number, as in `wait 500`.
-5. Easing curves control motion feel — `ease_out_*` for natural deceleration, `ease_in_out_*` for smooth arcs
+5. Easing curves control motion feel. Use `ease_out_*` for natural deceleration, `ease_in_out_*` for smooth arcs
 6. `dur: 0` creates instant snaps
 
 ---
 
 ## Next
 
-- [Input Bindings and Call Handlers](04-input-and-call-handlers.md) — keyboard interaction and Java hooks
+- [Input Bindings and Call Handlers](04-input-and-call-handlers.md) - keyboard interaction and Java hooks
 - [Back to Index](../jes-by-example.md)

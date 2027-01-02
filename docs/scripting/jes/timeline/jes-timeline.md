@@ -1,6 +1,6 @@
 # JES Timeline & Actions
 
-Complete reference for JES timeline blocks — scripted animation sequences, entity tweens, camera control, audio, branching, and composite actions.
+Complete reference for JES timeline blocks, including scripted animation sequences, entity tweens, camera control, audio, branching, and composite actions.
 
 Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene2D.java`
 
@@ -296,7 +296,7 @@ cameraFollow "hero"
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `target` | — | Entity name to follow |
+| `target` | - | Entity name to follow |
 | `lerp` | 0.2 | Smoothing factor (lower = smoother) |
 | `offsetX` | 0 | Camera offset from target |
 | `offsetY` | 0 | Camera offset from target |
@@ -644,15 +644,15 @@ call "return" { label: "after_game" score: 1200 rank: "S" }
 ```
 
 Built-in call handlers:
-- `warpMap` — teleport player to tile/position
-- `useItem` — use an inventory item
-- `giveItem` — add item to inventory
-- `takeItem` — remove item from inventory
-- `equipItem` / `unequipItem` — manage equipment
-- `attack` — apply damage between entities
-- `setLabelText` — update a Label2D's text
-- `removeEntity` — remove an entity from the scene
-- `resetBalls` — reset all entities to spawn positions
+- `warpMap` - teleport player to tile/position
+- `useItem` - use an inventory item
+- `giveItem` - add item to inventory
+- `takeItem` - remove item from inventory
+- `equipItem` / `unequipItem` - manage equipment
+- `attack` - apply damage between entities
+- `setLabelText` - update a Label2D's text
+- `removeEntity` - remove an entity from the scene
+- `resetBalls` - reset all entities to spawn positions
 
 ---
 
@@ -673,9 +673,9 @@ All tween actions support an `easing` property. Available types:
 | **Bounce** | `ease_in_bounce`, `ease_out_bounce`, `ease_in_out_bounce` |
 
 **Quick guide:**
-- `ease_in_*` — starts slow, ends fast
-- `ease_out_*` — starts fast, ends slow (most natural for UI)
-- `ease_in_out_*` — slow at both ends, fast in middle
+- `ease_in_*` - starts slow, ends fast
+- `ease_out_*` - starts fast, ends slow (most natural for UI)
+- `ease_in_out_*` - slow at both ends, fast in middle
 
 ### Parameterized Easing Literals
 

@@ -5,17 +5,17 @@
 > [Complete Index](../INDEX.md), and [Maintenance Guide](../MAINTENANCE.md) for present-day structure.
 >
 > **Status as of 2026-08-18:**
-> - P0 — Platform runtime docs: **resolved.** `docs/runtime/platforms/` now covers android-runtime,
+> - P0 - Platform runtime docs: **resolved.** `docs/runtime/platforms/` now covers android-runtime,
 >   ios-runtime, web-runtime, and swing-runtime, and `docs/architecture/core/render-api.md` exists.
-> - P0 — `Character2D` → `CharacterEntity2D` symbol drift: **resolved** in the flagged pages.
-> - P1 — INDEX.md anchor mismatches: **resolved**; no matches remain for the cited anchors.
-> - P1 — Stale generated screenshots: **resolved.** A full batch run of
+> - P0 - `Character2D` → `CharacterEntity2D` symbol drift: **resolved** in the flagged pages.
+> - P1 - INDEX.md anchor mismatches: **resolved**; no matches remain for the cited anchors.
+> - P1 - Stale generated screenshots: **resolved.** A full batch run of
 >   `./gradlew :editor:generateDocsScreenshots` on 2026-08-18 refreshed every generated screenshot
 >   page, including the previously stale puppeteer, image-attributes, layout-launcher,
 >   puppeteer-launcher, version-control, vns-diagnostics, welcome-center, and image-tint pages.
-> - P2 — Missing sidebar file reference (`sidebar-audio-synth-controls.md`): **resolved**; the
+> - P2 - Missing sidebar file reference (`sidebar-audio-synth-controls.md`): **resolved**; the
 >   dangling reference no longer exists in `sidebar-utilities.md`.
-> - P2 — Plugin module docs: the module cross-walk below predates `plugin-api`, `plugin-runtime`,
+> - P2 - Plugin module docs: the module cross-walk below predates `plugin-api`, `plugin-runtime`,
 >   and `plugin-example`; all three are now documented under [Plugins](../plugins/README.md), so
 >   the "16 modules" baseline in this report is out of date. Treat the module counts and percentages
 >   throughout this report as 2026-05-14 figures only.
@@ -53,24 +53,24 @@ The JVN documentation tree is **fundamentally sound** with strong coverage of co
 
 | Module | Package | Coverage | Risk | Suggested Doc Home |
 |--------|---------|----------|------|-------------------|
-| **render-api** | `com.jvn.render` | 0% | CRITICAL—abstraction layer for all graphics backends | `docs/architecture/core/render-api.md` |
-| **android-runtime** | `com.jvn.android` | 0% | CRITICAL—mobile deployment unsupported in docs | `docs/runtime/platforms/android-runtime.md` |
-| **ios-runtime** | `com.jvn.ios` | 0% | CRITICAL—mobile deployment unsupported in docs | `docs/runtime/platforms/ios-runtime.md` |
-| **web-runtime** | `com.jvn.web` | 0% | CRITICAL—web deployment missing entirely | `docs/runtime/platforms/web-runtime.md` |
+| **render-api** | `com.jvn.render` | 0% | CRITICAL - abstraction layer for all graphics backends | `docs/architecture/core/render-api.md` |
+| **android-runtime** | `com.jvn.android` | 0% | CRITICAL - mobile deployment unsupported in docs | `docs/runtime/platforms/android-runtime.md` |
+| **ios-runtime** | `com.jvn.ios` | 0% | CRITICAL - mobile deployment unsupported in docs | `docs/runtime/platforms/ios-runtime.md` |
+| **web-runtime** | `com.jvn.web` | 0% | CRITICAL - web deployment missing entirely | `docs/runtime/platforms/web-runtime.md` |
 
 ### Moderate Gaps: Alternative Backends
 
 | Module | Package | Coverage | Risk | Suggested Doc Home |
 |--------|---------|----------|------|-------------------|
-| **swing** | `com.jvn.swing` | 0% | MODERATE—alternative to FX, not mentioned | `docs/runtime/platforms/swing-runtime.md` |
+| **swing** | `com.jvn.swing` | 0% | MODERATE - alternative to FX, not mentioned | `docs/runtime/platforms/swing-runtime.md` |
 
 ### Documentation-Free Modules (By Design)
 
 These modules are internal or example code, no user-facing docs required:
 
-- `testkit` — test utilities
-- `clojure-utils` — internal language bindings
-- `demo-game` — example project
+- `testkit` - test utilities
+- `clojure-utils` - internal language bindings
+- `demo-game` - example project
 
 ### Sub-Package Gaps (Within Documented Modules)
 
@@ -103,8 +103,8 @@ In `core` (the largest module, 183 files), these 5+ file packages lack dedicated
 **Symbol:** `Character2D` → `CharacterEntity2D`
 
 - **Found In:** 
-  - `docs/architecture/core/2d-engine.md` — component reference table (line ~46)
-  - `docs/scripting/jes/overview/jes-scripting.md` — component reference table
+  - `docs/architecture/core/2d-engine.md` - component reference table (line ~46)
+  - `docs/scripting/jes/overview/jes-scripting.md` - component reference table
 - **Current Location:** `modules/core/src/main/java/com/jvn/core/scene2d/CharacterEntity2D.java`
 - **Status:** Both docs use outdated name
 - **Fix:** Simple search/replace in 2 files
@@ -114,7 +114,7 @@ In `core` (the largest module, 183 files), these 5+ file packages lack dedicated
 
 **Symbol:** `PhysicsBody2D`
 
-- **Found In:** `docs/architecture/core/2d-engine.md` — component table, listed as "Physics body: AABB or circle..."
+- **Found In:** `docs/architecture/core/2d-engine.md` - component table, listed as "Physics body: AABB or circle..."
 - **Issue:** This class does not exist as a distinct entity. Physics in JES is via `RigidBody2D` in core and wrapped via JES extensions.
 - **Resolution Options:**
   1. Remove the row (if it's truly not a JES component)
@@ -134,7 +134,7 @@ All other 62 symbols (Engine, VnScene, JesScene2D, Scene2D, Camera2D, etc.) are 
 
 #### Category 1: Image Asset References (189 links)
 
-**Status:** NOT BROKEN — assets found ✓
+**Status:** NOT BROKEN (assets found ✓)
 
 All image references point to existing files in `docs/assets/images/`. The paths are correct. However, the image references in generated files use paths like `../../assets/images/...`, which may fail to render if the docs are served from a different context (e.g., a docs site or different URL structure). This is a **rendering issue, not a broken-link issue**.
 
@@ -149,7 +149,7 @@ All image references point to existing files in `docs/assets/images/`. The paths
 |---|---|---|---|---|
 | Line 42 | `#stagepreset--stage-lighting-preset` | `#stagepreset-stage-lighting-preset` | `vns-directives.md` | BROKEN |
 | Line 43 | `#stage-lighting` | Needs verification | `vns-commands.md` | NEEDS CHECK |
-| N/A | (Need to verify other workflow links) | — | various | NEEDS AUDIT |
+| N/A | (Need to verify other workflow links) | - | various | NEEDS AUDIT |
 
 **Root Cause:** Markdown anchor generation rules (lowercase, spaces→hyphens, special char handling) differ from what the doc author expected.
 
@@ -171,9 +171,9 @@ All image references point to existing files in `docs/assets/images/`. The paths
 
 ### Valid Links
 
-- All "Fast Routes" in docs/README.md — VALID ✓
-- All "Common Workflows" in docs/INDEX.md — FILES EXIST ✓ (but see anchor issue above)
-- All cross-references between major doc areas — VALID ✓
+- All "Fast Routes" in docs/README.md - VALID ✓
+- All "Common Workflows" in docs/INDEX.md - FILES EXIST ✓ (but see anchor issue above)
+- All cross-references between major doc areas - VALID ✓
 
 ### Link Verdict
 
@@ -208,9 +208,9 @@ All image references point to existing files in `docs/assets/images/`. The paths
 
 ### Staleness Severity
 
-- **>60 Days (12 files):** March 6 batch — 70 days stale. Likely out of sync with current UI.
-- **30-60 Days (5 files):** April 6 batch — 38 days stale. Possible UI drift.
-- **<30 Days (2 files):** Help Center (8 days), Story Map (5 days) — current.
+- **>60 Days (12 files):** March 6 batch - 70 days stale. Likely out of sync with current UI.
+- **30-60 Days (5 files):** April 6 batch - 38 days stale. Possible UI drift.
+- **<30 Days (2 files):** Help Center (8 days), Story Map (5 days) - current.
 
 ### Root Cause
 
@@ -251,9 +251,9 @@ These areas lack docs or have minimal coverage:
 ### Recent Commits Affecting Docs
 
 From git log:
-- Commit cfdc7afa (May 14): "Add platform runtimes and web/mobile export tasks" — **0 docs added**
-- Commit f8a039f1 (May 12): "Use SLF4J logging; add ErrorProne & core APIs" — **0 docs added**
-- Commit 11c239b2-ba51a3d9 (May 7-13): Editor UI enhancements — docs generated but stale
+- Commit cfdc7afa (May 14): "Add platform runtimes and web/mobile export tasks" - **0 docs added**
+- Commit f8a039f1 (May 12): "Use SLF4J logging; add ErrorProne & core APIs" - **0 docs added**
+- Commit 11c239b2-ba51a3d9 (May 7-13): Editor UI enhancements - docs generated but stale
 
 **Pattern:** Code is being added faster than docs. Platform runtimes especially are undocumented.
 
@@ -308,12 +308,12 @@ All "Common Workflows" in docs/INDEX.md were validated. Status:
 
 1. **Approve Phase 0 audit findings** (this document)
 2. **Create Phase 1 plan** breaking the P0/P1/P2 issues into individual tasks:
-   - `01-platform-runtimes.md` — render-api, android-runtime, ios-runtime, web-runtime docs
-   - `02-symbol-drift.md` — fix Character2D and PhysicsBody2D references
-   - `03-broken-links.md` — fix anchor mismatches and missing sidebar file
-   - `04-screenshots.md` — refresh stale generated files
-   - `05-new-topics.md` — core sub-package API docs
-   - `06-doc-lint-ci.md` — add automated guardrails to CI
+   - `01-platform-runtimes.md` - render-api, android-runtime, ios-runtime, web-runtime docs
+   - `02-symbol-drift.md` - fix Character2D and PhysicsBody2D references
+   - `03-broken-links.md` - fix anchor mismatches and missing sidebar file
+   - `04-screenshots.md` - refresh stale generated files
+   - `05-new-topics.md` - core sub-package API docs
+   - `06-doc-lint-ci.md` - add automated guardrails to CI
 3. **Begin Phase 2** (fix existing pages in place) starting with symbol drift fixes (5 min)
 4. **Begin Phase 3** (fill largest gaps) starting with platform runtime docs
 

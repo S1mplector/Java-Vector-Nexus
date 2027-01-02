@@ -72,6 +72,6 @@ See [JES Scenes & Entities](../../../scripting/jes/scene/jes-scenes-entities.md)
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Editor Guide](../../core/editor.md) — main editor layout and modes
-- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md) — Puppeteer animation editing (uses its own KeyframeEditor for animation properties)
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Editor Guide](../../core/editor.md) - main editor layout and modes
+- [Puppeteer Editor Guide](../../puppeteer/puppeteer-editor-guide.md) - Puppeteer animation editing (uses its own KeyframeEditor for animation properties)

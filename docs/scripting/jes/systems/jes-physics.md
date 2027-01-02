@@ -54,8 +54,8 @@ entity "objectName" {
 | `static` | false | If true, body does not move |
 | `sensor` | false | If true, detects overlap without physical response |
 | `vx`, `vy` | 0 | Initial velocity |
-| `color` | — | Body fill color |
-| `onTrigger` | — | Call name for sensor overlaps, defaults to `sensorHit` |
+| `color` | - | Body fill color |
+| `onTrigger` | - | Call name for sensor overlaps, defaults to `sensorHit` |
 
 ---
 
@@ -188,8 +188,8 @@ entity "pocket" {
 ```
 
 The callback receives props including:
-- `other` — name of the other entity involved
-- `sensor` — name of the sensor entity
+- `other` - name of the other entity involved
+- `sensor` - name of the sensor entity
 
 The two names are present only for registered bodies. Unnamed spawned bodies can leave `other` absent.
 
@@ -265,8 +265,8 @@ Use this for body intersections in Java. The built-in AI checks line of sight se
 
 For tile map collision (Character2D movement), see [Tilemaps & Maps](jes-tilemaps.md). Tile collision and physics body collision are separate systems:
 
-- **Tile collision** — grid-based, used by `Character2D` movement, `moveHero`, and AI pathfinding
-- **Physics collision** — continuous rigid body simulation with `PhysicsBody2D` components
+- **Tile collision** - grid-based, used by `Character2D` movement, `moveHero`, and AI pathfinding
+- **Physics collision** - continuous rigid body simulation with `PhysicsBody2D` components
 
 ---
 
@@ -365,6 +365,6 @@ scene "PoolTable" {
 ## Related Docs
 
 - [JES Overview](../overview/jes-scripting.md)
-- [Component Reference](../scene/components.md) — `PhysicsBody2D`
-- [Tilemaps & Maps](jes-tilemaps.md) — tile-based collision
+- [Component Reference](../scene/components.md) - `PhysicsBody2D`
+- [Tilemaps & Maps](jes-tilemaps.md) - tile-based collision
 - [Scenes & Entities](../scene/jes-scenes-entities.md)

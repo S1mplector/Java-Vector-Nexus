@@ -186,7 +186,7 @@ aria: I'm so glad to see you all!
 aria: Now, let me check my notes...
 
 [show aria center surprised]
-aria: Wait — the test is TODAY?!
+aria: Wait, the test is TODAY?!
 
 [show aria center worried]
 aria: I really should have studied more...
@@ -365,7 +365,7 @@ This is equivalent to declaring three `@charlayer` entries and one `@charpreset`
 For projects with many characters, extract all declarations into a shared header file:
 
 ```vns
-# characters/aria_layers.vns — Aria's layer & preset declarations
+# characters/aria_layers.vns - Aria's layer & preset declarations
 @character aria "Aria"
 
 @charlayer aria base            assets/characters/aria/base/body.png
@@ -402,7 +402,7 @@ Layer presets can include or exclude optional layers to create variants with acc
 ```vns
 # Without glasses
 @charpreset aria neutral     $base | $eyes_neutral | $mouth_neutral | $brow_neutral
-# With glasses — same expression but add the glasses layer on top
+# With glasses - same expression but add the glasses layer on top
 @charpreset aria neutral_gl  $base | $eyes_neutral | $mouth_neutral | $brow_neutral | $glasses
 ```
 
@@ -457,7 +457,7 @@ runtime.
 3. Paste the `@charlayer` declarations into your script header
 4. Change the layer selections (e.g., switch to happy eyes + smile mouth)
 5. Export as `@charpreset only`, **Copy Charpreset**, or **Save Charpreset**
-6. Paste just the `@charpreset` line — the `@charlayer` declarations are already in the header
+6. Paste just the `@charpreset` line. The `@charlayer` declarations are already in the header
 
 The **Randomize** button is useful for discovering interesting expression combinations you might not have considered.
 
@@ -610,9 +610,9 @@ aria: Now where did I put that notebook...
 
 | Scenario | Recommended Approach |
 |----------|---------------------|
-| Character has < 5 expressions | `@charimg` with single images — simpler, less overhead |
-| Character has 5+ expressions with shared body | `@charlayer` + `@charpreset` — saves art time |
-| Facial parts need to move together in Puppeteer | `@chargroup` — author once, animate the group target |
+| Character has < 5 expressions | `@charimg` with single images - simpler, less overhead |
+| Character has 5+ expressions with shared body | `@charlayer` + `@charpreset` saves art time |
+| Facial parts need to move together in Puppeteer | `@chargroup` - author once, animate the group target |
 | One-off layered expression | `@charimg` with pipe-separated paths |
 | Shared accessories across characters | Cross-character `$charId.layerId` references |
 | Large team / many characters | Header file pattern with `@include` |
@@ -622,10 +622,10 @@ aria: Now where did I put that notebook...
 
 ## Related Docs
 
-- [Characters & Sprites](vns-characters.md) — full character system: positions, motion, framing, save/load
-- [Movable Character Layer Groups](vns-movable-layer-groups.md) — focused guide for `@chargroup`, nested groups, Puppeteer targets, and migration from repeated layer lists
-- [Directives & Declarations](../language/vns-directives.md) — `@charimg`, `@charlayer`, `@chargroup`, `@charpreset` syntax reference
-- [Commands Reference](../language/vns-commands.md) — `[show]`, `[hide]`, `[char]` commands
-- [Layered Image Visualizer](../../../editor/sidebars/right/sidebar-layered-image-visualizer.md) — editor tool for exploring layered sprites
-- [Image Attributes Tool](../../../editor/sidebars/right/sidebar-image-attributes-tool.md) — editor tool for attribute-based image assembly
-- [Puppeteer Launcher](../../../editor/sidebars/right/sidebar-puppeteer-launcher.md) — live scene preview understands layered presets
+- [Characters & Sprites](vns-characters.md) - full character system: positions, motion, framing, save/load
+- [Movable Character Layer Groups](vns-movable-layer-groups.md) - focused guide for `@chargroup`, nested groups, Puppeteer targets, and migration from repeated layer lists
+- [Directives & Declarations](../language/vns-directives.md) - `@charimg`, `@charlayer`, `@chargroup`, `@charpreset` syntax reference
+- [Commands Reference](../language/vns-commands.md) - `[show]`, `[hide]`, `[char]` commands
+- [Layered Image Visualizer](../../../editor/sidebars/right/sidebar-layered-image-visualizer.md) - editor tool for exploring layered sprites
+- [Image Attributes Tool](../../../editor/sidebars/right/sidebar-image-attributes-tool.md) - editor tool for attribute-based image assembly
+- [Puppeteer Launcher](../../../editor/sidebars/right/sidebar-puppeteer-launcher.md) - live scene preview understands layered presets

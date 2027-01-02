@@ -53,7 +53,7 @@ draw-call signals during an interactive test.
 
 The HUD's `Draws` line reports total per-frame draw calls, with the `char` figure
 breaking out draws spent on character sprites and layered-expression crossfades
-(everything else — background, particles, audio visualizer — falls under the total but
+(everything else, including the background, particles and audio visualizer, falls under the total but
 outside `char`). A high `char` count relative to the total points to expensive layered
 character scenes (many visible characters, or characters mid-expression-crossfade with
 several layers each) as the main cost; a high total with a low `char` count instead

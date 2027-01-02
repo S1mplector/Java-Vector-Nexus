@@ -301,7 +301,7 @@ Lives at `config/menu/layouts/<id>.layout`.
 ```properties
 # ──────────────────────────────────────────────
 # config/menu/layouts/default.layout
-# Full annotated example — Main menu list layout
+# Full annotated example - Main menu list layout
 # ──────────────────────────────────────────────
 
 # Where the item list starts vertically (fraction of screen height, >= 0)
@@ -328,7 +328,7 @@ titleY=0.14
 - `lineHeight` and `hintsBottomMargin` are in pixels.
 - `listWidthFactor` is clamped to 0.1–1.0.
 - `textAlign` accepts only `left`, `center`, or `right`.
-- `titleY` is optional — omit it entirely if the screen has no title.
+- `titleY` is optional. Omit it entirely if the screen has no title.
 
 **Built-in layout presets:**
 
@@ -359,7 +359,7 @@ Lives at `config/menu/styles/<id>.style`.
 ```properties
 # ──────────────────────────────────────────────
 # config/menu/styles/default.style
-# Full annotated example — Main menu visual style
+# Full annotated example - Main menu visual style
 # ──────────────────────────────────────────────
 
 # ── Item Text Colors ──
@@ -477,7 +477,7 @@ Lives at `config/menu/menus/<id>.menu`.
 ```properties
 # ──────────────────────────────────────────────
 # config/menu/menus/main.menu
-# Full annotated example — Main menu screen
+# Full annotated example - Main menu screen
 # ──────────────────────────────────────────────
 
 # (optional) Inherit all properties from another menu screen
@@ -618,7 +618,7 @@ styles=default,submenu,slot
 - IDs in `layouts` correspond to `config/menu/layouts/<id>.layout` files.
 - IDs in `styles` correspond to `config/menu/styles/<id>.style` files.
 - The engine also auto-discovers files by scanning the `config/menu/` directories,
-  so the registry is not strictly required — but it gives you explicit control over
+  so the registry is not strictly required, but it gives you explicit control over
   load order and avoids ambiguity.
 
 **Fallback paths for the registry** (first match wins):
@@ -649,7 +649,7 @@ styles=default,submenu,slot
 1. Check the file is in the correct directory (see File Map above).
 2. Confirm the file extension matches: `.layout`, `.style`, `.menu`, or `.registry`.
 3. Make sure the ID is listed in `menu.registry` (or the file is in a discoverable path).
-4. Re-run the project — layout files are loaded at startup, not hot-reloaded.
+4. Re-run the project. Layout files are loaded at startup, not hot-reloaded.
 
 ### Problem: "Value clamped" or "Invalid value" warnings
 
@@ -676,7 +676,7 @@ key tables in this guide. Common typos:
 
 **Fix:**
 1. Either add `items=id1,id2,id3` explicitly, or ensure `item.<id>.label` keys exist.
-2. Check for typos in item IDs — the ID in `items=` must match the `item.<id>.` prefix exactly.
+2. Check for typos in item IDs. The ID in `items=` must match the `item.<id>.` prefix exactly.
 
 ### Problem: "OPEN_MENU action requires a target"
 
@@ -719,7 +719,7 @@ script-specific behavior.
    textBoxY=0.70
    ```
 
-3. **Version control everything.** Layout files are plain text — perfect for Git. Commit
+3. **Version control everything.** Layout files are plain text. Perfect for Git. Commit
    early and often.
 
 4. **Use the registry.** Even though the engine auto-discovers files, an explicit
@@ -731,7 +731,7 @@ script-specific behavior.
 6. **Use default values as a starting point.** Don't set every key. Start with the engine
    defaults and override only what you need. This keeps files short and maintainable.
 
-7. **Name files by their ID.** `main.menu`, `default.layout`, `default.style` — the file
+7. **Name files by their ID.** `main.menu`, `default.layout`, `default.style`. The file
    name (minus extension) is the ID the engine uses.
 
 8. **Test at multiple resolutions.** Fractional values (`textBoxY`, `listYStart`) scale

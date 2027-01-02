@@ -45,15 +45,15 @@ The Storyboard Overlay is a sidebar panel that scans a storyboard folder, lists 
 
 ### 1. Source Configuration
 
-- **Folder field** — shows the active storyboard directory (auto-detected or manual)
-- **Browse** — opens a directory chooser
-- **Auto** — clears the manual override and returns to automatic discovery
-- **Refresh** — rescans the folder for new/changed frames
+- **Folder field** shows the active storyboard directory (auto-detected or manual)
+- **Browse** opens a directory chooser
+- **Auto** clears the manual override and returns to automatic discovery
+- **Refresh** - rescans the folder for new/changed frames
 
 ### 2. Frame Browser
 
-- **Filter field** — live case-insensitive substring match on filenames
-- **Frame list** — scrollable list with filename-first rows and the parent folder path underneath
+- **Filter field** - live case-insensitive substring match on filenames
+- **Frame list** - scrollable list with filename-first rows and the parent folder path underneath
 - Click to select; the selected frame is composited over the preview
 
 Keyboard support:
@@ -67,27 +67,27 @@ Keyboard support:
 
 ### 3. Preview & Controls
 
-- **Preview image** — larger thumbnail of the selected frame
-- **Path label** — absolute path to the selected image
-- **Metadata label** — image dimensions, viewport fit status, and selected frame index
-- **Previous / Next** buttons — navigate frames sequentially
-- **Jump To Match** — snap to the strongest scene-aware storyboard candidate
-- **Reveal Frame** — open the selected image file outside the editor
-- **Crop Mode** — enters explicit crop drawing mode for the selected frame
-- **Crop preview** — while crop mode is active, drag over the preview image to draw a dashed crop rectangle
-- **Apply Crop** — saves the current crop rectangle and exits crop mode
-- **Exit Crop** — leaves crop mode without applying the current draft
-- **Show selected crop only** — composites only the saved crop while preserving full-frame preview context when off
-- **Full Screen Crop** — opens a large crop selector for more precise source rectangles
-- **Clear Crop** — removes the saved crop for the selected frame
-- **Preview drag** — drag the storyboard image in the live JES/VNS preview to adjust X and Y offsets
+- **Preview image** - larger thumbnail of the selected frame
+- **Path label** - absolute path to the selected image
+- **Metadata label** - image dimensions, viewport fit status, and selected frame index
+- **Previous / Next** buttons navigate frames sequentially
+- **Jump To Match** - snap to the strongest scene-aware storyboard candidate
+- **Reveal Frame** - open the selected image file outside the editor
+- **Crop Mode** - enters explicit crop drawing mode for the selected frame
+- **Crop preview** - while crop mode is active, drag over the preview image to draw a dashed crop rectangle
+- **Apply Crop** saves the current crop rectangle and exits crop mode
+- **Exit Crop** - leaves crop mode without applying the current draft
+- **Show selected crop only** - composites only the saved crop while preserving full-frame preview context when off
+- **Full Screen Crop** opens a large crop selector for more precise source rectangles
+- **Clear Crop** - removes the saved crop for the selected frame
+- **Preview drag** - drag the storyboard image in the live JES/VNS preview to adjust X and Y offsets
 
 ### 4. Overlay Settings
 
-- **Show overlay in preview** — checkbox to enable/disable compositing
-- **Follow active scene** — automatically reselects the best frame match when the active JES/VNS tab changes
-- **Opacity slider** — 5% to 100% with live numeric readout
-- **Mode / Game / Board / Scale / Offset** — advanced mapping controls for fitting storyboard frames whose canvas differs from the project viewport
+- **Show overlay in preview** - checkbox to enable/disable compositing
+- **Follow active scene** - automatically reselects the best frame match when the active JES/VNS tab changes
+- **Opacity slider** - 5% to 100% with live numeric readout
+- **Mode / Game / Board / Scale / Offset** - advanced mapping controls for fitting storyboard frames whose canvas differs from the project viewport
 - **Board dimensions** default to the selected image dimensions until explicitly changed with the fields or setup buttons
 
 ---
@@ -131,9 +131,9 @@ State is restored automatically when the panel reopens.
 
 The overlay communicates with the preview via a `StoryboardOverlayState` callback and now also receives the active script file from the editor so it can compute probable storyboard matches:
 
-- **Image** — the selected `Image` object (or null when disabled)
-- **Opacity** — the current opacity value (0.05–1.0)
-- **Enabled** — whether the overlay should be drawn
+- **Image** - the selected `Image` object (or null when disabled)
+- **Opacity** - the current opacity value (0.05–1.0)
+- **Enabled** - whether the overlay should be drawn
 
 The preview renderer receives this state and composites the overlay image over the scene content at the configured opacity. The image is drawn into the same fitted preview rectangle as the active JES or VNS render, so the overlay does not drift into letterbox space or a separate board-page layout.
 
@@ -157,6 +157,6 @@ Use **Jump To Match** when you want to resync the frame list manually without ch
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Editor Guide](../../core/editor.md) — main editor layout
-- [VNS Preview Virtual Viewport](../../core/editor.md#vns-preview-virtual-viewport) — resolution-aware preview rendering
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Editor Guide](../../core/editor.md) - main editor layout
+- [VNS Preview Virtual Viewport](../../core/editor.md#vns-preview-virtual-viewport) - resolution-aware preview rendering

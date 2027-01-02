@@ -12,7 +12,7 @@ Alternative Java Swing rendering backend for the JVN engine. Provides a lightwei
 
 ## Dependencies
 
-- `:core` — engine abstractions, scene graph
+- `:core` - engine abstractions, scene graph
 
 ## Build
 

@@ -28,15 +28,15 @@ always fractions of its width.
 | `listYStart` | 0.38 | ≥ 0 | Position of the first item. Its button begins 70% of `lineHeight` above this point. |
 | `lineHeight` | 62 | > 0 | Distance from one item to the next in pixels. The button itself is 92% as high. |
 | `listWidthFactor` | 0.36 | 0.1–1 | Width of the items (fraction) |
-| `listXCenter` | — | 0–1 | Horizontal center of the items. Without it, `textAlign` also decides where the list is. |
+| `listXCenter` | - | 0–1 | Horizontal center of the items. Without it, `textAlign` also decides where the list is. |
 | `textAlign` | `center` | `left`, `center`, `right` | Alignment of the labels within the items. Without `listXCenter`, `left` and `right` put the list at that edge of the screen. |
-| `maxVisibleItems` | — | > 0 | Saves on a page of the load menu, or lines on a page of the history. Other menus ignore it. |
+| `maxVisibleItems` | - | > 0 | Saves on a page of the load menu, or lines on a page of the history. Other menus ignore it. |
 | `titleY` | 0.16 | ≥ 0 | Baseline of the title |
-| `titleX` | — | 0–1 | Horizontal center of the title. Overrides `titleAlign`. |
+| `titleX` | - | 0–1 | Horizontal center of the title. Overrides `titleAlign`. |
 | `titleAlign` | `center` | `left`, `center`, `right` | Alignment of the title on the screen |
 | `subtitleGap` | 12 | ≥ 0 | Extra distance between title and subtitle in pixels |
 | `hintsBottomMargin` | 32 | ≥ 0 | Distance from the bottom edge to the hints' baseline in pixels |
-| `hintsX` | — | 0–1 | Horizontal center of the hints. Overrides `hintsAlign`. |
+| `hintsX` | - | 0–1 | Horizontal center of the hints. Overrides `hintsAlign`. |
 | `hintsAlign` | `center` | `left`, `center`, `right` | Alignment of the hints on the screen |
 
 `listWidth` is an old name of `listWidthFactor` and still works, with a warning.

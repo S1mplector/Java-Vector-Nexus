@@ -98,8 +98,8 @@ A spritesheet is a single image containing all animation frames arranged in a gr
 
 ### Size Relationship
 
-- `frameW` / `frameH` — the size of each frame **in the image file** (the source rectangle)
-- `drawW` / `drawH` — the size **on screen** (can be different for scaling)
+- `frameW` / `frameH` - the size of each frame **in the image file** (the source rectangle)
+- `drawW` / `drawH` - the size **on screen** (can be different for scaling)
 - Example: 16×16 pixel art frames drawn at 48×48 = 3x upscale
 
 ---
@@ -310,5 +310,5 @@ scene "Village" {
 
 ## Next
 
-- [Tilemap World](07-tilemap-world.md) — tile-based levels with collision and triggers
+- [Tilemap World](07-tilemap-world.md) - tile-based levels with collision and triggers
 - [Back to Index](../jes-by-example.md)

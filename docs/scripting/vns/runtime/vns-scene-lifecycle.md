@@ -1,6 +1,6 @@
 # VNS Scene Lifecycle & State
 
-Complete reference for the VN runtime execution model — VnScene node processing, VnState management, node types, preflight, character visuals and tweening, screen effects, HUD messages, and timeline runners.
+Complete reference for the VN runtime execution model, including VnScene node processing, VnState management, node types, preflight, character visuals and tweening, screen effects, HUD messages, and timeline runners.
 
 Scene: `modules/core/src/main/java/com/jvn/core/vn/VnScene.java`
 State: `modules/core/src/main/java/com/jvn/core/vn/VnState.java`
@@ -39,9 +39,9 @@ Each line in a compiled VNS script becomes a `VnNode` with a specific type:
 ### Node Classification
 
 ```java
-nodeType.isInteractive()  // DIALOGUE, CHOICE — require player input
-nodeType.isInstant()      // BACKGROUND, SHOW, HIDE, MOVE, JUMP, CALL, RETURN, AUDIO — execute and chain
-nodeType.isBlocking()     // WAIT, TRANSITION — block for a duration
+nodeType.isInteractive()  // DIALOGUE, CHOICE require player input
+nodeType.isInstant()      // BACKGROUND, SHOW, HIDE, MOVE, JUMP, CALL, RETURN, AUDIO execute and chain
+nodeType.isBlocking()     // WAIT, TRANSITION block for a duration
 ```
 
 ---
@@ -65,16 +65,16 @@ Called when the scene becomes active. Triggers `processCurrentNode()` to begin p
 
 Called every frame. Handles:
 
-1. **BGM fade** — ongoing volume reduction for `[bgm_fadeout]`
-2. **Screen effects** — shake/flash decay
-3. **Character animations** — entrance/exit/move tweens
-4. **Timeline runners** — active Puppeteer timelines
-5. **Wait nodes** — countdown for `[wait]` blocking
-6. **Transition blocking** — countdown for `[transition]` blocking
-7. **Text reveal** — typewriter animation (character-by-character)
-8. **Skip mode** — instant text + auto-advance if applicable
-9. **Auto-play** — countdown after full text reveal
-10. **Choice nodes** — disable skip/auto at choices
+1. **BGM fade** - ongoing volume reduction for `[bgm_fadeout]`
+2. **Screen effects** - shake/flash decay
+3. **Character animations** - entrance/exit/move tweens
+4. **Timeline runners** - active Puppeteer timelines
+5. **Wait nodes** - countdown for `[wait]` blocking
+6. **Transition blocking** - countdown for `[transition]` blocking
+7. **Text reveal** - typewriter animation (character-by-character)
+8. **Skip mode** - instant text + auto-advance if applicable
+9. **Auto-play** - countdown after full text reveal
+10. **Choice nodes** - disable skip/auto at choices
 
 ### `processCurrentNode()` (The Command Loop)
 
@@ -115,13 +115,13 @@ scene.onEnter();
 ```
 
 Preflight applies:
-- `BACKGROUND` — sets current background
-- `SHOW` — shows characters (immediate, no animation)
-- `HIDE` — hides characters
-- `MOVE` — applies target position immediately (no slide tween)
-- `TRANSITION` — applies target background
-- `AUDIO` — processes audio commands
-- `EXTERNAL` — only safe providers (`var`, `ui`, `audio`, `char`, `stage`, `settings`, `mode`, `screen`, `history`)
+- `BACKGROUND` sets current background
+- `SHOW` shows characters (immediate, no animation)
+- `HIDE` hides characters
+- `MOVE` applies target position immediately (no slide tween)
+- `TRANSITION` applies target background
+- `AUDIO` - processes audio commands
+- `EXTERNAL` - only safe providers (`var`, `ui`, `audio`, `char`, `stage`, `settings`, `mode`, `screen`, `history`)
 
 Preflight skips: `DIALOGUE`, `CHOICE`, `WAIT`, `JUMP`, `CALL`, `RETURN`, `END`
 
@@ -206,13 +206,13 @@ state.showCharacterAnimated(RIGHT, "hero", "happy"); // slides from CENTER to RI
 
 | Field | Description |
 |-------|-------------|
-| `history` | `VnHistory` — dialogue backlog |
-| `settings` | `VnSettings` — player preferences |
-| `rollbackStack` | `VnRollbackStack` — rewind/forward system |
+| `history` | `VnHistory` - dialogue backlog |
+| `settings` | `VnSettings` - player preferences |
+| `rollbackStack` | `VnRollbackStack` - rewind/forward system |
 | `readNodes` | Set of visited node indices |
 | `callStack` | Subroutine return addresses |
 | `activeTimelines` | Running `TimelineRunner` instances |
-| `persistentStore` | `VnPersistentStore` — cross-save persistent variables |
+| `persistentStore` | `VnPersistentStore` - cross-save persistent variables |
 | `mirroredPersistentVariables` | Keys currently mirrored from persistent store into `variables` as `persistent.<key>` |
 | `activeStagePresetId` | ID of the currently active stage lighting preset (stored as a variable) |
 
@@ -330,7 +330,7 @@ state.updateTimelineRunners(deltaMs);
 // Finished runners are auto-removed
 ```
 
-`VnScene.update(deltaMs)` calls `state.updateTimelineRunners(deltaMs)` unconditionally, before touching node/dialogue state. This means a non-blocking timeline (`wait=false`, see [VNS Inline Timeline](../../timeline/overview/timeline-scripting.md#option-c-vns-inline-timeline)) keeps ticking every frame even while the current node is an interactive `DIALOGUE` node awaiting player input — dialogue display and timeline playback are scheduled independently. Blocking timelines (the default) instead register a `beginInteropBlock` condition that holds the command loop at the `EXTERNAL` node until the runner finishes.
+`VnScene.update(deltaMs)` calls `state.updateTimelineRunners(deltaMs)` unconditionally, before touching node/dialogue state. This means a non-blocking timeline (`wait=false`, see [VNS Inline Timeline](../../timeline/overview/timeline-scripting.md#option-c-vns-inline-timeline)) keeps ticking every frame even while the current node is an interactive `DIALOGUE` node awaiting player input. Dialogue display and timeline playback are scheduled independently. Blocking timelines (the default) instead register a `beginInteropBlock` condition that holds the command loop at the `EXTERNAL` node until the runner finishes.
 
 ---
 

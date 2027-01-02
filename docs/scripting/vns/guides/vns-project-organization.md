@@ -1,6 +1,6 @@
 # VNS Project Organization & Scaling
 
-How to structure VNS projects for maintainability as they grow — directory conventions, include strategies, shared definitions, multi-route management, asset pipelines, and team workflows.
+Keep growing VNS projects maintainable with directory conventions, include strategies, shared definitions, multi-route management, asset pipelines and team workflows.
 
 ---
 
@@ -150,7 +150,7 @@ game/
 Centralize character declarations so every script references the same definitions:
 
 ```vns
-# common/characters.vns — shared character header
+# common/characters.vns - shared character header
 @character narrator "Narrator"
 @character hero "Yuki"
 @character aria "Aria Voss"
@@ -198,7 +198,7 @@ Then every script starts with:
 ### Variable Header Files
 
 ```vns
-# common/variables.vns — global game variables
+# common/variables.vns - global game variables
 @var trust_aria = 0
 @var trust_kai = 0
 @var chapter = 1
@@ -211,7 +211,7 @@ Then every script starts with:
 ### Macro Header Files
 
 ```vns
-# common/macros.vns — compile-time constants
+# common/macros.vns - compile-time constants
 @define VERSION 1.0
 @define MAX_TRUST 100
 @define STARTING_GOLD 100
@@ -333,7 +333,7 @@ Track which endings the player has seen for gallery/extras unlocking:
 # At the end of each route
 @label ending_aria_good
 narrator: Aria smiles warmly.
-narrator: THE END — Aria: Good Ending
+narrator: THE END - Aria: Good Ending
 [flag ending_aria_good]
 [inc endings_seen 1]
 [call save auto]
@@ -342,9 +342,9 @@ narrator: THE END — Aria: Good Ending
 # In the extras menu
 @label extras_gallery
 [if ending_aria_good]
-  narrator: Aria Good Ending — unlocked.
+  narrator: Aria Good Ending unlocked.
 [else]
-  narrator: Aria Good Ending — ???
+  narrator: Aria Good Ending - ???
 [endif]
 ```
 
@@ -434,7 +434,7 @@ voices/aria/confession.ogg
 
 ### Writer / Programmer Separation
 
-- **Writers** edit `.vns` files — dialogue, choices, labels, flow
+- **Writers** edit `.vns` files - dialogue, choices, labels, flow
 - **Programmers** handle Java interop, `RuntimeVnInterop`, JES scenes
 - **Artists** provide assets in the agreed directory structure
 
@@ -442,7 +442,7 @@ Shared definitions (`common/characters.vns`, etc.) act as the contract between r
 
 ### Version Control
 
-- Commit `.vns` files as text — they diff cleanly in Git
+- Commit `.vns` files as text. They diff cleanly in Git
 - Keep binary assets (images, audio) reasonably sized; compress before committing
 - Use CI to run `VnScriptParser` on all `.vns` files and catch errors before merge
 
@@ -461,13 +461,13 @@ Before merging a script change:
 
 ## Scaling Tips
 
-- **Split files at 300–500 lines** — larger scripts become hard to navigate and debug.
-- **Use `@define` for paths** — if you move asset directories, update one macro instead of every command.
-- **Namespace labels** — prefix with chapter or route to prevent collisions across includes.
-- **Keep `common/` read-only during content authoring** — changes to shared headers affect every script.
+- **Split files at 300–500 lines** - larger scripts become hard to navigate and debug.
+- **Use `@define` for paths** - if you move asset directories, update one macro instead of every command.
+- **Namespace labels** - prefix with chapter or route to prevent collisions across includes.
+- **Keep `common/` read-only during content authoring**. Changes to shared headers affect every script.
 - **Use the Label Flow Map** to visualize navigation and catch dead-end paths.
-- **Test each script independently** — a script should parse without errors even when loaded alone (assuming includes resolve).
-- **Document route entry conditions** — add a comment at the top of each route file explaining how the player reaches it.
+- **Test each script independently** - a script should parse without errors even when loaded alone (assuming includes resolve).
+- **Document route entry conditions** - add a comment at the top of each route file explaining how the player reaches it.
 
 ---
 
@@ -506,9 +506,9 @@ Each script is self-contained with its includes, so it can be parsed and validat
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Directives & Declarations](../language/vns-directives.md) — `@include`, `@define`, `@character`, etc.
-- [Flow Control](../flow/vns-flow-control.md) — jumps, cross-script navigation
-- [Best Practices](vns-best-practices.md) — naming conventions, code review checklist
-- [Layered Character Presets](../presentation/vns-layered-charpresets.md) — `@charlayer` + `@chargroup` + `@charpreset`
-- [Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md) — nested groups, pivots, Puppeteer target names
-- [Localization](../runtime/vns-localization.md) — multi-language project structure
+- [Directives & Declarations](../language/vns-directives.md) - `@include`, `@define`, `@character`, etc.
+- [Flow Control](../flow/vns-flow-control.md) - jumps, cross-script navigation
+- [Best Practices](vns-best-practices.md) - naming conventions, code review checklist
+- [Layered Character Presets](../presentation/vns-layered-charpresets.md) - `@charlayer` + `@chargroup` + `@charpreset`
+- [Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md) - nested groups, pivots, Puppeteer target names
+- [Localization](../runtime/vns-localization.md) - multi-language project structure

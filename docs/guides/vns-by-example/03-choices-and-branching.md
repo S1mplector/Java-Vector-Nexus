@@ -130,7 +130,7 @@ With `Arc:label`, the runtime loads the script of that arc and jumps to the labe
 
 ### `[if condition goto label]`
 
-Conditional jump — only jumps if the condition is true:
+A conditional jump runs only if the condition is true:
 
 ```vns
 [if has_key goto unlock_door]
@@ -146,7 +146,7 @@ If the condition is false, execution continues to the next line. [Chapter 4](04-
 
 ### Two-Way Branch
 
-The simplest branch — two choices, two paths:
+The simplest branch has two choices and two paths:
 
 ```vns
 @label decision
@@ -263,7 +263,7 @@ narrator: Yuki naturally gravitated toward Sakura.
 [end]
 
 @label takeshi_route
-narrator: Yuki found a rival — and maybe a friend — in Takeshi.
+narrator: Yuki found a rival, and maybe a friend, in Takeshi.
 [end]
 
 @label common_route
@@ -462,5 +462,5 @@ detective: The pieces fit. Time to close this case.
 
 ## Next
 
-- [Variables and Conditions](04-variables-and-conditions.md) — tracking state and conditional logic
+- [Variables and Conditions](04-variables-and-conditions.md) - tracking state and conditional logic
 - [Back to Index](../vns-by-example.md)

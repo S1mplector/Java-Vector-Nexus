@@ -390,5 +390,5 @@ narrator: And so began Yuki's new chapter.
 
 ## Next
 
-- [Choices and Branching](03-choices-and-branching.md) — player decisions and story routing
+- [Choices and Branching](03-choices-and-branching.md) - player decisions and story routing
 - [Back to Index](../vns-by-example.md)

@@ -181,9 +181,9 @@ Renaming an arc automatically updates all links that reference it.
 
 The **Validate** button runs comprehensive checks:
 
-1. **Script file existence** — verifies each arc's `.vns` file exists on disk
-2. **Entry label resolution** — parses the script and confirms the entry label exists using `VnScriptParser`
-3. **Link target resolution** — verifies each link's target arc exists and its target label resolves
+1. **Script file existence** verifies each arc's `.vns` file exists on disk
+2. **Entry label resolution** - parses the script and confirms the entry label exists using `VnScriptParser`
+3. **Link target resolution** verifies each link's target arc exists and its target label resolves
 
 Results are shown in a dialog:
 - **"Story map OK"** if no issues found
@@ -232,6 +232,6 @@ The fields of an arc must be in this order: `script`, `entry`, `cluster`, `prior
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [VNS Scripting](../../../scripting/vns/overview/vns-scripting.md) — VNS script format and commands
-- [Label Flow Map](../right/sidebar-label-flow-map.md) — per-script label flow visualization
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [VNS Scripting](../../../scripting/vns/overview/vns-scripting.md) - VNS script format and commands
+- [Label Flow Map](../right/sidebar-label-flow-map.md) - per-script label flow visualization

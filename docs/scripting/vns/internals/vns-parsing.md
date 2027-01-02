@@ -4,7 +4,7 @@
 > normative [VNS 1 specification](../../spec/v1/vns.md) or the
 > [diagnostic contract](../../spec/diagnostics.md).
 
-Complete reference for the VNS parsing pipeline — how `VnScriptParser` transforms `.vns` source text into executable `VnScenario` data, including directives, commands, conditional lowering, include/macro handling, label validation, and error reporting.
+This reference explains how `VnScriptParser` transforms `.vns` source text into executable `VnScenario` data, including directives, commands, conditional lowering, include/macro handling, label validation, and error reporting.
 
 Parser source: `modules/core/src/main/java/com/jvn/core/vn/script/VnScriptParser.java`
 
@@ -93,7 +93,7 @@ Commands use `[command args...]` bracket syntax. The parser's `parseCommand` met
 | `java` | `[java com.jvn.game.Hook#method args]` | Java reflection call |
 | `settings` | `[settings textspeed 20]` | Settings modification |
 | `save` | `[save]` | Auto-save |
-| `hud` | `[hud Chapter 2 — The Forest]` | HUD message |
+| `hud` | `[hud Chapter 2. The Forest]` | HUD message |
 | `persistent` | `[persistent set key val]` | Persistent variable operations |
 | `stage` | `[stage sunset_park]` | Stage lighting preset activation |
 
@@ -119,7 +119,7 @@ hero: Hello, world!
 narrator: The story begins.
 ```
 
-Pattern: `<identifier>: <text>` — the identifier must match a declared `@character` ID.
+Pattern: `<identifier>: <text>`. The identifier must match a declared `@character` ID.
 
 ### Quoted form
 
@@ -127,7 +127,7 @@ Pattern: `<identifier>: <text>` — the identifier must match a declared `@chara
 hero "Hello, world!"
 ```
 
-Pattern: `<identifier> "<text>"` — less common but valid.
+Pattern: `<identifier> "<text>"` - less common but valid.
 
 ### Dialogue with text effects
 
@@ -137,7 +137,7 @@ Text effects are embedded inline and passed through to the renderer:
 hero: This is {b}bold{/b} and {shake}shaky{/shake} text.
 ```
 
-The parser does not process text effects — they're stored as raw text in the dialogue node and interpreted at render time.
+The parser does not process text effects. They're stored as raw text in the dialogue node and interpreted at render time.
 
 ---
 
@@ -152,9 +152,9 @@ The parser does not process text effects — they're stored as raw text in the d
 ```
 
 Choices are buffered line-by-line. When a non-choice line is encountered, the buffer is flushed as a single choice node. Each choice can have:
-- **Label text** — the display string
-- **Target** — jump target after `->` (optional; if omitted, falls through)
-- **Condition** — `[if <expr>]` suffix for conditional visibility
+- **Label text** - the display string
+- **Target** - jump target after `->` (optional; if omitted, falls through)
+- **Condition** - `[if <expr>]` suffix for conditional visibility
 
 ### Inline choices
 
@@ -191,8 +191,8 @@ narrator: ${HERO_NAME} begins the journey.
 ```
 
 - The include resolver resolves paths relative to the current source file
-- Included files are parsed recursively — their directives, labels, and content merge into the current scenario
-- **Cycle detection** — an include stack tracks active includes; recursive includes throw a parse error
+- Included files are parsed recursively. Their directives, labels, and content merge into the current scenario
+- **Cycle detection** - an include stack tracks active includes; recursive includes throw a parse error
 - Included files can themselves include other files
 
 ---
@@ -242,7 +242,7 @@ __if_end_0:
 
 ### Nesting
 
-Blocks can nest — each nesting level gets a unique counter suffix:
+Blocks can nest. Each nesting level gets a unique counter suffix:
 
 ```vns
 [if has_key]
@@ -260,17 +260,17 @@ Blocks can nest — each nesting level gets a unique counter suffix:
 
 The parser maintains two data structures:
 
-1. **Declared labels** — `Map<String, LineInfo>` of all `@label` declarations
-2. **Referenced labels** — `Set<String>` of all labels mentioned in jumps, choices, and conditionals
+1. **Declared labels** - `Map<String, LineInfo>` of all `@label` declarations
+2. **Referenced labels** - `Set<String>` of all labels mentioned in jumps, choices, and conditionals
 
 ### Post-Parse Validation
 
 After all lines are processed:
 
-1. **Unresolved references** — any referenced label not in the declared table causes a hard parse error
-2. **Duplicate labels** — declaring the same label twice causes a parse error
-3. **Unclosed if blocks** — `[if]` without matching `[endif]` causes a parse error
-4. **Unmatched elif/else** — `[elif]` or `[else]` without a preceding `[if]` causes a parse error
+1. **Unresolved references** - any referenced label not in the declared table causes a hard parse error
+2. **Duplicate labels** - declaring the same label twice causes a parse error
+3. **Unclosed if blocks** - `[if]` without matching `[endif]` causes a parse error
+4. **Unmatched elif/else** - `[elif]` or `[else]` without a preceding `[if]` causes a parse error
 
 ---
 
@@ -283,7 +283,7 @@ After all lines are processed:
 
 Supported condition operators: `==`, `!=`, `>`, `>=`, `<`, `<=`, `&&`, `||`, `!`
 
-Malformed expressions fail at parse time — not at runtime.
+Malformed expressions fail at parse time, not at runtime.
 
 ---
 
@@ -317,11 +317,11 @@ Parse error in scripts/story/prologue.vns at line 42: <message> -> <line text>
 
 The VNS parser powers several editor features:
 
-- **VNS Diagnostics panel** — shows all parse errors and warnings with click-to-jump navigation
-- **Label Flow Map** — visualizes label-to-label jumps as a directed graph
-- **Syntax highlighting** — directives, commands, dialogue, choices get distinct colors
-- **Auto-complete** — character IDs, label names, background IDs
-- **Inline error markers** — red underlines on lines with parse errors
+- **VNS Diagnostics panel** - shows all parse errors and warnings with click-to-jump navigation
+- **Label Flow Map** - visualizes label-to-label jumps as a directed graph
+- **Syntax highlighting** - directives, commands, dialogue, choices get distinct colors
+- **Auto-complete** - character IDs, label names, background IDs
+- **Inline error markers** - red underlines on lines with parse errors
 
 ### CI Integration
 
@@ -337,13 +337,13 @@ Or build a custom validation script that loads each `.vns` file through `VnScrip
 
 ## Why Strict Parsing Matters
 
-1. **Catches content bugs before runtime** — typos in label names, missing commands, broken conditions
-2. **Improves editor diagnostics** — precise line numbers and error messages
-3. **Enables CI gating** — reject builds with script parse errors
-4. **Reduces runtime surprises** — no silent fallthrough on broken scripts
-5. **Keeps team contracts clear** — everyone knows the exact syntax rules
+1. **Catches content bugs before runtime** - typos in label names, missing commands, broken conditions
+2. **Improves editor diagnostics** - precise line numbers and error messages
+3. **Enables CI gating** - reject builds with script parse errors
+4. **Reduces runtime surprises** - no silent fallthrough on broken scripts
+5. **Keeps team contracts clear** - everyone knows the exact syntax rules
 
-In practice, VNS parse failures should be treated as **content compilation errors** — the same way a Java compiler error blocks a build.
+In practice, VNS parse failures should be treated as **content compilation errors**, the same way a Java compiler error blocks a build.
 
 ---
 

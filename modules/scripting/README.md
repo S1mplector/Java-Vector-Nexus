@@ -6,14 +6,14 @@ JES (Java Engine Script) parser and runtime. Parses `.jes` scene/timeline files 
 
 The `jes/` package contains the full JES pipeline:
 
-- **Tokenizer** — lexical analysis of JES source text
-- **Parser** — recursive-descent parser producing a typed AST
-- **AST nodes** — scene declarations, entity blocks, component properties, timeline actions
-- **Validation** — strict structural and type checking with diagnostic messages
+- **Tokenizer** - lexical analysis of JES source text
+- **Parser** - recursive-descent parser producing a typed AST
+- **AST nodes** - scene declarations, entity blocks, component properties, timeline actions
+- **Validation** - strict structural and type checking with diagnostic messages
 
 ## Dependencies
 
-- `:core` — engine scene graph types, timeline model
+- `:core` - engine scene graph types, timeline model
 
 ## Build
 

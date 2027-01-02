@@ -175,7 +175,7 @@ When `[phone call <id>]` has no options, it opens the existing call. Add options
 [phone clear mc_iris]
 ```
 
-Use quoted values when text contains spaces. Keep IDs simple—lowercase letters, digits, and underscores make long scripts easier to scan.
+Use quoted values when text contains spaces. Keep IDs simple. Lowercase letters, digits, and underscores make long scripts easier to scan.
 
 ---
 
@@ -200,7 +200,7 @@ Use normal VNS choices when the result must control labels or variables explicit
 - Give media a caption when the visual alone may be ambiguous.
 - Add timestamps deliberately. A coherent message chronology makes the interface feel authored rather than generated.
 - Seed a self-contact with `self=true` so outgoing messages have a stable identity.
-- Test direct opens, home navigation, save/load, and rollback—not only the first scripted appearance.
+- Test direct opens, home navigation, save/load, and rollback, not only the first scripted appearance.
 
 ---
 

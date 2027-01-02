@@ -29,7 +29,7 @@ This repository does not currently contain:
 - APK/AAB assembly, signing, installation, emulator, or device-test tasks.
 
 Several methods are declared `native` with comments describing future Android
-calls. On a normal JVM—and without a real bridge implementation—calling them
+calls. On a normal JVM without a real bridge implementation, calling them
 results in `UnsatisfiedLinkError`. `AndroidLauncher` is a plain Java object, not
 an Android `Activity`.
 

@@ -28,7 +28,7 @@ The equivalent persistent setting is `JVN_LAUNCH_MODE=auto|direct|gradle`. Auto 
 
 ## Hub Menus
 
-Every Engine Hub dropdown—including the footer **More** menu—begins with live context for that command group, such as the current engine branch, update state, Gradle configuration, active task, UI scale, or next render pipeline. Commands include short descriptions, consistent icons, keyboard mnemonics, and state-aware availability so an action that conflicts with a running task is visibly disabled. Each group has its own accent; rendering controls and their nested submenus use the purple Render Pipeline accent throughout. Press `F5` to refresh engine metadata or the platform menu shortcut plus `Q` to quit.
+Every Engine Hub dropdown (including the footer **More** menu) begins with live context for that command group, such as the current engine branch, update state, Gradle configuration, active task, UI scale, or next render pipeline. Commands include short descriptions, consistent icons, keyboard mnemonics, and state-aware availability so an action that conflicts with a running task is visibly disabled. Each group has its own accent; rendering controls and their nested submenus use the purple Render Pipeline accent throughout. Press `F5` to refresh engine metadata or the platform menu shortcut plus `Q` to quit.
 
 The **View** dropdown can independently hide or show the scrolling **Performance Graph**, the CPU, JVM heap, thread, and Hub-task **Performance Metric Chips**, and contextual **Tooltips** throughout the Hub. These choices persist across Hub launches. Hiding both performance displays collapses the monitor and pauses its sampling timer, which removes the monitor's periodic CPU query and repaint work entirely.
 
@@ -72,9 +72,9 @@ The bundled JavaFX 23 renderer uses `d3d,sw` on Windows and `es2,sw` on macOS/Li
 | Budget | Use |
 |---|---|
 | Automatic | 60 FPS with hardware features; 30 FPS with software rendering |
-| Efficient — 30 FPS | Reduce preview draw work and power use while editing |
-| Balanced — 60 FPS | Smooth previews at a standard display refresh rate |
-| High Refresh — 120 FPS | Raise the preview cap when the display and editor frame limit permit it |
+| Efficient (30 FPS) | Reduce preview draw work and power use while editing |
+| Balanced (60 FPS) | Smooth previews at a standard display refresh rate |
+| High Refresh (120 FPS) | Raise the preview cap when the display and editor frame limit permit it |
 
 This is a cap, not a guaranteed frame rate. Lower budgets preserve elapsed animation time while skipping draw calls; the game runtime's timing is unchanged. The setting is `render.previewMaxFps` in the tuning file (`0` means automatic). A manual `-Djvn.editor.previewMaxFps` override takes priority. At a stable 60 Hz pulse rate, the efficient budget performs 300 draws over ten seconds instead of 600.
 
@@ -91,7 +91,7 @@ The **Render Diagnostics** submenu can enable verbose Prism startup output, dirt
 
 **Open Render Graph Viewer** opens a compact live window for the latest detailed JavaFX slow-pulse tree emitted by a Hub-managed editor, preview, launcher, or game process. Enable capture, launch the process from the Hub, and interact with its UI; the viewer retains the newest bounded graph and can copy or clear it. JavaFX only emits detailed trees for pulses over its logging threshold, so a smooth idle scene may remain in the waiting state. Render-graph capture enables the dirty-region roots Prism requires for that diagnostic launch, but JVN does not automatically enable JavaFX's unstable internal PulseLogger. It remains off by default because it adds overhead and can fail inside the JavaFX render thread.
 
-Advanced values are stored in `~/.jvn-editor/render-pipeline.properties` and applied before JavaFX initializes. Use **Inspect Render Stack** to review every selected option, the requested backend order, desktop session, display capabilities, preference paths, and—on Linux when `glxinfo` is installed—the active OpenGL vendor and renderer. **Copy Render Stack Summary** creates a compact report suitable for performance or driver bug reports.
+Advanced values are stored in `~/.jvn-editor/render-pipeline.properties` and applied before JavaFX initializes. Use **Inspect Render Stack** to review every selected option, the requested backend order, desktop session, display capabilities, preference paths, and (on Linux when `glxinfo` is installed) the active OpenGL vendor and renderer. **Copy Render Stack Summary** creates a compact report suitable for performance or driver bug reports.
 
 ## Preview installers
 

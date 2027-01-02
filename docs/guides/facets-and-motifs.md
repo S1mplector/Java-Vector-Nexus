@@ -227,7 +227,7 @@ These are design directions, not current syntax. The current contracts are docum
 
 ## Read The Full References
 
-- [JVN Facets](../scripting/ui/facets.md) — file discovery, fields, nodes, geometry, reactivity, interaction, diagnostics, and limitations
-- [Puppeteer Motifs](../editor/puppeteer/puppeteer-motifs.md) — grammar, parameters, substitution, timing, nesting, editor behavior, recipes, and limitations
-- [Reactive Overlay Screens](../scripting/ui/menus/reactive-screens.md) — the lifecycle inherited by Facets
-- [Puppeteer JES Timeline DSL](../editor/puppeteer/puppeteer-jes-dsl.md) — the action language produced by motif expansion
+- [JVN Facets](../scripting/ui/facets.md) - file discovery, fields, nodes, geometry, reactivity, interaction, diagnostics, and limitations
+- [Puppeteer Motifs](../editor/puppeteer/puppeteer-motifs.md) - grammar, parameters, substitution, timing, nesting, editor behavior, recipes, and limitations
+- [Reactive Overlay Screens](../scripting/ui/menus/reactive-screens.md) - the lifecycle inherited by Facets
+- [Puppeteer JES Timeline DSL](../editor/puppeteer/puppeteer-jes-dsl.md) - the action language produced by motif expansion

@@ -32,7 +32,7 @@ Files with these names [change the built-in menu](../layout/structure/menu-inher
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `items` | — | IDs of the items in their order, separated by commas |
+| `items` | - | IDs of the items in their order, separated by commas |
 | `titleText` | depends on the menu | Title. To hide it, write a space as `titleText=\u00a0`. |
 | `subtitleText` | none | Line below the title |
 | `hintsText` | depends on the menu | Key hints at the bottom. Empty hides them. |
@@ -40,8 +40,8 @@ Files with these names [change the built-in menu](../layout/structure/menu-inher
 | `defaultItemStyle` | `default` | ID of the [style](menu-styles.md) for the title, hints, background and items |
 | `wrapSelection` | `true` | Whether moving past the last item selects the first |
 | `backgroundAsset` | the style's | Background image of this menu, see [Background](menu-styles.md#background) |
-| `extends` | — | Another menu to start from, see [Menu Inheritance](../layout/structure/menu-inheritance.md) |
-| `itemsMode` | — | `explicit` keeps an empty `items` empty instead of using the parent's items |
+| `extends` | - | Another menu to start from, see [Menu Inheritance](../layout/structure/menu-inheritance.md) |
+| `itemsMode` | - | `explicit` keeps an empty `items` empty instead of using the parent's items |
 
 `layoutId` is an old name of `layout` and still works, with a warning.
 
@@ -61,7 +61,7 @@ Write each as `item.<id>.<property>`.
 | `enabled` | `true` | `false` shows the item in the disabled style; it can't be selected |
 | `style` | `defaultItemStyle` | Style of this item |
 | `fontFamily`, `fontWeight`, `fontSize` | the style's | Font of this item |
-| `icon` | — | Image in front of the label, 12–36 pixels high. SVG files work here. |
+| `icon` | - | Image in front of the label, 12–36 pixels high. SVG files work here. |
 
 Without `items`, the IDs are taken from the `item.…` keys, but their order isn't defined. Always write `items`.
 

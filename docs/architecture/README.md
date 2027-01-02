@@ -5,11 +5,11 @@ design constraints should guide implementation work.
 
 ## Start Here
 
-1. [Architecture Overview](core/overview.md) — high-level module and subsystem map
-2. [System Architecture](core/system-architecture.md) — major runtime relationships
-3. [Engine Lifecycle](core/engine-lifecycle.md) — initialization, execution, and shutdown
-4. [2D Engine Architecture](core/2d-engine.md) — scenes, rendering, animation, and input
-5. [Render API](core/render-api.md) — renderer contracts and backend integration
+1. [Architecture Overview](core/overview.md) - high-level module and subsystem map
+2. [System Architecture](core/system-architecture.md) - major runtime relationships
+3. [Engine Lifecycle](core/engine-lifecycle.md) - initialization, execution, and shutdown
+4. [2D Engine Architecture](core/2d-engine.md) - scenes, rendering, animation, and input
+5. [Render API](core/render-api.md) - renderer contracts and backend integration
 
 ## Engineering References
 

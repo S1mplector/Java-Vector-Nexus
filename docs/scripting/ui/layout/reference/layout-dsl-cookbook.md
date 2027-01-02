@@ -942,7 +942,7 @@ or none. The engine drops partial bounds entirely.
 
 1. Check `items=` CSV lists the correct IDs
 2. If relying on auto-discovery, ensure `item.<id>.label` exists for each item
-3. Watch for duplicate item IDs — only the first is kept
+3. Watch for duplicate item IDs. Only the first is kept
 
 ### Menu screen not reachable
 
@@ -961,12 +961,12 @@ or none. The engine drops partial bounds entirely.
 
 ## Best Practices
 
-1. **Start from defaults.** Don't copy every key — start minimal and add keys only as needed.
+1. **Start from defaults.** Don't copy every key. Start minimal and add keys only as needed.
 
 2. **Use inheritance for menu variants.** If your extras and credits screens share layout
    and style, have credits `extends=extras` and override only what differs.
 
-3. **Name styles semantically.** `dark.style`, `pastel.style`, `slot.style` — not `style1.style`.
+3. **Name styles semantically.** `dark.style`, `pastel.style`, `slot.style`, not `style1.style`.
 
 4. **Keep one style per file.** Don't try to combine unrelated styles. The registry can
    load as many style files as you need.
@@ -986,7 +986,7 @@ or none. The engine drops partial bounds entirely.
 8. **Validate after every change.** The golden loop is: edit one thing, run, check, repeat.
 
 9. **Read diagnostics.** The engine's console output tells you exactly what went wrong.
-   Don't ignore warnings — they indicate real issues.
+   Don't ignore warnings. They indicate real issues.
 
 10. **Version control layout files.** They're plain text, diff cleanly, and merge easily.
     Review layout changes in PRs just like code changes.
@@ -997,7 +997,7 @@ or none. The engine drops partial bounds entirely.
 
 **Q: Can I split dialogue layout and style into separate files?**
 A: No. The `dialogue.layout` file contains both layout and style keys in a single file.
-This is by design — the dialogue UI is a unified component.
+This is by design. The dialogue UI is a unified component.
 
 **Q: What file format are these files?**
 A: Standard Java `.properties` format. `key=value` pairs, one per line. Lines starting
@@ -1046,7 +1046,7 @@ item.prologue.target=scripts/prologue.vns
 
 **Q: Is there a maximum number of menu items?**
 A: No hard limit. The engine renders as many items as you define. Practical limits depend
-on your `lineHeight` and screen resolution — too many items can extend below the screen.
+on your `lineHeight` and screen resolution. Too many items can extend below the screen.
 
 **Q: Can I hot-reload layout changes without restarting the runtime?**
 A: Not currently. Layout files are loaded at startup. Save your file, stop the runtime,

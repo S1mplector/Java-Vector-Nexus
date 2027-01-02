@@ -57,7 +57,7 @@ hero: Let me find that book.
 
 ## Subroutines (`[gosub]` / `[return]`)
 
-Subroutines let you write reusable script sections that can be "called" and "returned from" — like functions.
+Subroutines let you write reusable script sections that can be "called" and "returned from", like functions.
 
 ```vns
 [gosub shared_cutscene]
@@ -81,8 +81,8 @@ Put subroutines after the end of the story, behind an `[end]`, `[jump]` or `[got
 
 | Command | Saves Position | Returns | Use Case |
 |---------|---------------|---------|----------|
-| `[jump]` | No | No — one way | Permanent navigation |
-| `[gosub]` | Yes | Yes — via `[return]` | Reusable subroutines |
+| `[jump]` | No | No (one way) | Permanent navigation |
+| `[gosub]` | Yes | Yes, via `[return]` | Reusable subroutines |
 
 ### Nesting
 
@@ -107,7 +107,7 @@ The call stack handles nesting automatically.
 
 ### `[call label]` (Legacy Form)
 
-`[call label]` is the legacy alias for `[gosub label]`. Both push onto the call stack and return via `[return]`. Prefer `[gosub]` for clarity — `[call provider payload]` is a separate command for interop.
+`[call label]` is the legacy alias for `[gosub label]`. Both push onto the call stack and return via `[return]`. Prefer `[gosub]` for clarity. `[call provider payload]` is a separate command for interop.
 
 ---
 
@@ -492,5 +492,5 @@ narrator: Sakura's route begins.
 
 ## Next
 
-- [Advanced Variables](09-advanced-variables.md) — arithmetic, persistent data, mul/div/toggle
+- [Advanced Variables](09-advanced-variables.md) - arithmetic, persistent data, mul/div/toggle
 - [Back to Index](../vns-by-example.md)

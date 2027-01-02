@@ -1,6 +1,6 @@
 # JES By Example (Shapes and Layout)
 
-Build layered visual compositions using `Panel2D` rectangles and `Label2D` text — the foundation for HUDs, dashboards, title screens, and any scene that needs structure.
+Build layered visual compositions using `Panel2D` rectangles and `Label2D` text, the foundation for HUDs, dashboards, title screens, and any scene that needs structure.
 
 **Difficulty:** Beginner
 **Time:** 10 minutes
@@ -77,7 +77,7 @@ scene "Dashboard" {
 | `h` | number | `1` | Height (pixels) |
 | `fill` | color | `rgb(0,0,0,1)` | Fill color as `rgb(r,g,b,a)` |
 
-`Panel2D` is the simplest shape component — a solid colored rectangle. It's useful for:
+`Panel2D` is the simplest shape component, a solid colored rectangle. It's useful for:
 
 - Full-screen backgrounds
 - Header/footer bars
@@ -289,15 +289,15 @@ scene "TitleScreen" {
 
 ## Key Takeaways
 
-1. `Panel2D` renders filled rectangles — the building block for backgrounds, cards, and bars
+1. `Panel2D` renders filled rectangles, the building block for backgrounds, cards, and bars
 2. Entities render in **declaration order** (first = back, last = front)
-3. Layer entities intentionally — background → frame → content → overlay
+3. Layer entities in order from background to frame to content to overlay
 4. Combine `Panel2D` and `Label2D` to build rich static compositions
-5. There's no explicit z-index — use ordering (runtime can change this via timeline)
+5. There's no explicit z-index. Use ordering (runtime can change this via timeline)
 
 ---
 
 ## Next
 
-- [Sprites and Animation](03-sprites-and-animation.md) — images, timeline basics, easing curves
+- [Sprites and Animation](03-sprites-and-animation.md) - images, timeline basics, easing curves
 - [Back to Index](../jes-by-example.md)

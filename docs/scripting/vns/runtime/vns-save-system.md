@@ -1,6 +1,6 @@
 # VNS Save System
 
-Complete reference for the VN save/load system — named slots, autosave, quick save/load, schema versioning, migration, JSON format, atomic writes, sidecar thumbnails, and RPG state passthrough.
+Complete reference for the VN save/load system, including named slots, autosave, quick save/load, schema versioning, migration, JSON format, atomic writes, sidecar thumbnails, and RPG state passthrough.
 
 Manager: `modules/core/src/main/java/com/jvn/core/vn/save/VnSaveManager.java`
 Data model: `modules/core/src/main/java/com/jvn/core/vn/save/VnSaveData.java`
@@ -13,12 +13,12 @@ Quick save: `modules/core/src/main/java/com/jvn/core/vn/VnQuickSaveManager.java`
 
 The VN save system persists the complete playback state of a visual novel to disk and restores it later. It supports:
 
-- **Named save slots** — arbitrary slot names (e.g., `"slot_1"`, `"chapter_3_save"`)
-- **Quick save/load** — instant save and restore from a script or a key you bind yourself
-- **Autosave** — rotating autosave slots (3 by default)
-- **Schema migration** — automatic upgrade of older saves to the current format
-- **Atomic writes** — crash-safe persistence via temp-file + rename
-- **Legacy compatibility** — reads old `.sav` Java serialization files and migrates to JSON
+- **Named save slots** - arbitrary slot names (e.g., `"slot_1"`, `"chapter_3_save"`)
+- **Quick save/load** - instant save and restore from a script or a key you bind yourself
+- **Autosave** - rotating autosave slots (3 by default)
+- **Schema migration** - automatic upgrade of older saves to the current format
+- **Atomic writes** - crash-safe persistence via temp-file + rename
+- **Legacy compatibility** reads old `.sav` Java serialization files and migrates to JSON
 
 ---
 
@@ -188,19 +188,19 @@ Selects the autosave with the newest timestamp.
 
 When a save is loaded, `applyToState()` restores:
 
-1. **Node position** — `currentNodeIndex`, moved to the same step if the script has changed
-2. **Background** — `currentBackgroundId`
-3. **Variables** — full variable map
-4. **Read nodes** — which dialogue has been seen
-5. **Call stack** — subroutine return addresses
-6. **Characters** — visible characters with positions, expressions, and layer order, including those that a timeline had moved away before another character took their position. After a save during a move, a character has the expression it was changing to
-7. **Global positioning** — character position memory
-8. **UI state** — skip mode, auto-play, UI hidden
-9. **Settings** — all VnSettings values
-10. **RPG state** — optional game state payload
-11. **Audio** — volumes are re-applied to audio facade
-12. **Particles** — the effect that was active, such as rain, or none. Saves from before schema 10 load without one
-13. **Groups and screens** — saves from schema 12 onward restore the active group assignments and VNS screens. Earlier saves start with neither.
+1. **Node position** - `currentNodeIndex`, moved to the same step if the script has changed
+2. **Background** - `currentBackgroundId`
+3. **Variables** - full variable map
+4. **Read nodes** - which dialogue has been seen
+5. **Call stack** - subroutine return addresses
+6. **Characters** - visible characters with positions, expressions, and layer order, including those that a timeline had moved away before another character took their position. After a save during a move, a character has the expression it was changing to
+7. **Global positioning** - character position memory
+8. **UI state** - skip mode, auto-play, UI hidden
+9. **Settings** - all VnSettings values
+10. **RPG state** - optional game state payload
+11. **Audio** - volumes are re-applied to audio facade
+12. **Particles** - the effect that was active, such as rain, or none. Saves from before schema 10 load without one
+13. **Groups and screens** - saves from schema 12 onward restore the active group assignments and VNS screens. Earlier saves start with neither.
 
 A loaded screen gets its buttons and other settings from the game's `[screen show]` or
 `[screen call]` command. Screens with no matching command are skipped. Called screens

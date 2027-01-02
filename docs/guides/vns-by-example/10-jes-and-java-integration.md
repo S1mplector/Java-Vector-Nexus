@@ -288,7 +288,7 @@ Continue to [Reactive UI with Facets](11-reactive-ui-and-facets.md) to build a v
 
 ## Related Docs
 
-- [JES By Example](../jes-by-example.md) — build the scenes you open from a story
-- [JES and VNS Integration Cookbook](../integration-cookbook.md) — more complete examples, also with Java handlers
-- [VNS Interop](../../scripting/vns/integration/vns-interop.md) — all interop commands
+- [JES By Example](../jes-by-example.md) - build the scenes you open from a story
+- [JES and VNS Integration Cookbook](../integration-cookbook.md) - more complete examples, also with Java handlers
+- [VNS Interop](../../scripting/vns/integration/vns-interop.md) - all interop commands
 - [Back to Index](../vns-by-example.md)

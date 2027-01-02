@@ -1,6 +1,6 @@
 # Hand-Coding Puppeteer Timelines
 
-Complete guide to writing JES timeline animations by hand — without the Puppeteer keyframe editor. Covers the time cursor model, every action type, easing selection, and 15+ fully annotated examples for common animation scenarios.
+Complete guide to writing JES timeline animations by hand without the Puppeteer keyframe editor. Covers the time cursor model, every action type, easing selection, and 15+ fully annotated examples for common animation scenarios.
 
 Parser source: `modules/core/src/main/java/com/jvn/core/animation/TimelineDataParser.java`
 Runtime: `modules/core/src/main/java/com/jvn/core/animation/TimelineRunner.java`
@@ -15,7 +15,7 @@ The Puppeteer visual editor is excellent for complex multi-entity choreography, 
 - Want precise control over timing values
 - Are embedding animations directly in VNS scripts
 - Are iterating on a JES scene and want the animation inline
-- Don't need visual preview — you know the pixel coordinates
+- Don't need visual preview because you know the pixel coordinates
 - Are building reusable animation patterns (copy-paste templates)
 
 You can always paste hand-coded timelines into Puppeteer later for visual fine-tuning.
@@ -91,7 +91,7 @@ Understanding the **time cursor** is essential for hand-coding. The parser maint
 
 1. **`wait N`** advances the cursor by `N` milliseconds
 2. **Actions** (move, fade, etc.) place keyframes from `cursor` to `cursor + dur`
-3. **Actions do NOT advance the cursor** — only `wait` does
+3. **Actions do NOT advance the cursor** - only `wait` does
 4. **Sequential actions without `wait`** start from the same cursor position (they overlap!)
 
 ### Walkthrough
@@ -131,7 +131,7 @@ timeline {
 }
 ```
 
-**Parallel actions** (simultaneous — just don't put `wait` between them):
+**Parallel actions** run simultaneously when you omit `wait` between them:
 
 ```jes
 timeline {
@@ -192,14 +192,14 @@ Every tween action accepts an `easing` property. Choose based on the feel you wa
 
 | Situation | Recommended Easing | Why |
 |-----------|-------------------|-----|
-| UI element sliding into view | `ease_out_cubic` | Fast start, smooth deceleration — feels responsive |
+| UI element sliding into view | `ease_out_cubic` | Fast start, smooth deceleration that feels responsive |
 | Element leaving the screen | `ease_in_cubic` | Accelerates away naturally |
 | Dialogue box opening | `ease_out_quad` | Gentle deceleration |
-| Camera pan | `ease_in_out_quad` | Smooth start and end — cinematic |
+| Camera pan | `ease_in_out_quad` | Smooth start and end, cinematic |
 | Bounce landing | `ease_out_bounce` | Playful, cartoon-like |
-| Overshoot snap | `ease_out_back` | Slight overshoot then settle — energetic |
-| Elastic wobble | `ease_out_elastic` | Spring-like — attention-grabbing |
-| Breathing/floating loop | `ease_in_out_sine` | Perfectly smooth — organic |
+| Overshoot snap | `ease_out_back` | Slight overshoot then settle, energetic |
+| Elastic wobble | `ease_out_elastic` | Spring-like, attention-grabbing |
+| Breathing/floating loop | `ease_in_out_sine` | Perfectly smooth, organic |
 | Linear movement | `linear` | Constant speed (default) |
 | Dramatic zoom | `ease_in_out_expo` | Very pronounced curve |
 
@@ -220,11 +220,11 @@ Plus `linear` (constant speed, default when omitted), parameterized springs via 
 
 ### Easing Tips
 
-- **Omit `easing` for linear** — `linear` is the default and doesn't need to be written
-- **`ease_out_*`** is the most commonly useful family — things decelerate into their final position
-- **`ease_in_out_*`** is best for camera moves — smooth at both ends
-- **`elastic` and `bounce`** are loud — use sparingly for emphasis
-- **`back`** is subtle overshoot — great for UI elements snapping into place
+- **Omit `easing` for linear** - `linear` is the default and doesn't need to be written
+- **`ease_out_*`** is the most commonly useful family. Things decelerate into their final position
+- **`ease_in_out_*`** is best for camera moves, smooth at both ends
+- **`elastic` and `bounce`** are loud. Use sparingly for emphasis
+- **`back`** is subtle overshoot, great for UI elements snapping into place
 - **Stronger curves** (quart > cubic > quad) mean more pronounced acceleration
 
 ---
@@ -237,7 +237,7 @@ A character slides in from the left edge and fades in simultaneously.
 
 ```jes
 timeline {
-  // Set starting position (instant — dur: 0)
+  // Set starting position (instant - dur: 0)
   move "hero" { x: -150 y: 350 dur: 0 }
   fade "hero" { alpha: 0 dur: 0 }
 
@@ -265,7 +265,7 @@ timeline {
 }
 ```
 
-**Tip:** Use `ease_in_*` for exits — the acceleration away feels natural.
+**Tip:** Use `ease_in_*` for exits. The acceleration away feels natural.
 
 ---
 
@@ -298,7 +298,7 @@ timeline {
 
 ### Example 4: Attention Shake
 
-Horizontal shake effect — great for damage feedback or emphasis.
+Use a horizontal shake to show damage or add emphasis.
 
 ```jes
 timeline {
@@ -347,7 +347,7 @@ loop 3 {
 
 ### Example 6: Floating / Hovering (Idle Loop)
 
-Gentle vertical bob — perfect for floating items, NPCs, or menu highlights.
+Try a gentle vertical bob for floating items, NPCs or menu highlights.
 
 ```jes
 timeline {
@@ -378,7 +378,7 @@ The desktop runtime applies camera tracks to a JES scene. A VNS story has no act
 Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
 To bring a character closer in VNS, animate its scale.
 
-Cinematic camera move with zoom — establishing shot for a scene.
+Establish a scene with a camera move and zoom.
 
 ```jes
 timeline {
@@ -399,8 +399,8 @@ timeline {
 ```
 
 **Camera tips:**
-- Camera actions have no target entity — they operate on the scene camera
-- Use `ease_in_out_*` for camera — smooth start/end feels cinematic
+- Camera actions have no target entity. They operate on the scene camera
+- Use `ease_in_out_*` for camera. Smooth start/end feels cinematic
 - `zoom: 1.0` is default, `> 1.0` zooms in, `< 1.0` zooms out
 
 ---
@@ -578,7 +578,7 @@ timeline {
 
 ### Example 13: Item Pickup Effect
 
-Item floats up, scales down, fades out — classic "collected" feedback.
+The item floats up, shrinks and fades out when collected.
 
 ```jes
 timeline {
@@ -592,13 +592,13 @@ timeline {
 }
 ```
 
-**Note:** All three actions (move, scale, fade) start at cursor=0, so they run in parallel. The move and scale take 600ms, fade takes only 400ms — the item becomes invisible before the motion completes.
+**Note:** All three actions (move, scale, fade) start at cursor=0, so they run in parallel. The move and scale take 600ms, fade takes only 400ms, so the item becomes invisible before the motion completes.
 
 ---
 
 ### Example 14: Screen Transition (Fade to Black)
 
-Full-screen panel fades in, holds, then fades out — scene transition overlay.
+A full-screen panel fades in, holds and fades out during the scene transition.
 
 ```jes
 timeline {
@@ -700,11 +700,11 @@ timeline {
 
 ### Example 16: Audio-Synced Animation
 
-Animating to the beat — audio cues with precisely timed movements.
+Time the movements to the beat using audio cues.
 
 ```jes
 timeline {
-  // Beat 1 — kick
+  // Beat 1 - kick
   playAudio "assets/audio/sfx/beat_kick.ogg" { volume: 0.8 }
   scale "dancer" { x: 1.1 y: 0.9 dur: 100 easing: ease_out_quad }
   wait 100
@@ -713,7 +713,7 @@ timeline {
   // Wait for next beat (assume 120 BPM = 500ms per beat)
   wait 300
 
-  // Beat 2 — snare
+  // Beat 2 - snare
   playAudio "assets/audio/sfx/beat_snare.ogg" { volume: 0.7 }
   scale "dancer" { x: 0.9 y: 1.1 dur: 100 easing: ease_out_quad }
   move "dancer" { y: -10 dur: 100 easing: ease_out_quad }
@@ -721,14 +721,14 @@ timeline {
   scale "dancer" { x: 1.0 y: 1.0 dur: 100 easing: ease_in_out_quad }
   move "dancer" { y: 0 dur: 100 easing: ease_in_out_quad }
 
-  // Beat 3 — kick
+  // Beat 3 - kick
   wait 300
   playAudio "assets/audio/sfx/beat_kick.ogg" { volume: 0.8 }
   rotate "dancer" { angle: 5 dur: 100 easing: ease_out_quad }
   wait 100
   rotate "dancer" { angle: 0 dur: 150 easing: ease_out_elastic }
 
-  // Beat 4 — accent
+  // Beat 4 - accent
   wait 250
   playAudio "assets/audio/sfx/beat_accent.ogg" { volume: 0.9 }
   scale "dancer" { x: 1.2 y: 1.2 dur: 80 easing: ease_out_quad }
@@ -749,7 +749,7 @@ Used directly inside a VNS script to animate a character reacting.
 hero: I can't believe it...
 
 timeline async {
-  // Quick scale pulse — shock reaction
+  // Quick scale pulse - shock reaction
   scale "hero" { x: 1.08 y: 1.08 dur: 100 easing: ease_out_quad }
   wait 100
   scale "hero" { x: 0.97 y: 0.97 dur: 80 easing: ease_in_out_quad }
@@ -783,13 +783,13 @@ Animate multiple background layers at different speeds for a parallax scrolling 
 
 ```jes
 timeline {
-  // Distant mountains — slow
+  // Distant mountains - slow
   move "bg_mountains" { x: -50 dur: 5000 easing: linear }
 
-  // Mid-ground trees — medium
+  // Mid-ground trees - medium
   move "bg_trees" { x: -150 dur: 5000 easing: linear }
 
-  // Foreground grass — fast
+  // Foreground grass - fast
   move "bg_grass" { x: -400 dur: 5000 easing: linear }
 
   // Character stays centered (camera follows via cameraFollow in JES)
@@ -800,7 +800,7 @@ timeline {
 
 ## Complete JES Scene with Hand-Coded Timeline
 
-Putting it all together — a self-contained scene file:
+This self-contained scene file puts it all together:
 
 ```jes
 scene "IntroScene" {
@@ -911,11 +911,11 @@ scene "IntroScene" {
 ### Forgetting `wait` between sequential actions
 
 ```jes
-// ❌ WRONG — both actions start at cursor=0, they overlap
+// ❌ WRONG - both actions start at cursor=0, they overlap
 move "hero" { x: 200 dur: 500 }
 fade "hero" { alpha: 0 dur: 300 }
 
-// ✅ CORRECT — fade starts after move completes
+// ✅ CORRECT - fade starts after move completes
 move "hero" { x: 200 dur: 500 }
 wait 500
 fade "hero" { alpha: 0 dur: 300 }
@@ -924,7 +924,7 @@ fade "hero" { alpha: 0 dur: 300 }
 ### Using wrong `wait` value
 
 ```jes
-// ❌ WRONG — wait doesn't match the previous action's duration
+// ❌ WRONG - wait doesn't match the previous action's duration
 move "hero" { x: 200 dur: 500 }
 wait 300  // gap of 200ms where move is still running
 scale "hero" { sx: 2 sy: 2 dur: 200 }  // starts at 300ms, overlaps with move
@@ -933,12 +933,12 @@ scale "hero" { sx: 2 sy: 2 dur: 200 }  // starts at 300ms, overlaps with move
 ### Missing `dur: 0` for initial values
 
 ```jes
-// ❌ WRONG — without dur: 0, the parser may not create a keyframe at t=0
+// ❌ WRONG - without dur: 0, the parser may not create a keyframe at t=0
 // The entity may interpolate from its default position
 wait 200
 move "hero" { x: 400 dur: 500 }
 
-// ✅ CORRECT — explicitly set start position
+// ✅ CORRECT - explicitly set start position
 move "hero" { x: -100 dur: 0 }
 wait 200
 move "hero" { x: 400 dur: 500 easing: ease_out_cubic }
@@ -947,7 +947,7 @@ move "hero" { x: 400 dur: 500 easing: ease_out_cubic }
 ### Using `deg` vs `angle` in rotate
 
 ```jes
-// Both work — they're aliases
+// Both work - they're aliases
 rotate "item" { angle: 360 dur: 600 }   // ✅
 rotate "item" { rotation: 360 dur: 600 } // ✅
 rotate "item" { deg: 360 dur: 600 }      // ✅
@@ -961,7 +961,7 @@ Note: `TimelineDataParser` and the JES runtime timeline both accept `deg`, `angl
 // ❌ WRONG
 cameraMove "hero" { x: 200 dur: 500 }
 
-// ✅ CORRECT — no target entity for camera actions
+// ✅ CORRECT - no target entity for camera actions
 cameraMove { x: 200 y: 100 dur: 500 easing: ease_in_out_quad }
 ```
 
@@ -1125,7 +1125,7 @@ event "type_name" {
 }
 ```
 
-The event fires at the current time cursor position (just like `playAudio`). Events have no `dur` — they are instantaneous.
+The event fires at the current time cursor position (just like `playAudio`). Events have no `dur`. They are instantaneous.
 
 ### Use Cases
 
@@ -1158,7 +1158,7 @@ timeline {
   move "hero" { x: 400 y: 350 dur: 600 easing: ease_out_cubic }
   fade "hero" { alpha: 1 dur: 400 easing: ease_out_quad }
 
-  // Mid-entrance — switch to determined expression
+  // Mid-entrance - switch to determined expression
   wait 350
   event "expression" {
     target: hero
@@ -1231,20 +1231,20 @@ The **parser** (`TimelineDataParser`) and the **exporter** (`CodeExporter`) use 
 
 | Action | Property | Aliases | Maps To |
 |--------|----------|---------|---------|
-| `move` | `x` | — | `X` |
-| `move` | `y` | — | `Y` |
+| `move` | `x` | - | `X` |
+| `move` | `y` | - | `Y` |
 | `move` | `dur` | `duration` | duration |
-| `pivot` | `ox` | — | `PIVOT_X` |
-| `pivot` | `oy` | — | `PIVOT_Y` |
+| `pivot` | `ox` | - | `PIVOT_X` |
+| `pivot` | `oy` | - | `PIVOT_Y` |
 | `rotate` | `deg` | `angle`, `rotation` | `ROTATION` |
 | `scale` | `sx` | `x`, `scale_x` | `SCALE_X` |
 | `scale` | `sy` | `y`, `scale_y` | `SCALE_Y` |
-| `fade` | `alpha` | — | `ALPHA` |
-| `cameraMove` | `x` | — | `CAMERA_X` |
-| `cameraMove` | `y` | — | `CAMERA_Y` |
-| `cameraZoom` | `zoom` | — | `CAMERA_ZOOM` |
+| `fade` | `alpha` | - | `ALPHA` |
+| `cameraMove` | `x` | - | `CAMERA_X` |
+| `cameraMove` | `y` | - | `CAMERA_Y` |
+| `cameraZoom` | `zoom` | - | `CAMERA_ZOOM` |
 | `playAudio` | `fadein` | `fadein_ms`, `fade_in`, `fadeinms` | fade-in duration |
-| all | `easing` | — | easing type |
+| all | `easing` | - | easing type |
 
 ### Exporter Emits (what Puppeteer generates)
 
@@ -1350,7 +1350,7 @@ timeline {
 
 ## Looping Timelines
 
-The inline `timeline {}` syntax has **no looping directive** — looping can only be enabled programmatically in Java. This is by design: inline timelines in VNS are meant for one-shot animations.
+The inline `timeline {}` syntax has **no looping directive**. Looping can only be enabled programmatically in Java. This is by design: inline timelines in VNS are meant for one-shot animations.
 
 ### Setting Up Looping from Java
 
@@ -1378,12 +1378,12 @@ The runner loops until:
 
 ### Looping Design Tips
 
-- **Seamless loops** — ensure the last keyframe value matches the implicit starting value for the next cycle. Otherwise there'll be a visible snap at the loop boundary.
-- **Loop-safe audio** — audio cues re-trigger each cycle. Use this for rhythmic effects, but avoid placing BGM starts in looping timelines.
-- **Loop-safe events** — event cues also re-trigger. Good for periodic expression changes (blink cycles), bad for one-time triggers.
+- **Seamless loops** - ensure the last keyframe value matches the implicit starting value for the next cycle. Otherwise there'll be a visible snap at the loop boundary.
+- **Loop-safe audio** - audio cues re-trigger each cycle. Use this for rhythmic effects, but avoid placing BGM starts in looping timelines.
+- **Loop-safe events** - event cues also re-trigger. Good for periodic expression changes (blink cycles), bad for one-time triggers.
 
 ```jes
-// ✅ Seamless — ends where it started (y: 0 → y: -8 → y: 0)
+// ✅ Seamless - ends where it started (y: 0 → y: -8 → y: 0)
 timeline {
   move "gem" { y: -8 dur: 800 easing: ease_in_out_sine }
   wait 800
@@ -1391,7 +1391,7 @@ timeline {
 }
 // Total: 1600ms per cycle
 
-// ❌ Not seamless — snaps from y: 100 back to y: 0 on loop
+// ❌ Not seamless - snaps from y: 100 back to y: 0 on loop
 timeline {
   move "gem" { y: 100 dur: 800 easing: ease_out_quad }
 }
@@ -1401,15 +1401,15 @@ timeline {
 
 There is no VNS command to stop a specific looping timeline. Workarounds:
 
-1. **Scene transition** — pushing or replacing a scene clears all runners
-2. **Java hook** — register a call handler that removes the runner:
+1. **Scene transition** - pushing or replacing a scene clears all runners
+2. **Java hook** - register a call handler that removes the runner:
 
 ```java
 vnState.getActiveTimelines().removeIf(r ->
     r.getTimeline().getName().equals("npc_idle"));
 ```
 
-3. **Overriding timeline** — start a new non-looping timeline on the same entity/property to override the looping one (the last writer wins each frame)
+3. **Overriding timeline** - start a new non-looping timeline on the same entity/property to override the looping one (the last writer wins each frame)
 
 ---
 
@@ -1429,7 +1429,7 @@ timeline {
 
 The parser handles this format identically to the multi-line format. Key differences:
 - Properties on one line inside `{ }` instead of one-per-line
-- No spaces after colons (optional — spaces are fine too)
+- No spaces after colons (optional, spaces are fine too)
 - Useful for short templates and quick inline VNS blocks
 
 You can hand-write in compact format and the parser handles it correctly:
@@ -1513,10 +1513,10 @@ villain: Indeed.
 
 ### Pattern: Reaction Bump
 
-Quick scale + position jolt for surprise/impact — place immediately before a dialogue line:
+Place this quick change in scale and position just before a dialogue line to convey surprise or impact:
 
 ```vns
-hero: Everything is fine—
+hero: Everything is fine...
 
 timeline {
   // Shock reaction
@@ -1777,9 +1777,9 @@ vnState.addTimelineRunner(runner);
 
 ## Related Docs
 
-- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) — complete action/property reference and export modes
-- [Puppeteer Motifs](../../../editor/puppeteer/puppeteer-motifs.md) — parameterized reuse for the actions in this guide
-- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) — visual keyframe editor usage
-- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) — JES runtime timeline actions (superset including combat, flow control)
-- [Puppeteer Animation Timelines](timeline-animation.md) — TimelineData model, TimelineRunner, TimelineRegistry
-- [Timeline Overview](../overview/timeline-scripting.md) — story maps vs animation timelines
+- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) - complete action/property reference and export modes
+- [Puppeteer Motifs](../../../editor/puppeteer/puppeteer-motifs.md) - parameterized reuse for the actions in this guide
+- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) - visual keyframe editor usage
+- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) - JES runtime timeline actions (superset including combat, flow control)
+- [Puppeteer Animation Timelines](timeline-animation.md) - TimelineData model, TimelineRunner, TimelineRegistry
+- [Timeline Overview](../overview/timeline-scripting.md) - story maps vs animation timelines

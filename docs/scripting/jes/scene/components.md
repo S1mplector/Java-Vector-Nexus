@@ -1,6 +1,6 @@
 # JES Component Reference
 
-Complete reference for all 12 JES component types — every property with type, default value, description, and annotated examples.
+This reference covers all 12 JES component types and lists each property’s type, default value and description, with annotated examples.
 
 Parser validation source: `modules/scripting/src/main/java/com/jvn/scripting/jes/JesParser.java`
 Runtime loader: `modules/scripting/src/main/java/com/jvn/scripting/jes/JesLoader.java`
@@ -21,7 +21,7 @@ A solid-color rectangle. Use for backgrounds, UI panels, and debug overlays.
 | `y` | number | `0` | Y position |
 | `w` | number | `1` | Width in pixels |
 | `h` | number | `1` | Height in pixels |
-| `fill` | `rgb(r,g,b,a)` | — | Fill color (0.0–1.0 per channel) |
+| `fill` | `rgb(r,g,b,a)` | - | Fill color (0.0–1.0 per channel) |
 
 ### Example
 
@@ -72,7 +72,7 @@ An image sprite with optional source-region cropping. Core building block for ch
 | `dw` | number | `w` | Destination draw width (when using region) |
 | `dh` | number | `h` | Destination draw height (when using region) |
 
-Region properties (`sx`, `sy`, `sw`, `sh`, `dw`, `dh`) are **optional**. If `sx` or `sw` is present, the sprite uses region rendering mode — drawing a sub-rectangle of the source image.
+Region properties (`sx`, `sy`, `sw`, `sh`, `dw`, `dh`) are **optional**. If `sx` or `sw` is present, the sprite uses region rendering mode, drawing a sub-rectangle of the source image.
 
 ### Examples
 
@@ -140,7 +140,7 @@ A text display element. Use for HUD text, score counters, NPC names, and debug i
 | `y` | number | `0` | Y position |
 | `size` | number | `16` | Font size in pixels |
 | `bold` | boolean | `false` | Bold weight |
-| `color` | `rgb(r,g,b,a)` | — | Text color (0.0–1.0 per channel) |
+| `color` | `rgb(r,g,b,a)` | - | Text color (0.0–1.0 per channel) |
 | `align` | string | `"left"` | Text alignment: `left`, `center`, or `right` |
 
 ### Examples
@@ -199,8 +199,8 @@ preview the scene in the runtime.
 | `gravityY` | number | `100` | Downward gravity (pixels/sec²) |
 | `texture` | string | `null` | Optional particle texture asset path |
 | `additive` | boolean | `true` | Additive blending (glow effect) |
-| `startColor` | `rgb(r,g,b,a)` | — | Particle color at spawn |
-| `endColor` | `rgb(r,g,b,a)` | — | Particle color at death |
+| `startColor` | `rgb(r,g,b,a)` | - | Particle color at spawn |
+| `endColor` | `rgb(r,g,b,a)` | - | Particle color at death |
 
 ### Examples
 
@@ -287,7 +287,7 @@ IDs stable because timelines address them by name.
 
 ## PhysicsBody2D
 
-A rigid body in the physics world — circles or axis-aligned boxes with mass, restitution, velocity, sensor mode, and trigger callbacks.
+A rigid body in the physics world can be a circle or an axis-aligned box with mass, restitution, velocity, sensor mode and trigger callbacks.
 
 ### Properties
 
@@ -305,7 +305,7 @@ A rigid body in the physics world — circles or axis-aligned boxes with mass, r
 | `sensor` | boolean | `false` | If true, detects overlaps but doesn't collide |
 | `vx` | number | `0` | Initial X velocity |
 | `vy` | number | `0` | Initial Y velocity |
-| `color` | `rgb(r,g,b,a)` | — | Debug visualization color |
+| `color` | `rgb(r,g,b,a)` | - | Debug visualization color |
 | `onTrigger` | string | `null` | Call handler name when sensor triggers |
 
 ### Examples
@@ -378,8 +378,8 @@ An animated sprite-sheet character with tile-based movement, directional animati
 | `drawH` | number | `frameH` | Display height |
 | `x` | number | `0` | X position (pixels, or overridden by `startTileX`) |
 | `y` | number | `0` | Y position (pixels, or overridden by `startTileY`) |
-| `startTileX` | int | — | Starting tile column (if a map is defined) |
-| `startTileY` | int | — | Starting tile row (if a map is defined) |
+| `startTileX` | int | - | Starting tile column (if a map is defined) |
+| `startTileY` | int | - | Starting tile row (if a map is defined) |
 | `speed` | number | `80.0` | Movement speed in pixels/second |
 | `originX` | number | `0.5` | Origin X (fraction, default center-bottom) |
 | `originY` | number | `1.0` | Origin Y (fraction, default bottom) |
@@ -526,7 +526,7 @@ entity "hero" {
 
 ## Equipment
 
-Equipment slot system with free-form slot names mapped to item IDs. Unlike other components, Equipment uses **free-form properties** — any `key: value` pair is a valid slot assignment.
+Equipment slot system with free-form slot names mapped to item IDs. Unlike other components, Equipment uses **free-form properties**. Any `key: value` pair is a valid slot assignment.
 
 ### Properties
 
@@ -567,7 +567,7 @@ AI behavior controller. Attach to an entity with `Character2D` for automated NPC
 | `attackIntervalMs` | number | `1000` | Milliseconds between attacks |
 | `attackAmount` | number | `0` | Damage per attack |
 | `moveSpeed` | number | `0` | Movement speed |
-| `attackCooldownMs` | number | — | Accepted by the parser but ignored by the loader. Set `attackIntervalMs`. |
+| `attackCooldownMs` | number | - | Accepted by the parser but ignored by the loader. Set `attackIntervalMs`. |
 | `patrolRadius` | number | `0` | Radius of patrol area (patrol type) |
 | `patrolIntervalMs` | number | `1500` | Pause between patrol waypoints |
 | `requiresLineOfSight` | boolean | `false` | Only act when target is visible |
@@ -576,10 +576,10 @@ AI behavior controller. Attach to an entity with `Character2D` for automated NPC
 
 ### AI Types
 
-- **`chase`** — moves toward target when in aggro range, attacks when in attack range
-- **`patrol`** — wanders within `patrolRadius`, pauses at waypoints
-- **`guard`** — stays near a point, chases intruders but returns within `guardRadius`
-- **`flee`** — runs away from target, maintaining `fleeDistance`
+- **`chase`** moves toward target when in aggro range, attacks when in attack range
+- **`patrol`** - wanders within `patrolRadius`, pauses at waypoints
+- **`guard`** - stays near a point, chases intruders but returns within `guardRadius`
+- **`flee`** runs away from target, maintaining `fleeDistance`
 
 ### Examples
 
@@ -650,10 +650,10 @@ A clickable UI button with normal/hover/pressed color states and a call handler.
 | `h` | number | `32` | Height |
 | `text` | string | `""` | Button label text |
 | `call` | string | `null` | Call handler name on click |
-| `normal` | `rgb(r,g,b,a)` | — | Background color (normal state) |
-| `hover` | `rgb(r,g,b,a)` | — | Background color (hover state) |
-| `pressed` | `rgb(r,g,b,a)` | — | Background color (pressed state) |
-| `textColor` | `rgb(r,g,b,a)` | — | Text color |
+| `normal` | `rgb(r,g,b,a)` | - | Background color (normal state) |
+| `hover` | `rgb(r,g,b,a)` | - | Background color (hover state) |
+| `pressed` | `rgb(r,g,b,a)` | - | Background color (pressed state) |
+| `textColor` | `rgb(r,g,b,a)` | - | Text color |
 | `fontSize` | number | `14` | Font size |
 
 ### Example
@@ -710,9 +710,9 @@ A draggable slider for volume controls, difficulty settings, or any continuous v
 | `max` | number | `1` | Maximum value |
 | `value` | number | `0` | Initial value |
 | `call` | string | `null` | Call handler name on value change |
-| `trackColor` | `rgb(r,g,b,a)` | — | Track background color |
-| `fillColor` | `rgb(r,g,b,a)` | — | Filled portion color |
-| `knobColor` | `rgb(r,g,b,a)` | — | Knob/handle color |
+| `trackColor` | `rgb(r,g,b,a)` | - | Track background color |
+| `fillColor` | `rgb(r,g,b,a)` | - | Filled portion color |
+| `knobColor` | `rgb(r,g,b,a)` | - | Knob/handle color |
 
 ### Example
 

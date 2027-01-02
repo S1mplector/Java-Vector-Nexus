@@ -80,7 +80,7 @@ Set `showValue=false` on an item to leave the value out, for example if a slider
 | Input | Slider | Switch |
 |---|---|---|
 | Left, Right | Changes the value by a step | Switches |
-| Enter | — | Switches |
+| Enter | - | Switches |
 | Mouse | Sets the value where you click or drag | Switches |
 
 ### Sliders

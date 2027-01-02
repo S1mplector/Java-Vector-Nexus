@@ -10,7 +10,7 @@ Dialogue loader: `modules/core/src/main/java/com/jvn/core/vn/ui/VnUiLayoutLoader
 
 ## Overview
 
-The JVN engine validates all layout, style, menu, and registry files at load time. When it finds issues — typos, out-of-range values, missing references, circular inheritance — it produces **diagnostic messages** that appear in the console output. Diagnostics are warnings, not fatal errors: the engine always falls back to safe defaults so your game still runs.
+The JVN engine validates all layout, style, menu, and registry files at load time. When it finds issues (typos, out-of-range values, missing references, circular inheritance), it produces **diagnostic messages** that appear in the console output. Diagnostics are warnings, not fatal errors: the engine always falls back to safe defaults so your game still runs.
 
 Layout Studio calls the same single-source parser entry points before launch, while the Layout
 Editors sidebar adds project-wide reference checks. Runtime output remains important because it
@@ -78,7 +78,7 @@ The `defaultMenu` ID in `menu.registry` doesn't match any loaded screen.
 
 ```properties
 # Triggers this warning:
-# typo — should be 'main'
+# typo - should be 'main'
 defaultMenu=mian
 ```
 
@@ -88,7 +88,7 @@ Fix: Correct the spelling in `menu.registry`.
 
 **"Default menu 'X' is not explicitly defined; fallback will be used"**
 
-The default screen ID exists but isn't defined by a `.menu` file — the engine uses its built-in default.
+The default screen ID exists but isn't defined by a `.menu` file. The engine uses its built-in default.
 
 Fix: Create a `.menu` file for the default screen, or change `defaultMenu` to an existing screen.
 
@@ -156,7 +156,7 @@ Fix: Use a value between 0.1 and 1.0.
 `textAlign` has an unrecognized value.
 
 ```properties
-# invalid — use 'center'
+# invalid - use 'center'
 textAlign=middle
 ```
 
@@ -300,7 +300,7 @@ A target is specified for an action that doesn't use one (e.g., `quit`, `back`, 
 
 ```properties
 item.quit.action=quit
-# ignored — quit doesn't use a target
+# ignored - quit doesn't use a target
 item.quit.target=something
 ```
 
@@ -397,7 +397,7 @@ Same as menu diagnostics but for dialogue layout keys.
 A key in `dialogue.layout` isn't recognized.
 
 ```properties
-# typo — should be 'textBoxX'
+# typo - should be 'textBoxX'
 textboxX=0.5
 ```
 
@@ -462,11 +462,11 @@ for (String issue : issues) {
 After every run, scan console output for diagnostics:
 
 1. **Search for `[MENU]` or `[DIALOGUE]` or `[VALIDATE]` prefixes** (if your runtime logs them)
-2. **Fix typos first** — unknown keys and misspelled actions are the most common
-3. **Fix range violations** — values clamped to valid ranges
-4. **Fix missing references** — layouts, styles, or screens that don't exist
-5. **Resolve circular inheritance** — break `extends` cycles
-6. **Ignore intentional custom action warnings** — `Unknown menu action` for custom handlers is expected
+2. **Fix typos first** - unknown keys and misspelled actions are the most common
+3. **Fix range violations** - values clamped to valid ranges
+4. **Fix missing references** - layouts, styles, or screens that don't exist
+5. **Resolve circular inheritance** - break `extends` cycles
+6. **Ignore intentional custom action warnings** - `Unknown menu action` for custom handlers is expected
 7. **Re-run and confirm zero diagnostics** (or only expected ones)
 
 ---

@@ -1,6 +1,6 @@
 # VNS ↔ JES Architecture & Coordination
 
-How JES and VNS coordinate behind the scenes — scene stack management, interop routing, timeline runners, character proxy entities, bridge lifecycle, and data flow through the runtime layer.
+JES and VNS work together through scene stack management, interop routing, timeline runners, character proxy entities, bridge lifecycle, and data flow through the runtime layer.
 
 Bridge source:
 - `modules/runtime/src/main/java/com/jvn/runtime/JesVnBridge.java`
@@ -15,7 +15,7 @@ Bridge source:
 
 ## Overview
 
-JVN's visual novel system (VNS) and engine scripting system (JES) are designed as independent scene types that share the same `Engine` scene stack. Neither system "owns" the other — instead, they coordinate through well-defined interfaces:
+JVN's visual novel system (VNS) and engine scripting system (JES) are designed as independent scene types that share the same `Engine` scene stack. Neither system "owns" the other. Instead, they coordinate through well-defined interfaces:
 
 | Mechanism | Purpose |
 |-----------|---------|
@@ -270,8 +270,8 @@ public interface VnInterop {
 ```
 
 `VnExternalCommand` has two fields:
-- **`provider`** — routing key (e.g., `"jes"`, `"java"`, `"var"`, `"hud"`)
-- **`payload`** — free-form argument string
+- **`provider`** - routing key (e.g., `"jes"`, `"java"`, `"var"`, `"hud"`)
+- **`payload`** - free-form argument string
 
 ### Provider Routing Table
 
@@ -283,7 +283,7 @@ Available without the runtime module. Handles:
 |----------|---------|
 | `hud` | Show a temporary HUD message |
 | `java` | Invoke a static Java method via reflection |
-| `jes` | Placeholder — shows HUD notice |
+| `jes` | Placeholder - shows HUD notice |
 | `jes_timeline` | Run a named timeline from `TimelineRegistry` |
 | `jes_timeline_inline` | Parse and run an inline timeline block |
 | `var` | Set/inc/dec/flag/unflag/clear variables |
@@ -328,18 +328,18 @@ Only a subset of interop providers run during preflight to avoid side effects:
 
 | Provider | Allowed in Preflight |
 |----------|---------------------|
-| `var` | Yes — variables must be correct |
-| `ui` | Yes — UI state must match |
-| `audio` | Yes — ambient audio should play |
-| `char` | Yes — character state must match |
-| `settings` | Yes — settings must be restored |
-| `mode` | Yes — skip/auto mode state |
-| `screen` | Yes — screen effect state |
-| `history` | Yes — history overlay state |
-| `jes` | **No** — don't launch JES scenes during preflight |
-| `java` | **No** — don't call arbitrary Java during preflight |
-| `hud` | **No** — don't show transient messages |
-| `jes_timeline` | **No** — don't start animations |
+| `var` | Yes (variables must be correct) |
+| `ui` | Yes (UI state must match) |
+| `audio` | Yes (ambient audio should play) |
+| `char` | Yes (character state must match) |
+| `settings` | Yes (settings must be restored) |
+| `mode` | Yes (skip/auto mode state) |
+| `screen` | Yes (screen effect state) |
+| `history` | Yes (history overlay state) |
+| `jes` | **No** (don't launch JES scenes during preflight) |
+| `java` | **No** (don't call arbitrary Java during preflight) |
+| `hud` | **No** (don't show transient messages) |
+| `jes_timeline` | **No** (don't start animations) |
 
 ---
 
@@ -372,8 +372,8 @@ Interop payloads are parsed as simple scalar values (`String`, `Boolean`, `Integ
 
 ## Related Docs
 
-- [VNS Interop Commands](vns-interop.md) — script-level interop reference
-- [Java + JES Cross Development](java-jes-cross-development.md) — hybrid architecture patterns
-- [Scene Lifecycle & State](../runtime/vns-scene-lifecycle.md) — VnScene node processing
-- [Timeline Animation](../../timeline/animation/timeline-animation.md) — TimelineRunner and keyframes
-- [JES Bridge & Java Hooks](../../jes/integration/jes-bridge.md) — JES-side call handlers
+- [VNS Interop Commands](vns-interop.md) - script-level interop reference
+- [Java + JES Cross Development](java-jes-cross-development.md) - hybrid architecture patterns
+- [Scene Lifecycle & State](../runtime/vns-scene-lifecycle.md) - VnScene node processing
+- [Timeline Animation](../../timeline/animation/timeline-animation.md) - TimelineRunner and keyframes
+- [JES Bridge & Java Hooks](../../jes/integration/jes-bridge.md) - JES-side call handlers

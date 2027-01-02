@@ -70,8 +70,8 @@ The editor reads these JES AST nodes:
 | AST Node | Purpose |
 |----------|---------|
 | `MapDecl` | Map declaration with its `width` and `height` in tiles |
-| `MapLayerDecl` | Layer within a map — `data` names the CSV file with its tiles |
-| `TilesetDecl` | Tileset reference — image path, tile width/height, columns |
+| `MapLayerDecl` | Layer within a map. `data` names the CSV file with its tiles |
+| `TilesetDecl` | Tileset reference - image path, tile width/height, columns |
 
 Tiles are kept in an `int[][]` array (`tiles[row][col]`), where `-1` is an empty cell and `0` is the first tile of the tileset. The grid has at least the size of the map, and more if the CSV file is larger.
 
@@ -85,6 +85,6 @@ Each layer is a CSV file with one line per row. Empty tiles are left blank, so `
 
 ## Related Docs
 
-- [Tilemaps & Maps](../../scripting/jes/systems/jes-tilemaps.md) — tileset format, tile layers, collision layers, trigger layers
-- [JES Scenes & Entities](../../scripting/jes/scene/jes-scenes-entities.md) — scene structure and map declarations
-- [Editor Guide](editor.md) — editing modes overview
+- [Tilemaps & Maps](../../scripting/jes/systems/jes-tilemaps.md) - tileset format, tile layers, collision layers, trigger layers
+- [JES Scenes & Entities](../../scripting/jes/scene/jes-scenes-entities.md) - scene structure and map declarations
+- [Editor Guide](editor.md) - editing modes overview

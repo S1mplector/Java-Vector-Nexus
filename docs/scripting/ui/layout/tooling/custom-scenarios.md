@@ -1,6 +1,6 @@
 # Custom Layout Scenarios
 
-Advanced recipes for common and creative layout configurations — multi-button textboxes,
+These layout recipes cover multi-button textboxes,
 custom submenus with per-item fonts, per-screen backgrounds, auto-width name boxes,
 confirmation dialogs, chapter selects, sidebar menus, and more.
 
@@ -11,7 +11,7 @@ Each scenario is self-contained with complete file listings, runtime checklists,
 ## Scenario 1: Multi-Button Textbox (Full Control Bar)
 
 A dialogue textbox with 6 action buttons arranged as a horizontal bar along the bottom
-edge — Auto, Skip, Log, Save, Load, and Hide.
+edge, including Auto, Skip, Log, Save, Load, and Hide.
 
 ### File: `config/ui/dialogue.layout`
 
@@ -111,9 +111,9 @@ textBoxButton.hide.height=0.14
 
 ### Key Design Decisions
 
-- **`dialogueTextBottomPadding=40`** — Extra bottom padding prevents dialogue text from
+- **`dialogueTextBottomPadding=40`** - Extra bottom padding prevents dialogue text from
   overlapping the button bar.
-- **`nameBoxAutoWidth=true`** — Name box stretches for long character names but never
+- **`nameBoxAutoWidth=true`** - Name box stretches for long character names but never
   shrinks below `nameBoxWidth=200`.
 - Buttons are spaced at 0.08 intervals starting at `x=0.52`, forming a compact row.
 - Each button is 7.5% of textbox width and 14% of textbox height.
@@ -312,7 +312,7 @@ item.back.action=back
 ### File: `config/menu/menus/extras.menu`
 
 ```properties
-# No backgroundAsset here — falls back to default.style's backgroundAsset
+# No backgroundAsset here - falls back to default.style's backgroundAsset
 titleText=Extras
 hintsText=Esc: Back
 layout=submenu
@@ -331,10 +331,10 @@ item.back.action=back
 
 ### Priority Order
 
-1. **Screen-level `backgroundAsset`** — highest priority, checked first
-2. **Style-level `backgroundAsset`** — used if the screen doesn't define one
-3. **Style-level `backgroundColor`** — solid color fallback if no image
-4. **Engine default** — black or transparent
+1. **Screen-level `backgroundAsset`** - highest priority, checked first
+2. **Style-level `backgroundAsset`** - used if the screen doesn't define one
+3. **Style-level `backgroundColor`** - solid color fallback if no image
+4. **Engine default** - black or transparent
 
 ### Runtime Checklist
 
@@ -368,7 +368,7 @@ item.new_game.action=new_game
 item.continue.label=Continue
 item.continue.action=load_menu
 
-# Section divider — smaller, italic-style font
+# Section divider - smaller, italic-style font
 item.divider.label=── More ──
 item.divider.action=noop
 item.divider.enabled=false
@@ -397,9 +397,9 @@ item.quit.fontWeight=NORMAL
 
 The renderer resolves fonts in this priority order:
 
-1. **Per-item `fontFamily` / `fontWeight` / `fontSize`** — if set on the item
-2. **Style-level `itemFontFamily` / `itemFontWeight` / `itemFontSize`** — from the item's style
-3. **Engine defaults** — system font, NORMAL, 24
+1. **Per-item `fontFamily` / `fontWeight` / `fontSize`** - if set on the item
+2. **Style-level `itemFontFamily` / `itemFontWeight` / `itemFontSize`** - from the item's style
+3. **Engine defaults** - system font, NORMAL, 24
 
 Each of the three fields is independent. You can override just `fontSize` on an item
 while inheriting `fontFamily` and `fontWeight` from the style.
@@ -594,7 +594,7 @@ This layout key sets the page size for Load and History. It has no effect on the
 
 ## Scenario 7: Confirmation Dialog Submenu
 
-A reusable confirmation dialog pattern — warn the user before destructive actions.
+Use this confirmation dialog to warn the user before destructive actions.
 
 ### File: `config/menu/menus/confirm_exit.menu`
 
@@ -649,11 +649,11 @@ item.no.action=back
 From any menu, route through the confirmation screen:
 
 ```properties
-# In main.menu — quit goes through confirmation
+# In main.menu - quit goes through confirmation
 item.quit.label=Quit
 item.quit.action=open_menu:confirm_exit
 
-# In settings.menu — reset goes through confirmation
+# In settings.menu - reset goes through confirmation
 item.reset.label=Reset All Settings
 item.reset.action=open_menu:confirm_reset
 ```
@@ -667,7 +667,7 @@ menus=main,load,save,settings,extras,confirm_exit,confirm_reset
 
 ### Design Notes
 
-- The warning message is a **disabled `noop` item** — it renders as text but can't
+- The warning message is a **disabled `noop` item** - it renders as text but can't
   be selected. Use per-item font overrides to style it differently from the buttons.
 - "Yes" uses `fontWeight=BOLD` to draw attention.
 - "No" uses `action=back` so it returns to wherever the user came from.
@@ -733,27 +733,27 @@ backgroundAsset=assets/backgrounds/gallery_bg.png
 
 items=cg_ch1,cg_ch2,cg_ch3,cg_ch4,cg_ch5,cg_bonus,back
 
-item.cg_ch1.label=Chapter 1 — 3 CGs Unlocked
+item.cg_ch1.label=Chapter 1 - 3 CGs Unlocked
 item.cg_ch1.action=noop
 item.cg_ch1.enabled=false
 
-item.cg_ch2.label=Chapter 2 — 2 CGs Unlocked
+item.cg_ch2.label=Chapter 2 - 2 CGs Unlocked
 item.cg_ch2.action=noop
 item.cg_ch2.enabled=false
 
-item.cg_ch3.label=Chapter 3 — ???
+item.cg_ch3.label=Chapter 3 - ???
 item.cg_ch3.action=noop
 item.cg_ch3.enabled=false
 
-item.cg_ch4.label=Chapter 4 — ???
+item.cg_ch4.label=Chapter 4 - ???
 item.cg_ch4.action=noop
 item.cg_ch4.enabled=false
 
-item.cg_ch5.label=Chapter 5 — ???
+item.cg_ch5.label=Chapter 5 - ???
 item.cg_ch5.action=noop
 item.cg_ch5.enabled=false
 
-item.cg_bonus.label=Bonus CGs — ???
+item.cg_bonus.label=Bonus CGs - ???
 item.cg_bonus.action=noop
 item.cg_bonus.enabled=false
 
@@ -770,19 +770,19 @@ hintsText=Enter: Play    Esc: Back
 
 items=track_1,track_2,track_3,track_4,track_5,back
 
-item.track_1.label=Opening Theme — "New Horizons"
+item.track_1.label=Opening Theme - "New Horizons"
 item.track_1.action=noop
 
-item.track_2.label=Daily Life — "Sunny Afternoon"
+item.track_2.label=Daily Life - "Sunny Afternoon"
 item.track_2.action=noop
 
-item.track_3.label=Tension — "Gathering Storm"
+item.track_3.label=Tension - "Gathering Storm"
 item.track_3.action=noop
 
-item.track_4.label=Romance — "Starlit Promise"
+item.track_4.label=Romance - "Starlit Promise"
 item.track_4.action=noop
 
-item.track_5.label=Ending Theme — "Until Tomorrow"
+item.track_5.label=Ending Theme - "Until Tomorrow"
 item.track_5.action=noop
 
 item.back.label=Back to Extras
@@ -880,7 +880,7 @@ wrapSelection=true
 
 items=hdr_display,text_speed,auto_play_delay,hdr_audio,bgm_volume,sfx_volume,voice_volume,hdr_controls,skip_unread,text_to_speech,back
 
-# Section headers — disabled, bold, smaller
+# Section headers - disabled, bold, smaller
 item.hdr_display.label=── Display ──
 item.hdr_display.action=noop
 item.hdr_display.enabled=false
@@ -971,7 +971,7 @@ textBoxButton.log.height=0.08
 - A loaded image replaces the label. If the image fails to load, the ID doubles as the fallback label.
 - Small button size (3.5% × 8% of textbox) keeps icons unobtrusive.
 - `hoverAsset` provides visual feedback on mouse-over.
-- `disabledAsset` is optional — only needed if buttons can be conditionally disabled.
+- `disabledAsset` is optional, only needed if buttons can be conditionally disabled.
 - Icons should be designed at a resolution matching your target (e.g., 48×48 for 1080p).
 
 ---
@@ -1009,19 +1009,19 @@ Properties introduced in recent updates that may not appear in older project tem
 | `item.<id>.fontWeight` | `.menu` (screen) | Per-item font weight |
 | `item.<id>.fontSize` | `.menu` (screen) | Per-item font size |
 
-All new properties are **backward-compatible** — omitting them preserves existing
+All new properties are **backward-compatible**. Omitting them preserves existing
 behavior. They can be added incrementally to any existing project.
 
 ---
 
 ## Related Docs
 
-- [Dialogue Layout & Style](../components/dialogue-layout.md) — textbox geometry, name box, choices
-- [Menu Layouts](../structure/menu-layouts.md) — list positioning, line height, text alignment
-- [Textbox Action Buttons](../components/textbox-action-buttons.md) — button declaration, positioning
-- [Menu Actions & Navigation](../structure/menu-actions.md) — action types, navigation flow
-- [Menu Inheritance & Composition](../structure/menu-inheritance.md) — `extends` for screens/layouts/styles
-- [Layout DSL Cookbook](../reference/layout-dsl-cookbook.md) — complete key reference, runtime checklists
-- [Scala DSL Reference](../reference/scala-dsl.md) — type-safe Scala builders
-- [Fonts & Typography](../styling/fonts-typography.md) — font keys, availability
-- [Colors & Theming](../styling/colors-theming.md) — hex format, color palettes
+- [Dialogue Layout & Style](../components/dialogue-layout.md) - textbox geometry, name box, choices
+- [Menu Layouts](../structure/menu-layouts.md) - list positioning, line height, text alignment
+- [Textbox Action Buttons](../components/textbox-action-buttons.md) - button declaration, positioning
+- [Menu Actions & Navigation](../structure/menu-actions.md) - action types, navigation flow
+- [Menu Inheritance & Composition](../structure/menu-inheritance.md) - `extends` for screens/layouts/styles
+- [Layout DSL Cookbook](../reference/layout-dsl-cookbook.md) - complete key reference, runtime checklists
+- [Scala DSL Reference](../reference/scala-dsl.md) - type-safe Scala builders
+- [Fonts & Typography](../styling/fonts-typography.md) - font keys, availability
+- [Colors & Theming](../styling/colors-theming.md) - hex format, color palettes

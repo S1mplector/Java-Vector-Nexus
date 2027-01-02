@@ -26,7 +26,7 @@ buttonLayout("main", resolution = "1920x1080", menuType = "main") {
 
 ## Dependencies
 
-- `:core` — engine model types
+- `:core` - engine model types
 - Scala 3.3.3
 
 ## Build

@@ -1,6 +1,6 @@
 # Assets & Backgrounds
 
-Complete guide to using image assets in JVN layout and menu DSLs — background images, button skins, textbox art, slot preview thumbnails, asset path conventions, and fallback behavior.
+Complete guide to using image assets in JVN layout and menu DSLs, including background images, button skins, textbox art, slot preview thumbnails, asset path conventions, and fallback behavior.
 
 ---
 
@@ -61,16 +61,16 @@ your-project/
 
 The engine supports standard image formats through the JVM image pipeline:
 
-- **PNG** (recommended for UI elements — supports transparency)
-- **JPEG/JPG** (good for photographs/backgrounds — no transparency)
-- **BMP** (uncompressed — large files, generally avoid)
-- **GIF** (static only — animations not supported in layout context)
+- **PNG** (recommended for UI elements, supports transparency)
+- **JPEG/JPG** (good for photographs/backgrounds, no transparency)
+- **BMP** (uncompressed, large files, generally avoid)
+- **GIF** (static only, animations not supported in layout context)
 
 ### Path Rules
 
 - Preserve path case for archives and case-sensitive filesystems. `assets/ui/Btn.png` and `assets/ui/btn.png` are different files.
 - Use forward slashes `/` even on Windows.
-- No leading slash — paths are relative: `assets/ui/btn.png`, not `/assets/ui/btn.png`.
+- No leading slash. Paths are relative: `assets/ui/btn.png`, not `/assets/ui/btn.png`.
 - Spaces in paths are supported but discouraged.
 
 ---
@@ -133,7 +133,7 @@ These keys apply only to [custom Java code](../structure/menu-button-layouts.md#
 
 ### Menu Background
 
-The most common asset — a full-screen image behind the menu:
+The most common asset is a full-screen image behind the menu:
 
 ```properties
 # config/menu/styles/default.style
@@ -273,7 +273,7 @@ Drawn on top of the slot thumbnail (both empty and filled):
 item.save_slot.slotPreviewFrameAsset=assets/ui/slot_frame.png
 ```
 
-Design with transparency — only the frame/border should be opaque. The inner area should be transparent to show the thumbnail.
+Design with transparency. Only the frame/border should be opaque. The inner area should be transparent to show the thumbnail.
 
 ### Complete Slot Configuration
 
@@ -333,7 +333,7 @@ choiceButtonSelectedAsset=assets/ui/choice_ornate_sel.png
 
 ```properties
 # config/menu/styles/minimal.style
-# No asset keys at all — pure color rendering
+# No asset keys at all - pure color rendering
 itemColor=#CCCCCC
 itemSelectedColor=#FFFFFF
 backgroundColor=#1A1A2E
@@ -342,7 +342,7 @@ backgroundOpacity=1.0
 
 ```properties
 # config/ui/dialogue.layout
-# No asset keys — color fills only
+# No asset keys - color fills only
 textBoxColor=#0A0A1ADD
 nameBoxColor=#1A1A3AEE
 choiceBackgroundColor=#2A2A4A
@@ -370,13 +370,13 @@ Verify [page and favorite controls](../screens/save-load-screens.md#page-and-fav
 
 ## Asset Design Tips
 
-1. **Use PNG for UI elements** — transparency is essential for textboxes, buttons, and frames.
-2. **Use JPEG for backgrounds** — smaller file size, no transparency needed.
-3. **Design at target resolution** — a 1920x1080 background looks best at that resolution.
-4. **Match aspect ratios** — button images should match the aspect ratio of their configured area.
-5. **Include state cues in images** — glow for selected, dim for disabled, brighter for hover.
-6. **Keep file sizes reasonable** — large PNG files slow down loading. Optimize with tools like `pngquant` or `optipng`.
-7. **Organize by purpose** — `assets/ui/menu/`, `assets/ui/dialogue/`, `assets/backgrounds/`.
+1. **Use PNG for UI elements** - transparency is essential for textboxes, buttons, and frames.
+2. **Use JPEG for backgrounds** - smaller file size, no transparency needed.
+3. **Design at target resolution** - a 1920x1080 background looks best at that resolution.
+4. **Match aspect ratios** - button images should match the aspect ratio of their configured area.
+5. **Include state cues in images** - glow for selected, dim for disabled, brighter for hover.
+6. **Keep file sizes reasonable** - large PNG files slow down loading. Optimize with tools like `pngquant` or `optipng`.
+7. **Organize by purpose** - `assets/ui/menu/`, `assets/ui/dialogue/`, `assets/backgrounds/`.
 
 ---
 
@@ -400,10 +400,10 @@ Verify [page and favorite controls](../screens/save-load-screens.md#page-and-fav
 
 **Wrong path:**
 ```properties
-# Wrong — absolute path
+# Wrong - absolute path
 backgroundAsset=/Users/me/project/assets/bg.png
 
-# Correct — relative to project root
+# Correct - relative to project root
 backgroundAsset=assets/bg.png
 ```
 

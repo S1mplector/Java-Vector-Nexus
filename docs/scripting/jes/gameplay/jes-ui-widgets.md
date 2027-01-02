@@ -1,6 +1,6 @@
 # JES UI Widgets
 
-Complete reference for interactive UI components in JES — buttons, sliders, and labels used for in-scene HUD and menu elements.
+Complete reference for interactive UI components in JES, including buttons, sliders, and labels used for in-scene HUD and menu elements.
 
 Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene2D.java`
 
@@ -36,18 +36,18 @@ entity "start_btn" {
 | `w` | 100 | Width |
 | `h` | 32 | Height |
 | `text` | `""` | Button label text |
-| `call` | — | Call handler invoked on click |
-| `normal` | — | Background color for normal state |
-| `hover` | — | Background color when mouse hovers |
-| `pressed` | — | Background color when mouse is down |
-| `textColor` | — | Text color |
+| `call` | - | Call handler invoked on click |
+| `normal` | - | Background color for normal state |
+| `hover` | - | Background color when mouse hovers |
+| `pressed` | - | Background color when mouse is down |
+| `textColor` | - | Text color |
 | `fontSize` | 14 | Font size |
 
 ### Behavior
 
-- **Hover detection** — checks mouse position against button bounds each frame
-- **Click detection** — triggers on mouse press while hovering
-- **Call invocation** — on click, invokes the named handler with `{ x, y, value: 1.0 }` plus any properties added by Java. The coordinates are pointer coordinates, even when the button is transformed.
+- **Hover detection** checks mouse position against button bounds each frame
+- **Click detection** - triggers on mouse press while hovering
+- **Call invocation** - on click, invokes the named handler with `{ x, y, value: 1.0 }` plus any properties added by Java. The coordinates are pointer coordinates, even when the button is transformed.
 
 ### Example: Menu Buttons
 
@@ -149,17 +149,17 @@ entity "volume_slider" {
 | `min` | 0 | Minimum value |
 | `max` | 1 | Maximum value |
 | `value` | 0 | Current value |
-| `call` | — | Handler invoked when value changes |
-| `trackColor` | — | Background track color |
-| `fillColor` | — | Filled portion color |
-| `knobColor` | — | Knob/handle color |
+| `call` | - | Handler invoked when value changes |
+| `trackColor` | - | Background track color |
+| `fillColor` | - | Filled portion color |
+| `knobColor` | - | Knob/handle color |
 
 ### Behavior
 
-- **Mouse interaction** — click and drag to adjust value
-- **Value mapping** — mouse X position is mapped to `min`–`max` range
-- **Continuous callback** — dragging sends a call only when the value changes by more than `0.000001`. Holding still sends no further calls.
-- **Callback props** — `{ value: <currentValue> }` plus any properties added by Java
+- **Mouse interaction** - click and drag to adjust value
+- **Value mapping** - mouse X position is mapped to `min`–`max` range
+- **Continuous callback** - dragging sends a call only when the value changes by more than `0.000001`. Holding still sends no further calls.
+- **Callback props** - `{ value: <currentValue> }` plus any properties added by Java
 
 ### Example: Settings Panel
 
@@ -339,6 +339,6 @@ timeline {
 ## Related Docs
 
 - [JES Overview](../overview/jes-scripting.md)
-- [Component Reference](../scene/components.md) — `Button2D`, `Slider2D`, `Label2D`, `Panel2D`
-- [Timeline & Actions](../timeline/jes-timeline.md) — `call`, `setParallax`
-- [VN Bridge & Java Hooks](../integration/jes-bridge.md) — registering call handlers
+- [Component Reference](../scene/components.md) - `Button2D`, `Slider2D`, `Label2D`, `Panel2D`
+- [Timeline & Actions](../timeline/jes-timeline.md) - `call`, `setParallax`
+- [VN Bridge & Java Hooks](../integration/jes-bridge.md) - registering call handlers

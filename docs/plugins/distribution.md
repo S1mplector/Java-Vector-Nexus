@@ -1,6 +1,6 @@
 # Packaging and distribution
 
-A distributable plugin is one JAR containing compiled plugin classes, `jvn-plugin.json`, and any shaded third-party dependencies—but no bundled copy of `plugin-api`.
+A distributable plugin is one JAR containing compiled plugin classes, `jvn-plugin.json`, and any shaded third-party dependencies, but no bundled copy of `plugin-api`.
 
 ```bash
 jar tf build/libs/my-plugin-1.0.0.jar

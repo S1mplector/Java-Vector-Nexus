@@ -50,8 +50,8 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 
 ### Visual Novel Runtime
 
-- **Parser**: `VnScriptParser` — compiles `.vns` text to `VnScenario` with strict diagnostics
-- **Runtime scene**: `VnScene` — drives node progression, character animation, screen effects
+- **Parser**: `VnScriptParser` compiles `.vns` text to `VnScenario` with strict diagnostics
+- **Runtime scene**: `VnScene` drives node progression, character animation, screen effects
 - **Interop**: `DefaultVnInterop` handles the built-in command providers; `RuntimeVnInterop` extends it in the running game
 - **Save/load**: schema-based `VnSaveData`, migration layer, autosave slots, atomic writes
 
@@ -86,10 +86,10 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 
 ## Recommended Docs Next
 
-- [System Architecture](system-architecture.md) — modules, engine core, boot sequence, data flows
-- [2D Engine](2d-engine.md) — Scene2D, entities, camera, physics, JES runtime
-- [Runtime Guide](../../runtime/core/runtime.md) — CLI options, launch patterns, asset lookup
-- [Editor Guide](../../editor/core/editor.md) — layout, editing modes, keyboard shortcuts
-- [VNS Overview](../../scripting/vns/overview/vns-scripting.md) — VNS scripting language
-- [JES Overview](../../scripting/jes/overview/jes-scripting.md) — JES scripting language
-- [Menu Profiles](../../scripting/ui/menus/menu-profiles.md) — menu configuration system
+- [System Architecture](system-architecture.md) - modules, engine core, boot sequence, data flows
+- [2D Engine](2d-engine.md) - Scene2D, entities, camera, physics, JES runtime
+- [Runtime Guide](../../runtime/core/runtime.md) - CLI options, launch patterns, asset lookup
+- [Editor Guide](../../editor/core/editor.md) - layout, editing modes, keyboard shortcuts
+- [VNS Overview](../../scripting/vns/overview/vns-scripting.md) - VNS scripting language
+- [JES Overview](../../scripting/jes/overview/jes-scripting.md) - JES scripting language
+- [Menu Profiles](../../scripting/ui/menus/menu-profiles.md) - menu configuration system

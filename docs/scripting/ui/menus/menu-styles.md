@@ -102,7 +102,7 @@ The size of the subtitle follows from the other two.
 
 | Property | Built-in `default` | Description |
 |----------|---|-------------|
-| `backgroundAsset` | — | Image, stretched to the screen |
+| `backgroundAsset` | - | Image, stretched to the screen |
 | `backgroundColor` | `#060D1A` | Color if there is no image |
 | `backgroundOpacity` | 1 | Opacity of the image or color (0–1) |
 

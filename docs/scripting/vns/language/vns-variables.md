@@ -302,7 +302,7 @@ prefix + suffix == "helloworld"
 
 ## Condition Validation
 
-Conditions are validated at **parse time** — malformed expressions produce parse errors before the game runs. This applies to:
+Conditions are validated at **parse time**. Malformed expressions produce parse errors before the game runs. This applies to:
 
 - `[if]` / `[elif]` block conditions
 - Choice condition suffixes (`[if ...]`)
@@ -478,10 +478,10 @@ To change a persistent value, use `[persistent ...]`. `[set persistent.endings_s
 
 ### Use Cases
 
-- **New Game+** — track completion flags across playthroughs
-- **Route unlocks** — gate content behind completion of other routes
-- **Achievement tracking** — count milestones independently of save slots
-- **Global statistics** — total playtime, endings seen, choices made
+- **New Game+** - track completion flags across playthroughs
+- **Route unlocks** - gate content behind completion of other routes
+- **Achievement tracking** - count milestones independently of save slots
+- **Global statistics** - total playtime, endings seen, choices made
 
 ---
 
@@ -494,7 +494,7 @@ Saves contain all story variables, and loading brings them back. Rollback also r
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Text Formatting & ICU](vns-text-formatting.md) — detailed formatting reference
-- [Choices & Branching](vns-choices.md) — conditional choices
-- [Commands Reference](vns-commands.md) — all variable commands
-- [Subroutines & Flow Control](../flow/vns-flow-control.md) — jumps and conditionals
+- [Text Formatting & ICU](vns-text-formatting.md) - detailed formatting reference
+- [Choices & Branching](vns-choices.md) - conditional choices
+- [Commands Reference](vns-commands.md) - all variable commands
+- [Subroutines & Flow Control](../flow/vns-flow-control.md) - jumps and conditionals

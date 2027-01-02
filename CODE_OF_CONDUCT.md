@@ -123,13 +123,13 @@ willingness to correct the behavior.
 
 Typical responses are:
 
-1. **Correction** — a private or public request to stop or edit specific
+1. **Correction** - a private or public request to stop or edit specific
    behavior.
-2. **Warning** — a documented warning describing the violation and expected
+2. **Warning** - a documented warning describing the violation and expected
    change.
-3. **Temporary restriction** — a time-limited pause from interaction,
+3. **Temporary restriction** - a time-limited pause from interaction,
    contribution, or project spaces.
-4. **Permanent restriction** — removal from project spaces or roles for severe
+4. **Permanent restriction** - removal from project spaces or roles for severe
    behavior, retaliation, evasion, or repeated violations.
 
 Severe threats, doxxing, targeted harassment, or credible safety risks may move

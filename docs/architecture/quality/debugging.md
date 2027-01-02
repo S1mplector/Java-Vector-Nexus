@@ -1,12 +1,12 @@
 # Debugging & Profiling
 
-Practical guide to diagnosing issues in JVN projects — reading console output, interpreting diagnostics, isolating problems, and investigating performance.
+Practical guide to diagnosing issues in JVN projects, including reading console output, interpreting diagnostics, isolating problems, and investigating performance.
 
 ---
 
 ## Overview
 
-JVN uses SLF4J logging throughout the engine. When something goes wrong — a missing asset, a bad config key, a broken script — the engine produces diagnostic output in the console. This guide teaches you how to read that output, systematically isolate problems, and investigate performance issues.
+JVN uses SLF4J logging throughout the engine. When something goes wrong (a missing asset, a bad config key, a broken script), the engine produces diagnostic output in the console. This guide teaches you how to read that output, systematically isolate problems, and investigate performance issues.
 
 ---
 
@@ -26,10 +26,10 @@ JVN uses SLF4J logging throughout the engine. When something goes wrong — a mi
 
 | Level | Meaning | Action |
 |-------|---------|--------|
-| `ERROR` | Something broke — asset load failure, parser crash, save write error | Fix immediately |
-| `WARN` | Something is wrong but the engine recovered — missing file, bad value, fallback used | Fix before shipping |
-| `INFO` | Normal operation — startup, scene transitions, asset counts | Informational |
-| `DEBUG` | Detailed internal state — usually only enabled during development | Ignore unless debugging |
+| `ERROR` | Something broke - asset load failure, parser crash, save write error | Fix immediately |
+| `WARN` | Something is wrong but the engine recovered - missing file, bad value, fallback used | Fix before shipping |
+| `INFO` | Normal operation - startup, scene transitions, asset counts | Informational |
+| `DEBUG` | Detailed internal state - usually only enabled during development | Ignore unless debugging |
 
 ### Common Log Prefixes
 
@@ -62,7 +62,7 @@ The VNS script couldn't be found or parsed. Check:
 VNS parse error at line 42: unexpected token 'goto'
 ```
 
-Open the script in the editor — the VNS Diagnostics panel shows all errors with click-to-jump.
+Open the script in the editor. The VNS Diagnostics panel shows all errors with click-to-jump.
 
 ### Asset Diagnostics
 
@@ -82,16 +82,16 @@ The log counts listings under `game/images/` and `game/audio/`. Assets at other 
 See [Validation & Diagnostics](../../scripting/ui/layout/tooling/validation-diagnostics.md) for the complete list of menu/layout diagnostic messages.
 
 Key patterns:
-- `Invalid number for 'KEY'` — typo in a numeric value
-- `Unknown menu action` — misspelled action or custom action (may be intentional)
-- `extends missing menu` — the parent menu is absent. A missing style or layout parent can silently use the default.
-- `Circular inheritance detected` — extends cycle
+- `Invalid number for 'KEY'` - typo in a numeric value
+- `Unknown menu action` - misspelled action or custom action (may be intentional)
+- `extends missing menu` - the parent menu is absent. A missing style or layout parent can silently use the default.
+- `Circular inheritance detected` - extends cycle
 
 ### Save Diagnostics
 
-**"Save write failed"** — disk full or permissions issue. Check `~/.jvn/games/<game-id>/saves/`.
+**"Save write failed"** - disk full or permissions issue. Check `~/.jvn/games/<game-id>/saves/`.
 
-**"Migration applied to save"** — an older save was automatically upgraded. Normal behavior.
+**"Migration applied to save"** - an older save was automatically upgraded. Normal behavior.
 
 ---
 
@@ -187,18 +187,18 @@ time ./gradlew :runtime:run --args='--assets /path/to/project --script scripts/s
 ```
 
 Common causes:
-- **Large asset directory** — many images/audio files slow asset catalog scan
-- **Large scripts** — complex VNS scripts take longer to parse
-- **Gradle overhead** — use `--no-daemon` and targeted module builds
+- **Large asset directory** - many images/audio files slow asset catalog scan
+- **Large scripts** - complex VNS scripts take longer to parse
+- **Gradle overhead** - use `--no-daemon` and targeted module builds
 
 ### Runtime Performance
 
 If the game runs slowly:
 
-1. **Check entity count** — JES scenes with many entities are expensive
-2. **Check physics body count** — crowded cells in the spatial grid can still generate many collision pairs
-3. **Check text effects** — animated effects (shake, wave, rainbow) are per-character
-4. **Check audio** — many simultaneous SFX channels consume resources
+1. **Check entity count** - JES scenes with many entities are expensive
+2. **Check physics body count** - crowded cells in the spatial grid can still generate many collision pairs
+3. **Check text effects** - animated effects (shake, wave, rainbow) are per-character
+4. **Check audio** - many simultaneous SFX channels consume resources
 
 ### Memory Usage
 
@@ -214,9 +214,9 @@ The editor, Gradle daemon and game have separate heaps. A heap reading alone doe
 not measure native textures or audio buffers.
 
 Common memory issues:
-- **Large uncompressed images** — PNG/BMP at 4K resolution
-- **Audio file extraction** — classpath audio is extracted to temp files
-- **Accumulated SFX engines** — many rapid SFX plays create engine instances
+- **Large uncompressed images** - PNG/BMP at 4K resolution
+- **Audio file extraction** - classpath audio is extracted to temp files
+- **Accumulated SFX engines** - many rapid SFX plays create engine instances
 
 If editor memory climbs while a preview loops:
 
@@ -237,7 +237,7 @@ failure signal is retained usage that continues increasing with each identical l
 For a controlled reproduction, set the next application launch under **Engine Hub >
 Tools > JVM Memory Settings...**. A smaller explicit maximum heap can make a retention
 regression fail sooner; enable an OOM heap dump to capture the retained-object graph.
-Do not treat a larger maximum heap as the fix for unbounded growth—the preview caches
+Do not treat a larger maximum heap as the fix for unbounded growth. The preview caches
 must remain bounded independently of `-Xmx`.
 
 The editor also classifies memory pressure before an `OutOfMemoryError` occurs. It warns
@@ -299,7 +299,7 @@ Check the action type and try the route in the running game.
 
 ### Inspector Panel
 
-For JES scenes — shows entity properties, physics state, and component values at runtime.
+In JES scenes, this shows entity properties, physics state, and component values at runtime.
 
 ---
 

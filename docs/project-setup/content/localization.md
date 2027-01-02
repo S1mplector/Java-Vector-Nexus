@@ -76,7 +76,7 @@ but passing it directly to the loader can skip the locale subdirectory.
 
 ### What Gets Localized in Scripts
 
-The entire script file is replaced — this means **all** content is locale-specific:
+The entire script file is replaced. This means **all** content is locale-specific:
 
 - Dialogue text
 - Choice labels
@@ -128,7 +128,7 @@ hero: ルートを選んでください。
 [end]
 ```
 
-Labels, jumps, and flow control remain the same — only display text changes.
+Labels, jumps, and flow control remain the same. Only display text changes.
 
 ---
 

@@ -57,9 +57,9 @@ There are two ways to show the picture of a save, and by default both are on.
 | `slotPreviewX`, `slotPreviewY` | right end of the row | Position within the row |
 | `slotPreviewWidth`, `slotPreviewHeight` | fits the row | Size |
 | `slotPreviewFit` | `cover` | `cover` fills the area and cuts off what is too much; `contain` shows the whole picture |
-| `slotPreviewPlaceholderAsset` | — | Image for a save without a picture |
+| `slotPreviewPlaceholderAsset` | - | Image for a save without a picture |
 | `slotPreviewFallbackText` | "No preview" | Text if there is no such image either |
-| `slotPreviewFrameAsset` | — | Image on top of the picture, such as a frame |
+| `slotPreviewFrameAsset` | - | Image on top of the picture, such as a frame |
 
 Positions and sizes are fractions of the row up to 1, and pixels above. Set all four or none. The picture is kept within
 the row, so give the layout a large enough `lineHeight`.

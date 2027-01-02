@@ -1,6 +1,6 @@
 # Colors & Theming
 
-Complete guide to the JVN color system — hex format, alpha transparency, state-based colors, building cohesive themes across dialogue and menu DSLs, and practical palette recipes.
+Complete guide to the JVN color system, including hex format, alpha transparency, state-based colors, building cohesive themes across dialogue and menu DSLs, and practical palette recipes.
 
 ---
 

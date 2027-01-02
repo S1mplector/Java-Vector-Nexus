@@ -4,20 +4,20 @@ Find instructions for opening projects, editing scripts, running previews and sh
 
 ## Start Here
 
-- [JVN Engine Hub](core/engine-hub.md) — desktop control panel, Build Shortcuts, installed launcher paths, and logs
-- [Editor Guide](core/editor.md) — main layout, project run behavior, build/publish flow, editing modes
-- [Save conflicts and recovery](core/editor.md#save-conflicts-and-recovery) — keep both versions of a script or reopen a draft
-- [Test story routes](../scripting/vns/guides/vns-debugging.md#test-story-routes) — check branching choices, replay a route and follow the Story Map
-- [VNS preview debugger](../scripting/vns/guides/vns-debugging.md#preview-debugger) — pause at a command, inspect variables and step through a branch
-- [Build workspace](core/build-workspace.md) — check a project, package a game and export a verified copy
-- [Asset label review](tools/asset-label-review.md) — identify roles and character owners
-- [Editor And Launcher Settings](core/settings.md) — preferences, startup behavior, run defaults, sidebar defaults
-- [VS Code Extension](core/vscode-extension.md) — external-editor syntax highlighting and snippets for JVN DSLs
-- [Sidebar Utilities Overview](sidebars/overview/sidebar-utilities.md) — map of the editor's auxiliary tools
-- [Puppeteer tour](puppeteer/puppeteer-tour.md) — annotated walkthrough of the editor
-- [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md) — visual animation authoring and timeline registration
-- [Scene Lighting Studio](sidebars/right/sidebar-image-tint-tool.md) — lighting, grading, setup export, and stage-preset handoff
-- [Documentation Index](../INDEX.md) — complete repository documentation map
+- [JVN Engine Hub](core/engine-hub.md) - desktop control panel, Build Shortcuts, installed launcher paths, and logs
+- [Editor Guide](core/editor.md) - main layout, project run behavior, build/publish flow, editing modes
+- [Save conflicts and recovery](core/editor.md#save-conflicts-and-recovery) - keep both versions of a script or reopen a draft
+- [Test story routes](../scripting/vns/guides/vns-debugging.md#test-story-routes) - check branching choices, replay a route and follow the Story Map
+- [VNS preview debugger](../scripting/vns/guides/vns-debugging.md#preview-debugger) - pause at a command, inspect variables and step through a branch
+- [Build workspace](core/build-workspace.md) - check a project, package a game and export a verified copy
+- [Asset label review](tools/asset-label-review.md) - identify roles and character owners
+- [Editor And Launcher Settings](core/settings.md) - preferences, startup behavior, run defaults, sidebar defaults
+- [VS Code Extension](core/vscode-extension.md) - external-editor syntax highlighting and snippets for JVN DSLs
+- [Sidebar Utilities Overview](sidebars/overview/sidebar-utilities.md) - map of the editor's auxiliary tools
+- [Puppeteer tour](puppeteer/puppeteer-tour.md) - annotated walkthrough of the editor
+- [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md) - visual animation authoring and timeline registration
+- [Scene Lighting Studio](sidebars/right/sidebar-image-tint-tool.md) - lighting, grading, setup export, and stage-preset handoff
+- [Documentation Index](../INDEX.md) - complete repository documentation map
 
 ## Common Routes
 
@@ -78,7 +78,7 @@ Find instructions for opening projects, editing scripts, running previews and sh
 ### Sidebars
 
 - [Sidebar Utilities Overview](sidebars/overview/sidebar-utilities.md)
-- [Asset Browser and Auto-label Dashboard](sidebars/right/sidebar-asset-browser.md#auto-label-dashboard) — review asset and character labels and generate VNS declarations
+- [Asset Browser and Auto-label Dashboard](sidebars/right/sidebar-asset-browser.md#auto-label-dashboard) - review asset and character labels and generate VNS declarations
 - [Project Explorer](sidebars/left/sidebar-project-explorer.md)
 - [Storyboard Overlay](sidebars/right/sidebar-storyboard-overlay.md)
 - [Version Control](sidebars/right/sidebar-version-control.md)
@@ -88,7 +88,7 @@ Find instructions for opening projects, editing scripts, running previews and sh
 - [Puppeteer tour (Workspace and scene)](puppeteer/puppeteer-tour.md)
 - [Puppeteer tour (Motion and timing)](puppeteer/puppeteer-tour-motion.md)
 - [Puppeteer tour (Clips, cues and export)](puppeteer/puppeteer-tour-tools.md)
-- [Animate a sidestep in Puppeteer](puppeteer/puppeteer-sidestep.md) — illustrated walkthrough of poses, breakdowns and Ping-Pong
+- [Animate a sidestep in Puppeteer](puppeteer/puppeteer-sidestep.md) - illustrated walkthrough of poses, breakdowns and Ping-Pong
 - [Puppeteer Overview](puppeteer/puppeteer.md)
 - [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md)
 - [Puppeteer JES DSL Reference](puppeteer/puppeteer-jes-dsl.md)

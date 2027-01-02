@@ -1,6 +1,6 @@
 # JES AI System
 
-Complete reference for the AI behavior system in JES — chase, patrol, guard, flee, attack, line-of-sight, and pathfinding.
+Complete reference for the AI behavior system in JES, including chase, patrol, guard, flee, attack, line-of-sight, and pathfinding.
 
 Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene2D.java`
 Model: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/Ai2D.java`
@@ -300,8 +300,8 @@ component Stats {
 ```
 
 The death handler receives:
-- `entity` — name of the entity that died
-- `source` — name of the entity that dealt the killing blow
+- `entity` - name of the entity that died
+- `source` - name of the entity that dealt the killing blow
 
 ```java
 scene.registerCall("enemyDied", props -> {
@@ -428,6 +428,6 @@ scene "DungeonFloor" {
 ## Related Docs
 
 - [JES Overview](../overview/jes-scripting.md)
-- [Component Reference](../scene/components.md) — `Ai2D`, `Stats`, `Character2D`
-- [Tilemaps & Maps](../systems/jes-tilemaps.md) — collision, pathfinding grid
-- [RPG Stats & Combat](jes-rpg.md) — damage, healing, death
+- [Component Reference](../scene/components.md) - `Ai2D`, `Stats`, `Character2D`
+- [Tilemaps & Maps](../systems/jes-tilemaps.md) - collision, pathfinding grid
+- [RPG Stats & Combat](jes-rpg.md) - damage, healing, death
