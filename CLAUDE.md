@@ -274,6 +274,9 @@ replacing one.
   remember the track, so that a save can bring it back, and end a running fade-out.
 - **`JesScene2D.setActionHandler` replaces registered calls for key bindings.** Give a scene a more specific handler,
   such as `setAudioHandler`, instead of setting it in the game.
+- **After changing how animations are exported or imported,** run `TimelineRoundTripPropertyTest` once with `SEEDS` at 1500
+  (about 3 minutes). It plays, exports and imports random animations. Add each bug's smallest case to
+  `TimelineExportFidelityTest`.
 - **Changing what `CodeExporter` writes makes older code look hand-edited.** `HandEditedTimeline` compares code with a fresh
   export of its metadata, and a difference replaces keyframes. Keep the old output as another `CodeExporter.Format`, which it
   also compares with.

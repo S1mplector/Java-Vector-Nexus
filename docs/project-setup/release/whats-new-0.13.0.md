@@ -22,6 +22,10 @@ Right-click any script line to animate it, or press **Ctrl/Cmd+Shift+A**. **Appl
 
 The **Timing** menu moves, spaces, reverses and staggers the selected keyframes, or stretches them to an exact length. Drag one selected key to move them all. [Keyframes](../../editor/puppeteer/puppeteer-editor-guide.md#multi-selection)
 
+## Reopen exactly what you animated
+
+Animations with groups, attached characters, mirroring or turns around a point now play in the game as Puppeteer shows them, and open again without changes. Apply or register an existing animation again to write it in the corrected form.
+
 ## Follow the preview
 
 Turn off **Focus** on the [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview). Amber marks the current arc and green shows the path the preview followed.
