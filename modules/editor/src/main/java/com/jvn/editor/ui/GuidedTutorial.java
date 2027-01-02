@@ -22,7 +22,11 @@ import java.util.Properties;
  * the project first.
  */
 final class GuidedTutorial {
-  static final String LESSON_MUSIC = "assets/tutorial/in-the-margins.mp3";
+  static final String LESSON_MUSIC = "assets/tutorial/paper-boats-at-dusk.mp3";
+  private static final List<String> CATEGORIES = List.of(
+      "writing", "cast", "soundstage", "typography", "console", "testing", "author", "labs", "worlds", "reuse",
+      "java-dock", "team", "preferences", "extensions", "internals", "shipping", "scene-builder", "motion", "production");
+  private static final String CATEGORY_DIR = "assets/tutorial/categories/";
   private static final List<String> MENU_CUES = List.of("move", "confirm", "back", "adjust");
 
   private static final String ROOT = "/com/jvn/editor/templates/new-project/";
@@ -81,6 +85,10 @@ final class GuidedTutorial {
       copyResource(root, "/" + path, path);
     }
     copyCourse(root, "config/ui/tutorial-topics.properties");
+    for (String category : CATEGORIES) {
+      String path = CATEGORY_DIR + category + ".png";
+      copy(root, path, path);
+    }
     copyResource(root, "/assets/tutorial/icons/NOTICE.txt", "assets/tutorial/icons/NOTICE.txt");
     for (String notice : List.of("Simjot-LICENSE.txt", "Simjot-Icon-LICENSE.md")) {
       String path = "assets/tutorial/icons/" + notice;
@@ -127,6 +135,9 @@ final class GuidedTutorial {
     labels.add("assets/tutorial/juniper_portrait.png", AssetKind.UI, "juniper_portrait");
     labels.add(MenuTheme.TUTORIAL_GUIDEBOOK, AssetKind.UI, "guidebook");
     labels.add(MenuTheme.AUTUMN_MUSIC, AssetKind.MUSIC, "title_music");
+    for (String category : CATEGORIES) {
+      labels.add(CATEGORY_DIR + category + ".png", AssetKind.UI, "category_" + category.replace('-', '_'));
+    }
     labels.add(LESSON_MUSIC, AssetKind.MUSIC, "lesson_music");
     labels.add(MenuTheme.AUTUMN_ART, AssetKind.UI, "autumn_hill");
     labels.add("assets/tutorial/GroveLight.ttf", AssetKind.FONT, "grove_light");

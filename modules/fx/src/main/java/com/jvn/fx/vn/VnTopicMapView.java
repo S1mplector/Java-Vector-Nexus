@@ -74,6 +74,13 @@ public final class VnTopicMapView extends StackPane {
   private final ScrollPane scroll = new ScrollPane();
   private final Pane graph = new Pane();
   private final Scale zoom = new Scale(1, 1);
+  private final Button fit = new Button("Fit map");
+  private final Label help = new Label();
+  private boolean painted;
+  private static final Map<Color, String> WASHES = Map.of(
+      Color.web("#C67562"), "clay", Color.web("#BD8C3E"), "honey",
+      Color.web("#398F95"), "tide", Color.web("#598454"), "fern",
+      Color.web("#577CAE"), "sky", Color.web("#9071B1"), "iris");
   private final Label title = new Label();
   private final Label progress = new Label();
   private final Label zoomLabel = new Label();
@@ -81,6 +88,7 @@ public final class VnTopicMapView extends StackPane {
   private final MenuButton searchResults = new MenuButton("Matches");
   private final Map<String, Image> images = new HashMap<>();
   private final Map<VnTopicMap.Lesson, Button> topicButtons = new HashMap<>();
+  private final Map<VnTopicMap.Branch, Button> branchButtons = new HashMap<>();
   private final Map<String, Button> groupButtons = new HashMap<>();
   /** Called after the player has chosen something. */
   private final Runnable onSelect;
@@ -114,13 +122,19 @@ public final class VnTopicMapView extends StackPane {
 
     Group world = new Group(graph);
     world.getTransforms().add(zoom);
-    scroll.setContent(new Group(world));
+    Group content = new Group(world);
+    scroll.setContent(content);
+    // A tall branch can fit vertically before it fills the width of the window.
+    content.translateXProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+        () -> painted ? Math.max(0, (scroll.getViewportBounds().getWidth()
+            - content.getLayoutBounds().getWidth()) / 2) : 0,
+        scroll.viewportBoundsProperty(), content.layoutBoundsProperty()));
     scroll.setPannable(true);
     graph.setPickOnBounds(true);
     scroll.setMinSize(0, 0);
     scroll.setFocusTraversable(false);
     scroll.addEventFilter(ScrollEvent.SCROLL, event -> {
-      if (event.getDeltaY() == 0) return;
+      if (event.getDeltaY() == 0 || (painted && !event.isShortcutDown())) return;
       if (!event.isInertia()) {
         zoomAtPointer(zoom.getX() * Math.exp(event.getDeltaY() * 0.003), event.getSceneX(), event.getSceneY());
       }
@@ -154,12 +168,15 @@ public final class VnTopicMapView extends StackPane {
     Button out = new Button("−", PaintedIcons.view("zoom-out", 16));
     out.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
     out.setAccessibleText("Zoom out");
+    out.disableProperty().bind(board.centerProperty().isNotEqualTo(scroll));
     out.setOnAction(event -> zoomCentered(zoom.getX() / ZOOM_STEP));
     Button in = new Button("+", PaintedIcons.view("zoom-in", 16));
     in.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
     in.setAccessibleText("Zoom in");
+    in.disableProperty().bind(out.disableProperty());
+    zoomLabel.visibleProperty().bind(out.disableProperty().not());
     in.setOnAction(event -> zoomCentered(zoom.getX() * ZOOM_STEP));
-    Button fit = new Button("Fit map");
+
     fit.setOnAction(event -> fit());
     fullscreen.setOnAction(event -> toggleFullScreen());
     options.setOnAction(event -> select("options"));
@@ -181,7 +198,7 @@ public final class VnTopicMapView extends StackPane {
     FlowPane controls = new FlowPane(8, 6, out, zoomLabel, in, fit, branchPicker, manual, fullscreen, options, exit);
     controls.setAlignment(Pos.CENTER);
     controls.getStyleClass().add("topic-map-controls");
-    Label help = new Label("Drag the map to pan. Scroll or pinch to zoom. Select a lesson to play.");
+
     help.setWrapText(true);
     help.getStyleClass().add("topic-map-help");
     VBox footer = new VBox(6, controls, help);
@@ -298,8 +315,10 @@ public final class VnTopicMapView extends StackPane {
       if (changedMap) {
         board.applyCss();
         board.layout();
-        fit();
-        if (zoom.getX() < 0.62) zoomCentered(0.62);
+        if (!painted) {
+          fit();
+          if (zoom.getX() < 0.62) zoomCentered(0.62);
+        }
       }
       for (var branch : map.branches()) {
         for (var group : branch.groups()) {
@@ -348,8 +367,29 @@ public final class VnTopicMapView extends StackPane {
   private void buildGraph() {
     graph.getChildren().clear();
     topicButtons.clear();
+    branchButtons.clear();
     groupButtons.clear();
     branchPicker.getItems().clear();
+    painted = theme.isWoodlandTitle() && "config/ui/tutorial-topics.properties".equals(mapPath);
+    board.setCenter(scroll);
+    board.getStyleClass().remove("painted-map");
+    title.setGraphic(painted ? graphic(map.portrait(), 40) : null);
+    fit.setText(painted ? "All branches" : "Fit map");
+    help.setText(painted ? "Scroll to browse. Pinch to zoom. Select a lesson to play."
+        : "Drag the map to pan. Scroll or pinch to zoom. Select a lesson to play.");
+    if (painted) {
+      board.getStyleClass().add("painted-map");
+      // Each branch reads from left to right, even when it has an extra level.
+      mapWidth = 1120;
+      double height = sideHeight(map.branches()) + 40;
+      graph.setMinSize(mapWidth, height);
+      graph.setPrefSize(mapWidth, height);
+      graph.setMaxSize(mapWidth, height);
+      buildSide(map.branches(), false, height);
+      search.clear();
+      updateSearch();
+      return;
+    }
     boolean nested = map.branches().stream().flatMap(branch -> branch.groups().stream())
         .anyMatch(group -> !group.target().isEmpty());
     boolean deep = map.branches().stream().flatMap(branch -> branch.groups().stream())
@@ -402,6 +442,7 @@ public final class VnTopicMapView extends StackPane {
               if (match) {
                 MenuItem item = new MenuItem(lesson.title() + " · " + sectionPath);
                 item.setOnAction(event -> {
+                  restoreMap();
                   card.requestFocus();
                   showCard(card.getLayoutX(), card.getLayoutY());
                 });
@@ -449,15 +490,18 @@ public final class VnTopicMapView extends StackPane {
    */
   private void buildSide(java.util.List<VnTopicMap.Branch> branches, boolean left, double height) {
     double top = (height - sideHeight(branches)) / 2;
-    double branchX = left ? mapWidth / 2 - 404 : mapWidth / 2 + 184;
-    double sectionX = left ? 340 : mapWidth - 340 - GROUP_WIDTH;
-    double groupX = sectionX + (mapWidth > 2040 ? (left ? 250 : -250) : 0);
+    double branchX = painted ? 24 : left ? mapWidth / 2 - 404 : mapWidth / 2 + 184;
+    double sectionX = painted ? 600 : left ? 340 : mapWidth - 340 - GROUP_WIDTH;
+    double defaultGroupX = sectionX + (mapWidth > 2040 ? (left ? 250 : -250) : 0);
     double topicX = left ? 34 : mapWidth - 34 - TOPIC_WIDTH;
     for (var branch : branches) {
+      boolean hasSections = branch.groups().stream().flatMap(group -> group.sections().stream())
+          .anyMatch(section -> !section.target().isEmpty());
+      double groupX = painted ? (hasSections ? 325 : 452) : defaultGroupX;
       double branchY = top + (branchHeight(branch) - ROW_STEP) / 2 + TOPIC_HEIGHT / 2;
       Color accent = branchAccent(branch);
       Color color = accent == null ? theme.getAccentColor() : accent;
-      connect(mapWidth / 2 + (left ? -102 : 102), height / 2, left ? branchX + 220 : branchX, branchY, color, 3.5);
+      if (!painted) connect(mapWidth / 2 + (left ? -102 : 102), height / 2, left ? branchX + 220 : branchX, branchY, color, 3.5);
 
       double groupTop = top;
       for (var group : branch.groups()) {
@@ -520,9 +564,13 @@ public final class VnTopicMapView extends StackPane {
       category.setWrapText(true);
       category.getStyleClass().add("topic-map-branch");
       tintCard(category, accent, 0.34);
-      category.setOnAction(event -> centerOnSide(left, branchY));
+      category.setOnAction(event -> centerOnSide(left, branchY, branchHeight(branch) + 24));
+      branchButtons.put(branch, category);
       MenuItem focus = new MenuItem(branch.title(), graphic(branch.icon(), 20));
-      focus.setOnAction(event -> centerOnSide(left, branchY));
+      focus.setOnAction(event -> {
+        category.fire();
+        if (painted) category.requestFocus();
+      });
       branchPicker.getItems().add(focus);
       place(category, branchX, branchY - BRANCH_HEIGHT / 2, 220, BRANCH_HEIGHT);
       top += branchHeight(branch) + 24;
@@ -549,12 +597,41 @@ public final class VnTopicMapView extends StackPane {
   private void tintCard(Button card, Color accent, double tint) {
     if (accent == null) return;
     card.getStyleClass().add("topic-map-tinted");
+    if (painted && WASHES.containsKey(accent)) {
+      int level = card.getStyleClass().contains("topic-map-lesson") ? 3
+          : card.getStyleClass().contains("topic-map-section") ? 2
+          : card.getStyleClass().contains("topic-map-group") ? 1 : 0;
+      card.getStyleClass().add("wash");
+      card.setStyle("-fx-background-image: url('" + washUrl(accent, level) + "');");
+      return;
+    }
     Color paper = theme.getBackgroundColor().interpolate(accent, tint);
     card.setStyle("-topic-edge: " + cssColor(accent) + "; -topic-paper: " + cssColor(paper) + ";");
   }
 
+  private String washUrl(Color color, int level) {
+    return VnTopicMapView.class.getResource("washes/" + WASHES.get(color) + "-" + level + ".png").toExternalForm();
+  }
+
   /** Draws a curved line between two cards, behind everything else. */
   private void connect(double x, double y, double endX, double endY, Color color, double width) {
+    if (painted && WASHES.containsKey(color)) {
+      // Let the pigment overlap the transparent margins on both cards.
+      var edge = new ImageView(images.computeIfAbsent(washUrl(color, 4), Image::new));
+      double h = Math.abs(endY - y) * 1.2;
+      if (h < 12) {
+        // The first stretch of the brushstroke is level. Use it for the middle fork.
+        edge.setViewport(new javafx.geometry.Rectangle2D(18, 0, 55, 25));
+        h = 7;
+      }
+      edge.setFitWidth(endX - x + 32);
+      edge.setFitHeight(h);
+      edge.setScaleY(endY < y ? -1 : 1);
+      edge.relocate(x - 17, (y + endY - h) / 2);
+      edge.setMouseTransparent(true);
+      graph.getChildren().add(0, edge);
+      return;
+    }
     double mid = (x + endX) / 2;
     CubicCurve edge = new CubicCurve(x, y, mid, y, mid, endY, endX, endY);
     edge.setStroke(color);
@@ -597,11 +674,55 @@ public final class VnTopicMapView extends StackPane {
     return view;
   }
 
+  /** A readable index replaces the miniature view of all 100 lessons. */
+  private void showOverview() {
+    FlowPane tiles = new FlowPane(12, 8);
+    tiles.setAlignment(Pos.TOP_CENTER);
+    for (var branch : map.branches()) {
+      var lessons = branch.groups().stream().flatMap(group -> group.sections().stream())
+          .flatMap(section -> section.lessons().stream()).toList();
+      long done = lessons.stream().filter(lesson -> lesson.completed(activeScene)).count();
+      var tile = new Button(branch.title() + "\n" + done + " of " + lessons.size() + " completed");
+      tile.getStyleClass().add("topic-map-index");
+      tile.setGraphic(graphic(branch.icon(), 38));
+      tile.setPrefSize(288, 82);
+      tile.setWrapText(true);
+      tintCard(tile, branchAccent(branch), 0.34);
+      tile.setOnAction(event -> {
+        var category = branchButtons.get(branch);
+        category.fire();
+        category.requestFocus();
+      });
+      tiles.getChildren().add(tile);
+    }
+    var index = new ScrollPane(tiles);
+    index.setFitToWidth(true);
+    index.setMinHeight(0);
+    board.setCenter(index);
+    fit.setText("Back to map");
+    help.setText("Choose a branch to see its lessons.");
+    tiles.getChildren().getFirst().requestFocus();
+  }
+
+  private void restoreMap() {
+    if (board.getCenter() == scroll) return;
+    board.setCenter(scroll);
+    fit.setText("All branches");
+    help.setText("Scroll to browse. Pinch to zoom. Select a lesson to play.");
+    board.applyCss();
+    board.layout();
+  }
+
   /**
    * Zooms out until the whole map is visible, as far as the limits of {@link #setZoom} allow, and centers it.
    * It is never enlarged.
    */
   private void fit() {
+    if (painted) {
+      if (board.getCenter() == scroll) showOverview();
+      else restoreMap();
+      return;
+    }
     double fitScale = Math.min(scroll.getViewportBounds().getWidth() / mapWidth,
         scroll.getViewportBounds().getHeight() / graph.getPrefHeight());
     if (!(fitScale > 0)) return;
@@ -626,6 +747,7 @@ public final class VnTopicMapView extends StackPane {
 
   /** Changes the zoom and keeps the middle of the visible area in place. */
   private void zoomCentered(double scale) {
+    restoreMap();
     var area = scroll.getViewportBounds();
     zoomAround(scale, area.getWidth() / 2, area.getHeight() / 2);
   }
@@ -665,7 +787,19 @@ public final class VnTopicMapView extends StackPane {
    * @param y vertical position to center, in pixels before zooming
    */
   private void centerOnSide(boolean left, double y) {
+    centerOnSide(left, y, 0);
+  }
+
+  private void centerOnSide(boolean left, double y, double branchSpan) {
+    restoreMap();
     var area = scroll.getViewportBounds();
+    if (painted) {
+      double scale = (area.getWidth() - 8) / mapWidth;
+      if (branchSpan > 0) scale = Math.min(scale, area.getHeight() / branchSpan);
+      setZoom(Math.clamp(scale, 0.7, MAX_ZOOM));
+      scrollTo(0, y * zoom.getX() - area.getHeight() / 2);
+      return;
+    }
     double span = mapWidth > 2040 ? 1120 : mapWidth > 1520 ? 860 : 610;
     setZoom(Math.min(1, area.getWidth() / span));
     scrollTo((left ? span / 2 : mapWidth - span / 2) * zoom.getX() - area.getWidth() / 2,

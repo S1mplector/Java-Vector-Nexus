@@ -57,3 +57,24 @@
     -fx-border-insets: 0, 3;
     -fx-text-fill: -map-ink;
 }
+
+.vn-topic-map.painted-map .button.wash {
+    -fx-background-color: transparent;
+    -fx-background-repeat: no-repeat;
+    -fx-background-size: 100% 100%;
+    -fx-background-position: center;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 3 15;
+    -fx-text-fill: -map-title;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-font-size: 16px;
+}
+.vn-topic-map.painted-map .button.topic-map-branch { -fx-font-size: 19px; }
+.vn-topic-map.painted-map .button.wash:hover,
+.vn-topic-map.painted-map .button.wash:focused,
+.vn-topic-map.painted-map .button.wash:search-match {
+    -fx-effect: dropshadow(gaussian, rgba(40, 66, 80, .35), 5, 0, 0, 2);
+    -fx-underline: true;
+}
