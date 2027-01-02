@@ -14,6 +14,18 @@ Choose **Record route**, play through the choices and press **Stop**. **Replay**
 
 [Playtesting guide](../../scripting/vns/guides/vns-debugging.md#test-story-routes)
 
+## Move between scripts and Puppeteer
+
+Right-click any script line to animate it, or press **Ctrl/Cmd+Shift+A**. **Apply & Return** writes the animation and takes you back to its line. Puppeteer points out when the scene in the script has changed. [Puppeteer and scripts](../../editor/puppeteer/puppeteer-editor-guide.md#apply-and-refresh)
+
+## Retime keyframes
+
+The **Timing** menu moves, spaces, reverses and staggers the selected keyframes, or stretches them to an exact length. Drag one selected key to move them all. [Keyframes](../../editor/puppeteer/puppeteer-editor-guide.md#multi-selection)
+
+## Reopen exactly what you animated
+
+Animations with groups, attached characters, mirroring or turns around a point now play in the game as Puppeteer shows them, and open again without changes. Apply or register an existing animation again to write it in the corrected form.
+
 ## Ship without developer shortcuts
 
 Packaged games no longer react to **Shift+R** and **F10** or watch their files for changes. [Packaged games](build-system.md#developer-shortcuts-in-packaged-games)

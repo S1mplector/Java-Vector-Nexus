@@ -4,15 +4,26 @@ import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.FileEditorTab;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.SceneSnapshot;
 import java.io.File;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import javafx.stage.WindowEvent;
 
-/** Keeps the document destination independent of the currently focused script or preview. */
+/**
+ * Connects a Puppeteer window with a place in a script: where it was opened, and where it writes the animation.
+ *
+ * <p>The place is kept by a {@link PuppeteerScriptLink}, which finds it again after the script was edited. The session also
+ * brings the author back to the script, saves it, and tells the window whether what was applied is saved.
+ */
 public final class PuppeteerSourceSession {
+    private static final Pattern SCENARIO_LINE = Pattern.compile("(?im)^[ \\t]*@scenario[ \\t]+[^\\n]*(?:\\n|\\z)");
+
     private final PuppeteerWindow window;
     private final File file;
     private final Supplier<FileEditorTab> reopen;
@@ -20,6 +31,9 @@ public final class PuppeteerSourceSession {
     private final InvalidationListener saved = observable -> updateSaveState();
     private FileEditorTab observed;
     private String appliedText;
+    private BiFunction<FileEditorTab, Integer, SceneSnapshot> sceneReader;
+    /** What the scenes contained that the window was or will be asked to show. The window can go back to an earlier one. */
+    private final Map<SceneSnapshot, SnapshotContents> scenes = new WeakHashMap<>();
 
     public PuppeteerSourceSession(PuppeteerWindow window, FileEditorTab editor, Supplier<FileEditorTab> reopen,
                                    SceneSnapshot snapshot, boolean editing) {
@@ -40,11 +54,35 @@ public final class PuppeteerSourceSession {
         observe(editor);
         window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> observe(null));
         window.setOnRevealSource(this::reveal);
+        window.setOnSaveSource(this::save);
         window.setInsertDeclarations(this::insertDeclarations);
         window.setReplacingAnimation(!link.isNew());
         window.setOnUpdateSource(code -> prepare(code, false).run());
         window.setOnApplyReference(command -> prepare(command, true), link.isReference(), link.waitsForPlayback());
         destination(snapshot, link.line(text));
+        window.setOnSceneChanged(this::checkScene);
+        window.focusedProperty().addListener((o, old, focused) -> { if (focused) checkScene(); });
+    }
+
+    /**
+     * Sets how the scene at a line of the script is found. With this, the window points out when the script shows something
+     * else than the window, each time the author comes back to it.
+     */
+    public void setSceneReader(BiFunction<FileEditorTab, Integer, SceneSnapshot> reader) { sceneReader = reader; }
+
+    /**
+     * Compares the scene in the script with the one in the window. If the script is closed, the last result stays. A scene
+     * from somewhere else, such as the running preview, is never out of date.
+     */
+    void checkScene() {
+        if (sceneReader == null || observed == null || observed.getScene() == null) return;
+        SnapshotContents shown = scenes.get(window.shownSnapshot());
+        try {
+            window.setSceneOutdated(shown != null && !shown.equals(contents(sceneReader.apply(observed, line(observed)), line(observed))));
+        } catch (IllegalStateException moved) {
+            // The place is no longer clear, so there is nothing to compare with. Applying and refreshing will say so.
+            window.setSceneOutdated(false);
+        }
     }
 
     private void observe(FileEditorTab tab) {
@@ -60,6 +98,44 @@ public final class PuppeteerSourceSession {
             String text = observed.getCurrentTextSnapshot();
             window.setSourceState(text.contains(appliedText) ? "Script saved" : "Script changed");
         }
+        window.setSourceUnsaved(observed.isDirty());
+    }
+
+    /** Runs an action once the window has closed. */
+    void onClosed(Runnable action) {
+        window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> action.run());
+    }
+
+    /**
+     * Returns whether this session edits the animation at a place.
+     *
+     * @param script the script as it is open in the editor
+     * @param line line from 0 at which the animation begins, or after which a new one is to be added
+     * @param existing whether the animation is already in the script
+     */
+    boolean isAt(FileEditorTab script, int line, boolean existing) {
+        if (!file.equals(script.getFile()) || editing() != existing) return false;
+        try {
+            // A new animation can go below the line it was asked for, if lines there belong together.
+            String text = script.getCurrentTextSnapshot();
+            return link.line(text) == (existing ? line : PuppeteerScriptLink.insertAfter(text, line).line(text));
+        } catch (IllegalStateException moved) {
+            // The place was removed or is no longer clear. Applying will say so.
+            return false;
+        }
+    }
+
+    /** Brings the window to the front, also if it was minimized. */
+    public void show() {
+        window.setIconified(false);
+        window.toFront();
+        window.requestFocus();
+    }
+
+    /** Saves the script with everything in it. If that fails or is cancelled, the editor says why. */
+    private void save() {
+        var tab = source();
+        if (!tab.trySaveTo(file)) throw new IllegalStateException("The script was not saved. See the message in the editor.");
     }
 
     public FileEditorTab source() {
@@ -73,12 +149,24 @@ public final class PuppeteerSourceSession {
     public int line(FileEditorTab tab) { return link.line(tab.getCurrentTextSnapshot()); }
     public boolean editing() { return !link.isNew(); }
 
+    /** A new animation comes after the line, so that one on the line itself is already over. */
+    private SnapshotContents contents(SceneSnapshot snapshot, int line) {
+        return SnapshotContents.of(snapshot, link.isNew() ? line + 1 : line);
+    }
+
+    /** Shows where the animation goes, and remembers what the scene there contains. */
     public void destination(SceneSnapshot snapshot, int line) {
+        scenes.put(snapshot, contents(snapshot, line));
         window.setDestination(file.getName() + " · " + (snapshot.currentLabel == null ? "" : snapshot.currentLabel + " · ")
             + (link.isNew() ? "after line " : "line ") + (line + 1));
     }
 
-    private void insertDeclarations(String snippet) {
+    /**
+     * Writes declarations of characters and images into the script, as one step that can be undone.
+     *
+     * @throws IllegalStateException if one of them is declared already, or the place of the animation isn't clear
+     */
+    void insertDeclarations(String snippet) {
         var tab = source();
         var area = tab.getVnsEditor().getCodeArea();
         String text = area.getText();
@@ -94,11 +182,20 @@ public final class PuppeteerSourceSession {
         String nl = text.contains("\r\n") ? "\r\n" : "\n";
         String prefix = snippet.strip().replace("\r\n", "\n").replace("\n", nl) + nl + nl;
         area.getUndoManager().preventMerge();
-        area.insertText(0, prefix);
+        int place = declarationsPlace(text);
+        boolean lastLine = place > 0 && text.charAt(place - 1) != '\n';
+        area.insertText(place, lastLine ? nl + prefix : prefix);
         area.getUndoManager().preventMerge();
-        link.prepended(text, prefix);
+        if (place == 0) link.prepended(text, prefix);
         window.setDestination(file.getName() + " · " + (link.isNew() ? "after line " : "line ") + (line(tab) + 1));
         window.setSourceState("Declarations added · save script");
+        window.setSourceUnsaved(true);
+    }
+
+    /** Returns where declarations go: at the top, but below {@code @scenario}, which must be the first thing in a script. */
+    private static int declarationsPlace(String text) {
+        var scenario = SCENARIO_LINE.matcher(text);
+        return scenario.find() ? scenario.end() : 0;
     }
 
     private void reveal() {
@@ -136,6 +233,7 @@ public final class PuppeteerSourceSession {
             appliedText = change.block();
             window.setReplacingAnimation(true);
             window.setSourceState(tab.isDirty() ? "Applied · save script" : "Script saved");
+            window.setSourceUnsaved(tab.isDirty());
             window.setSourceLine(line(tab) + 1);
         };
     }

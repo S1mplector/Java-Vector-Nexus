@@ -13,52 +13,22 @@ public final class TimelineSourceLink {
     private String expected;
 
     /**
-     * Links to the block that starts in a line. The block ends with the brace that closes its first one. Braces
-     * in quoted strings and in comments, which start with {@code #} or {@code //}, are ignored.
+     * Links to the block that starts in a line. {@link TimelineBlockSyntax} says where it ends.
      *
      * @param source text of the script
      * @param startLine line in which the block starts, counted from 0
-     * @throws IllegalArgumentException if the script has fewer lines or the block isn't closed
+     * @throws IllegalArgumentException if the script has fewer lines, or no complete block starts in the line
      */
     public TimelineSourceLink(String source, int startLine) {
+        String[] lines = source.split("\n", -1);
+        if (startLine < 0 || startLine >= lines.length) throw new IllegalArgumentException("Timeline line no longer exists.");
+        TimelineBlockSyntax.Block block = TimelineBlockSyntax.find(lines, startLine);
+        if (block == null || !block.closed()) throw new IllegalArgumentException("Timeline block is incomplete.");
         int start = 0;
-        for (int line = 0; line < startLine; line++) {
-            int newline = source.indexOf('\n', start);
-            if (newline < 0) throw new IllegalArgumentException("Timeline line no longer exists.");
-            start = newline + 1;
-        }
-        int depth = 0;
-        boolean opened = false, escaped = false, comment = false;
-        char quote = 0;
-        for (int i = start; i < source.length(); i++) {
-            char c = source.charAt(i);
-            if (comment) { if (c == '\n') comment = false; continue; }
-            if (quote != 0) {
-                if (escaped) escaped = false;
-                else if (c == '\\') escaped = true;
-                else if (c == quote) quote = 0;
-                continue;
-            }
-            if (c == '"' || c == '\'') { quote = c; continue; }
-            if (startsComment(source, i)) {
-                comment = true; continue;
-            }
-            if (c == '{') { depth++; opened = true; }
-            if (c == '}' && opened && --depth == 0) {
-                expected = source.substring(start, i + 1);
-                return;
-            }
-        }
-        throw new IllegalArgumentException("Timeline block is incomplete.");
-    }
-
-    private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile(
-        "#(?:\\p{XDigit}{3,4}|\\p{XDigit}{6}|\\p{XDigit}{8})(?=[\\s},;]|$)");
-
-    /** A color in a timeline action must not hide a closing brace on the same line. */
-    public static boolean startsComment(String source, int index) {
-        return source.startsWith("//", index) || (source.charAt(index) == '#'
-            && !HEX.matcher(source).region(index, source.length()).lookingAt());
+        for (int line = 0; line < startLine; line++) start += lines[line].length() + 1;
+        int end = start;
+        for (int line = startLine; line < block.end(); line++) end += lines[line].length() + 1;
+        expected = source.substring(start, end + block.closing() + 1);
     }
 
     String originalBlock() { return expected; }

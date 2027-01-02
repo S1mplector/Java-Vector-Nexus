@@ -47,7 +47,7 @@ public class AnimatedToolbarPane extends Region {
     private final double vgap;
     private final List<CollapsibleToolbarCluster> clusters = new ArrayList<>();
     /**
-     * Position of each cluster in the order in which they were added or swapped, used when nothing else
+     * Position of each cluster in the order in which they were added, used when nothing else
      * decides.
      */
     private final Map<CollapsibleToolbarCluster, Integer> baseOrder = new IdentityHashMap<>();
@@ -96,38 +96,6 @@ public class AnimatedToolbarPane extends Region {
     }
 
     /**
-     * Puts a cluster in the place of another. If the old one isn't in the pane, the new one is added at the
-     * end. Nothing happens if either is {@code null} or both are the same.
-     */
-    public void replaceCluster(CollapsibleToolbarCluster oldCluster, CollapsibleToolbarCluster newCluster) {
-        if (oldCluster == null || newCluster == null || oldCluster == newCluster) {
-            return;
-        }
-        int index = clusters.indexOf(oldCluster);
-        if (index < 0) {
-            addCluster(newCluster);
-            return;
-        }
-        int order = baseOrder.getOrDefault(oldCluster, index);
-        clusters.set(index, newCluster);
-        baseOrder.remove(oldCluster);
-        baseOrder.put(newCluster, order);
-        getChildren().remove(oldCluster);
-        if (!getChildren().contains(newCluster)) {
-            getChildren().add(newCluster);
-        }
-        newCluster.setLayoutMode(layoutMode);
-        newCluster.expandedProperty().addListener((obs, oldValue, newValue) -> triggerAnimatedLayout());
-        newCluster.pinnedProperty().addListener((obs, oldValue, newValue) -> triggerAnimatedLayout());
-        lastTargets.remove(oldCluster);
-        Timeline animation = activeAnimations.remove(oldCluster);
-        if (animation != null) {
-            animation.stop();
-        }
-        triggerAnimatedLayout();
-    }
-
-    /**
      * Removes a cluster from the pane, stops its movement and closes the gap. The pane keeps listening to the
      * cluster, which only causes a needless layout.
      */
@@ -147,33 +115,11 @@ public class AnimatedToolbarPane extends Region {
     }
 
     /**
-     * Returns an unmodifiable copy of the clusters in the order they were added or swapped, which can differ
-     * from the order on screen.
+     * Returns an unmodifiable copy of the clusters in the order they were added, which can differ from the order
+     * on screen.
      */
     public List<CollapsibleToolbarCluster> getClustersSnapshot() {
         return List.copyOf(clusters);
-    }
-
-    /**
-     * Exchanges the places of two clusters. Nothing happens if either isn't in the pane. In
-     * {@link LayoutMode#DYNAMIC} the change is only visible between clusters that are otherwise sorted alike.
-     */
-    public void swapClusters(CollapsibleToolbarCluster first, CollapsibleToolbarCluster second) {
-        if (first == null || second == null || first == second) {
-            return;
-        }
-        int firstIndex = clusters.indexOf(first);
-        int secondIndex = clusters.indexOf(second);
-        if (firstIndex < 0 || secondIndex < 0) {
-            return;
-        }
-        clusters.set(firstIndex, second);
-        clusters.set(secondIndex, first);
-        int firstOrder = baseOrder.getOrDefault(first, firstIndex);
-        int secondOrder = baseOrder.getOrDefault(second, secondIndex);
-        baseOrder.put(first, secondOrder);
-        baseOrder.put(second, firstOrder);
-        triggerAnimatedLayout();
     }
 
     /** Returns the current layout mode. */

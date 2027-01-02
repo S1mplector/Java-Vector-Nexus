@@ -34,6 +34,7 @@ import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.event.MouseOverTextEvent;
 import org.fxmisc.richtext.model.StyleSpans;
 
+import com.jvn.editor.ui.actioneditor.PuppeteerScriptLink;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
@@ -266,14 +267,14 @@ public class VnsCodeEditor extends BorderPane {
       MenuItem goToSymbol = new MenuItem("Go to Symbol... (Ctrl+Shift+O)");
       goToSymbol.setOnAction(a -> showGoToSymbol());
       menu.getItems().add(goToSymbol);
+      MenuItem animate = new MenuItem(puppeteerActionLabel() + " (Ctrl+Shift+A)");
+      animate.setDisable(onEditTimelineRequested == null);
+      animate.setOnAction(a -> animateAtCaret());
+      menu.getItems().add(animate);
       FoldRegion timelineRegion = findTimelineRegionForParagraph(codeArea.getCurrentParagraph());
       boolean hasFoldedTimelineBlocks = hasFoldedTimelineBlocks();
       if (timelineRegion != null || hasFoldedTimelineBlocks) {
         if (timelineRegion != null) {
-          MenuItem editTimeline = new MenuItem("Edit Timeline in Puppeteer");
-          editTimeline.setDisable(onEditTimelineRequested == null);
-          editTimeline.setOnAction(a -> editTimelineAtCaret());
-          menu.getItems().add(editTimeline);
           MenuItem foldTimeline = new MenuItem(foldedRegionStarts.contains(timelineRegion.startLine())
               ? "Unfold Timeline Block"
               : "Fold Timeline Block");
@@ -638,6 +639,22 @@ public class VnsCodeEditor extends BorderPane {
 
   public void setOnEditTimelineRequested(IntConsumer listener) {
     onEditTimelineRequested = listener;
+  }
+
+  /**
+   * Opens Puppeteer for the line of the caret: for the animation that is there, or for a new one after this line. An
+   * animation is the timeline block around the caret or a command that plays a named timeline.
+   */
+  public void animateAtCaret() {
+    if (onEditTimelineRequested != null) onEditTimelineRequested.accept(codeArea.getCurrentParagraph());
+  }
+
+  /** Returns what {@link #animateAtCaret} would do, as text for a menu. */
+  String puppeteerActionLabel() {
+    int line = codeArea.getCurrentParagraph();
+    boolean existing = findTimelineRegionForParagraph(line) != null
+        || PuppeteerScriptLink.referenceName(codeArea.getParagraph(line).getText()) != null;
+    return existing ? "Edit Animation in Puppeteer" : "Animate from Here in Puppeteer";
   }
 
   /** Opens the containing block only; never silently selects an earlier timeline. */
@@ -2976,6 +2993,7 @@ public class VnsCodeEditor extends BorderPane {
       {"Go to Symbol", "Jump to @label (Ctrl+Shift+O)"},
       {"Go to Line", "Jump to line number (Ctrl+G)"},
       {"Toggle Timeline Fold", "Collapse/expand timeline block under caret (Ctrl+Shift+[)"},
+      {"Animate in Puppeteer", "Edit the animation at the cursor or add one after this line (Ctrl+Shift+A)"},
       {"Edit Timeline in Puppeteer", "Reopen the timeline containing the cursor for visual editing"},
       {"Unfold All Timeline Blocks", "Expand folded timeline blocks (Ctrl+Shift+])"},
       {"Toggle Comment", "Comment/uncomment lines (Ctrl+/)"},
@@ -3062,6 +3080,7 @@ public class VnsCodeEditor extends BorderPane {
       case "Go to Symbol" -> showGoToSymbol();
       case "Go to Line" -> showGoToLineDialog();
       case "Toggle Timeline Fold" -> toggleTimelineBlockAtCaret();
+      case "Animate in Puppeteer" -> animateAtCaret();
       case "Edit Timeline in Puppeteer" -> editTimelineAtCaret();
       case "Unfold All Timeline Blocks" -> unfoldAllTimelineBlocks();
       case "Toggle Comment" -> toggleLineComment();

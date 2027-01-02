@@ -66,6 +66,180 @@ class PuppeteerLinkedSceneFxTest {
         });
     }
 
+    @Test void anAnimationIsAppliedSavedAndFoundAgainWithoutLookingForTheScript(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), "@label start\nNarrator: Hello\n[end]\n");
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            var editor = new javafx.stage.Stage();
+            editor.setScene(new javafx.scene.Scene(tab, 600, 400));
+            try {
+                window.setProjectRoot(root.toFile());
+                window.setScene(scene("hero"));
+                var sessions = new PuppeteerSessions();
+                var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                    PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 1), false);
+                sessions.add(session);
+                assertSame(session, sessions.find(tab, 1, false).orElseThrow());
+                assertTrue(sessions.find(tab, 0, false).isEmpty());
+                assertTrue(sessions.find(tab, 1, true).isEmpty());
+
+                var back = (Button) window.getScene().getRoot().lookup("#puppeteer-apply-return");
+                var save = (Button) window.getScene().getRoot().lookup("#puppeteer-save-script");
+                assertFalse(save.isVisible());
+                window.project.getTrack("hero").addKeyframe(PropertyType.X, new Keyframe(100, 42));
+                window.refreshExportPreviewAndMarkDirty();
+                tab.navigateToLine(1);
+                back.fire();
+                var lines = tab.getCurrentTextSnapshot().lines().toList();
+                int block = lines.indexOf("timeline {");
+                assertTrue(block > lines.indexOf("Narrator: Hello"));
+                assertEquals(block, tab.getVnsCaretLine());
+
+                // The same place is now an existing animation, also after lines were added above it.
+                tab.getVnsEditor().getCodeArea().insertText(0, "# note\n");
+                assertSame(session, sessions.find(tab, block + 1, true).orElseThrow());
+                assertTrue(sessions.find(tab, 2, false).isEmpty());
+
+                assertTrue(save.isVisible());
+                save.fire();
+                assertFalse(save.isVisible());
+                assertFalse(tab.isDirty());
+                assertEquals(tab.getCurrentTextSnapshot(), Files.readString(path));
+
+                // Without changes, going back must not touch the script.
+                tab.navigateToLine(1);
+                assertFalse(back.isDisabled());
+                back.fire();
+                assertEquals(block + 1, tab.getVnsCaretLine());
+                assertFalse(tab.isDirty());
+
+                window.show();
+                PuppeteerWindows.closeWithoutSaving(window);
+                assertTrue(sessions.find(tab, block + 1, true).isEmpty());
+            } finally {
+                tab.dispose();
+                editor.close();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
+    @Test void aNewAnimationBelowLinesThatBelongTogetherIsFoundFromEachOfThem(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), """
+            Narrator: Well?
+            > Left -> a
+            > Right -> b
+            @label a
+            @label b
+            [end]
+            """);
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            try {
+                var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                    PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 1), false);
+                var sessions = new PuppeteerSessions();
+                sessions.add(session);
+                assertSame(session, sessions.find(tab, 1, false).orElseThrow());
+                assertSame(session, sessions.find(tab, 2, false).orElseThrow());
+                assertTrue(sessions.find(tab, 0, false).isEmpty());
+                assertTrue(sessions.find(tab, 3, false).isEmpty());
+            } finally {
+                tab.dispose();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
+    @Test void insertedDeclarationsKeepTheScriptReadable(@TempDir Path root) throws Exception {
+        for (String start : java.util.List.of("", "# Chapter one\n@scenario intro\n")) {
+            Path path = Files.writeString(root.resolve("intro.vns"), start + "@label start\nNarrator: Hello\n[end]\n");
+            FxToolkit.runFx(() -> {
+                var window = new PuppeteerWindow();
+                var tab = new FileEditorTab(path.toFile());
+                try {
+                    int hello = (int) start.lines().count() + 1;
+                    var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                        PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), hello), false);
+                    session.insertDeclarations("@character hero \"Hero\"\n@charimg hero calm calm.png");
+                    String text = tab.getCurrentTextSnapshot();
+                    assertDoesNotThrow(() -> new VnScriptParser().parseFromString(text), text);
+                    assertTrue(text.startsWith(start), text);
+                    assertTrue(text.contains("@charimg hero calm calm.png"), text);
+                    assertEquals("Narrator: Hello", text.lines().toList().get(session.line(tab)));
+                } finally {
+                    tab.dispose();
+                    PuppeteerWindows.closeWithoutSaving(window);
+                }
+                return null;
+            });
+        }
+    }
+
+    @Test void theWindowNoticesWhenTheScriptShowsAnotherScene(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), """
+            @character hero "Hero"
+            @charimg hero calm calm.png
+            @charimg hero happy happy.png
+            [show hero left calm]
+            Narrator: Hello
+            [end]
+            """);
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            var editor = new javafx.stage.Stage();
+            editor.setScene(new javafx.scene.Scene(tab, 600, 400));
+            try {
+                window.setProjectRoot(root.toFile());
+                var launched = PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 4);
+                window.setLaunchSceneSnapshot(launched);
+                window.setScene(scene("hero"));
+                var session = new PuppeteerSourceSession(window, tab, () -> tab, launched, false);
+                session.setSceneReader((script, line) ->
+                    PuppeteerLauncherPanel.resolveSnapshot(script.getCurrentTextSnapshot(), line));
+                var refresh = window.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
+                    .filter(button -> "Refresh Scene".equals(button.getText())).findFirst().orElseThrow();
+                var area = tab.getVnsEditor().getCodeArea();
+
+                // Another line of dialogue and applying the animation don't change the picture.
+                area.insertText(0, "# note\n");
+                session.checkScene();
+                assertEquals("Refresh Scene", refresh.getText());
+                window.project.getTrack("hero").addKeyframe(PropertyType.X, new Keyframe(100, 42));
+                window.refreshExportPreviewAndMarkDirty();
+                ((Button) window.getScene().getRoot().lookup("#puppeteer-apply-script")).fire();
+                session.checkScene();
+                assertEquals("Refresh Scene", refresh.getText());
+
+                int expression = area.getText().indexOf("left calm");
+                area.replaceText(expression, expression + 9, "left happy");
+                session.checkScene();
+                assertEquals("Scene changed · Refresh", refresh.getText());
+
+                var next = PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), session.line(tab));
+                session.destination(next, session.line(tab));
+                session.checkScene();
+                assertEquals("Scene changed · Refresh", refresh.getText(), "the refresh isn't confirmed yet");
+                window.refreshScene(next, scene("hero"), java.util.Map.of(), new Dimensions(1920, 1080),
+                    java.util.Map.of(), false, "Linked script");
+                assertEquals("Refresh Scene", refresh.getText());
+                assertTrue(window.project.getTrack("hero").hasKeyframes(PropertyType.X));
+                window.executeUndo();
+                assertEquals("Scene changed · Refresh", refresh.getText());
+            } finally {
+                tab.dispose();
+                editor.close();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
     @Test void linkedReusableRegistrationPreservesWaitAndUpdatesExactlyOnce(@TempDir Path root) throws Exception {
         Path file = Files.writeString(root.resolve("intro.vns"), "@label start\n@external jes_timeline wave wait\n[end]\n");
         FxToolkit.runFx(() -> {

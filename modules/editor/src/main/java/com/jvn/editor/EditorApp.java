@@ -3472,9 +3472,7 @@ public class EditorApp extends Application {
         for (Tab candidate : filesTabs.getTabs()) {
           if (candidate.getContent() == editor) filesTabs.getSelectionModel().select(candidate);
         }
-        var snapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(
-            editor.getCurrentTextSnapshot(), line, editor.getFile(), projectRoot, this::puppeteerBuffer);
-        launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null));
+        openPuppeteerAt(editor, line);
       });
       editor.setOnVnsTextChanged(text -> {
         if (editor != getActiveFileTab()) return;
@@ -6355,6 +6353,17 @@ public class EditorApp extends Application {
       snapshot = puppeteerSnapshot(ft, start);
     }
     boolean newFromSnapshot = launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT;
+    if (snapshot != null && selectedTimelineName == null && ft != null && ft.getVnsEditor() != null) {
+      boolean existing = !newFromSnapshot && snapshot.hasTimelineContext();
+      int line = !existing ? snapshot.atLine
+          : snapshot.hasInlineTimeline() ? snapshot.inlineTimelineStartLine : snapshot.referencedTimelineLine;
+      var open = puppeteerSessions.find(ft, line, existing);
+      if (open.isPresent()) {
+        open.get().show();
+        status.setText("This animation is already open in Puppeteer");
+        return;
+      }
+    }
     String preferredTimelineName = selectedTimelineName;
     AnimationProject imported;
     if (selectedTimelineName != null && !selectedTimelineName.isBlank()) {
@@ -6391,6 +6400,8 @@ public class EditorApp extends Application {
         var session = new com.jvn.editor.ui.actioneditor.PuppeteerSourceSession(puppeteer, ft,
             () -> reopenPuppeteerSource(file, root), snapshot,
             !newFromSnapshot && selectedTimelineName == null && imported != null);
+        puppeteerSessions.add(session);
+        session.setSceneReader(this::puppeteerSnapshot);
         puppeteer.setOnRefreshLinked(() -> {
           var source = session.source();
           int line = session.line(source);
@@ -6479,6 +6490,8 @@ public class EditorApp extends Application {
   }
 
   private final ImageDimensions puppeteerImageDimensions = new ImageDimensions();
+  private final com.jvn.editor.ui.actioneditor.PuppeteerSessions puppeteerSessions =
+      new com.jvn.editor.ui.actioneditor.PuppeteerSessions();
 
   private String puppeteerBuffer(Path path) {
     for (Tab tab : filesTabs.getTabs()) {
@@ -6562,17 +6575,25 @@ public class EditorApp extends Application {
     }
   }
 
+  /**
+   * Opens Puppeteer for a line of a script: for the animation that contains or is played by this line, or else for a new one
+   * after it. Earlier animations are never opened instead.
+   *
+   * @param line line from 0
+   */
+  private void openPuppeteerAt(FileEditorTab script, int line) {
+    var snapshot = puppeteerSnapshot(script, line);
+    boolean existing = snapshot.referencedTimelineLine == line || snapshot.inlineTimelineHistory.stream()
+        .anyMatch(block -> block.startLine() <= line && line <= block.endLine());
+    launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null, existing
+        ? PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE
+        : PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT));
+  }
+
   private void openActionEditor() {
     FileEditorTab active = getActiveFileTab();
     if (active != null && active.getVnsEditor() != null) {
-      int caret = active.getVnsCaretLine();
-      var snapshot = puppeteerSnapshot(active, caret);
-      boolean inside = snapshot.inlineTimelineHistory.stream()
-          .anyMatch(block -> block.startLine() <= caret && caret <= block.endLine());
-      var mode = inside || snapshot.referencedTimelineLine == caret
-          ? PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE
-          : PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT;
-      launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null, mode));
+      openPuppeteerAt(active, active.getVnsCaretLine());
       return;
     }
     AnimationProject imported = discoverAndImportTimeline();

@@ -641,7 +641,7 @@ public class GraphEditorPanel extends Pane {
                 List<Keyframe> kfs = new ArrayList<>(track.getKeyframes(prop));
                 kfs.sort(Comparator.comparingDouble(Keyframe::getTimeMs));
 
-                Color c = TimelinePanel.trackColorFor(prop);
+                Color c = TimelinePainter.trackColorFor(prop);
                 gc.setStroke(isSelProp ? c : c.deriveColor(0, 0.7, 0.85, 0.35));
                 gc.setLineWidth(isSelProp ? 2.0 : 1.0);
                 gc.setLineDashes((double[]) null);
@@ -696,7 +696,7 @@ public class GraphEditorPanel extends Pane {
                 if (pass == 0 && isSelProp) continue;
                 if (pass == 1 && !isSelProp) continue;
 
-                Color c = TimelinePanel.trackColorFor(prop);
+                Color c = TimelinePainter.trackColorFor(prop);
                 for (Keyframe kf : track.getKeyframes(prop)) {
                     double kx = timeToX(kf.getTimeMs());
                     double ky = valueToY(kf.getValue());
@@ -769,7 +769,7 @@ public class GraphEditorPanel extends Pane {
         for (PropertyType prop : props) {
             if (py > h - 6) break;
             boolean active = prop == selectedProperty;
-            Color c = TimelinePanel.trackColorFor(prop);
+            Color c = TimelinePainter.trackColorFor(prop);
 
             gc.setFill(active ? c : c.deriveColor(0, 1, 1, 0.5));
             gc.fillOval(8, py - 6, 7, 7);
@@ -847,5 +847,5 @@ public class GraphEditorPanel extends Pane {
         return String.format(Locale.ROOT, "%.3f", v);
     }
 
-    // Mirrors TimelinePanel.trackColorFor — kept local to avoid coupling
+    // Mirrors TimelinePainter.trackColorFor — kept local to avoid coupling
 }
