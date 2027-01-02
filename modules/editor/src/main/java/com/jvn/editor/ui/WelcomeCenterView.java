@@ -389,7 +389,9 @@ public class WelcomeCenterView extends BorderPane {
     HBox recentHeaderRow = new HBox(8, recentHeader, recentSpacer, recentMetaLabel);
     recentHeaderRow.setAlignment(Pos.CENTER_LEFT);
 
-    VBox left = new VBox(8, recentHeaderRow, recentFilterField, recentList);
+    Button tutorial = TutorialProject.button(this::openLauncherProject);
+    tutorial.disableProperty().bind(btnNewProject.disableProperty());
+    VBox left = new VBox(8, tutorial, recentHeaderRow, recentFilterField, recentList);
     left.setPadding(new Insets(10));
     left.getStyleClass().add("welcome-section-card");
     VBox.setVgrow(recentList, Priority.ALWAYS);
@@ -925,7 +927,7 @@ public class WelcomeCenterView extends BorderPane {
     Set<String> seen = new LinkedHashSet<>();
     for (Path candidate : candidates) {
       Path project = normalizeProjectDir(candidate);
-      if (project == null) continue;
+      if (project == null || project.equals(TutorialProject.location())) continue;
       String key = canonicalPath(project);
       if (!seen.add(key)) continue;
       long modified = projectTimestamp(project);

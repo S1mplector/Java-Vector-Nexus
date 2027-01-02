@@ -1,6 +1,14 @@
 # Tutorial
 
-Create a project with **New Project → Tutorial**, press **Run**, and choose **Start tutorial**. Juniper introduces the map. After that you can start wherever you like. The current source template has 100 lessons. The [0.11.0 preview](../project-setup/release/whats-new-0.11.0.md) ships the earlier 76-lesson course.
+Choose **Tutorial** above **Recent Projects** in the launcher or below the file filter in the editor’s **Project** sidebar. The open book marks the bundled game. Its version and publication date stay visible even when your search matches no files.
+
+<img src="../assets/images/tutorial/project-sidebar.png" width="340" alt="Project sidebar showing Tutorial v0.13.0, published 2 Jan 2027, and the green Run button on the project folder">
+
+The first click creates an editable copy in `~/JVN Projects/Tutorial-0.13.0`. Later clicks reopen your copy with your changes intact. Use **New Project → Tutorial** for a separate copy.
+
+Press **Run** on the project folder and choose **Start tutorial**. Juniper introduces the map. The current course has 100 lessons. The [0.11.0 preview](../project-setup/release/whats-new-0.11.0.md) includes the earlier 76 lessons.
+
+![The lakeside cottage title screen with Start tutorial selected under JVN v0.13.0](../assets/images/tutorial/tutorial-title.webp)
 
 ## Choose something to make
 
@@ -13,11 +21,17 @@ Create a project with **New Project → Tutorial**, press **Run**, and choose **
 | Make an interactive room | Interactive worlds → Build a walkable world | Walk a tile grid, turn on collision debugging and inspect an AI route. |
 | Build and check a release | Shipping a desktop game → Pick a format | Choose who supplies Java, package the game and start the extracted launcher. |
 
+![Juniper’s lesson map with Dialogue and timing selected and its two lessons on the left](../assets/images/tutorial/lesson-map.png)
+
 There are 19 major branches and 38 groups. The three workshops add 12 named subtopics inside their groups. Branches, groups and lessons share a color: coral for writing, ochre for art and motion, teal for interfaces, green for gameplay and JES, violet for engine and Java programming, and blue for production and shipping. A checkmark beside the lesson title means you completed it.
 
 **Find a lesson** searches all levels of the path. Try **cells playback** or **position timing**. Select a match to focus its card, then activate the card to enter. Drag empty space to pan. Scroll or pinch to zoom. **Fit map** (Home) shows the tree; **Full screen** (F11) gives the map more room.
 
 ## How a lesson works
+
+Advance once after Juniper greets you. The panel shows the line she just spoke in `tutorial_hub.vns`. To try your first edit, change her greeting on line 16 in `scripts/story/tutorial_hub.vns`, save the file and restart the game.
+
+![Juniper beside the lake with her greeting and its source line in the code panel](../assets/images/tutorial/jvn-tutorial.webp)
 
 A walkthrough opens with a short explanation and the operation you are about to perform. A workshop opens with the relevant lines of an editable file. Read the example, choose **Start the exercise** to try one change, then open **Compare the result** to check what changed. Some story and debugging lessons ask for a prediction. In those lessons, choose **Work it through with Juniper** for a hint or **Go to the demonstration** to see what happens.
 
@@ -39,7 +53,7 @@ entity "paper" {
 2. In the editor, change the paper width from 450 to 300 and save. Replay the scene. Its left edge stays at 40, so the right edge moves from 490 to 340. The stamp at x = 425 now sits outside the paper. Each entity owns its coordinates.
 3. Open **Place the caption**. Set its x coordinate to 40, then to 70. Compare the flush-left version with the 30-pixel inset. Restore the paper width before the next lesson.
 
-![The Draw the paper workshop showing the Panel2D source and the width change to try](../assets/images/tutorial/postcard-workshop.png)
+![The Draw the paper exercise asks you to change the Panel2D width from 450 to 300 in postcard.jes](../assets/images/tutorial/postcard-workshop.png)
 
 Build on this scene with the [JES examples](jes-by-example.md), then use the [component reference](../scripting/jes/scene/components.md) to look up an individual field.
 
@@ -63,12 +77,12 @@ Open **Java behind the dock → Read the dock painter → Call the dock from VNS
 
 ## Try a lesson with the source open
 
-1. Open **Writing and branching → Dialogue and timing → Dialogue**. Compare Juniper’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
+1. Open **Writing and branching → Dialogue and timing → Dialogue** and choose **Write a line of dialogue**. Compare Juniper’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
 2. In the editor, open `scripts/tutorial/01_dialogue_basics.vns`. Move the emphasis tags to another word inside the example’s marked region and save.
 3. Reopen the lesson. The excerpt shows the edited file with its original line numbers. Check that the emphasis in the dialogue moved to the same word.
 4. Try the practice exercise. An incorrect answer gives you a hint and lets you try again. To work on something else, return to topics.
 
-![A tutorial lesson showing source from the generated project](../assets/images/tutorial/code-panel.png)
+![Juniper emphasizes Apply on line 26. On line 27 the bold tags move to value.](../assets/images/tutorial/code-panel.png)
 
 The hub lives in `scripts/story/tutorial_hub.vns`. Each numbered lesson lives under `scripts/tutorial/`. Character and background declarations are in `scripts/definitions/characters.vns`. For your own teaching panel, follow [Show a source excerpt in dialogue](show-source-in-dialogue.md).
 

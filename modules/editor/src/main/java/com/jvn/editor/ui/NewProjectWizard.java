@@ -1399,6 +1399,22 @@ public class NewProjectWizard extends Stage {
     return shouldSetupGit() && chkInitialCommit != null && chkInitialCommit.isSelected();
   }
 
+  static void writeTutorial(File directory) throws Exception {
+    NewProjectWizard wizard = new NewProjectWizard(null);
+    try {
+      wizard.projectTemplates.selectToggle(wizard.projectTemplates.getToggles().stream()
+          .filter(toggle -> toggle.getUserData() == ProjectTemplate.TUTORIAL_WORKSPACE)
+          .findFirst().orElseThrow());
+      wizard.applySelectedProjectTemplate();
+      wizard.chkGitInit.setSelected(false);
+      wizard.txtGameId.setText(TutorialProject.ID);
+      wizard.txtReleaseVersion.setText(TutorialProject.VERSION);
+      wizard.createProjectStructure(directory, "Tutorial");
+    } finally {
+      wizard.close();
+    }
+  }
+
   private void createProject() {
     String displayName = txtProjectName.getText().trim();
     if (displayName.isEmpty()) {
@@ -1460,6 +1476,7 @@ public class NewProjectWizard extends Stage {
     createDirectories(dir, includeMenuPack);
     if (includeTutorialPack) {
       GuidedTutorial.installContent(dir.toPath());
+      GuidedTutorial.installGameIcon(dir.toPath());
     } else {
       boolean layered = includeDemoAssets && copyBundledDemoAssets(dir);
       createCharactersScript(dir, includeDemoAssets, layered);
@@ -1562,7 +1579,7 @@ public class NewProjectWizard extends Stage {
     }
   }
 
-  private void deleteDirectoryRecursively(Path root) throws Exception {
+  static void deleteDirectoryRecursively(Path root) throws Exception {
     if (root == null || !Files.exists(root)) return;
     try (var walk = Files.walk(root)) {
       walk.sorted(Comparator.reverseOrder()).forEach(path -> {
@@ -1822,6 +1839,10 @@ public class NewProjectWizard extends Stage {
     manifest.setProperty(StoryMapPaths.MANIFEST_KEY, STORY_MAP_PATH);
     manifest.setProperty("settingsFile", SETTINGS_PATH);
     manifest.setProperty("dialogueLayout", DIALOGUE_LAYOUT_PATH);
+    if (tutorialPack) {
+      manifest.setProperty("tutorial.version", TutorialProject.VERSION);
+      manifest.setProperty("tutorial.published", TutorialProject.PUBLISHED.toString());
+    }
     if (includeMenuPack) {
       manifest.setProperty("menuTheme", MENU_THEME_PATH);
       manifest.setProperty("menuRegistry", MENU_REGISTRY_PATH);

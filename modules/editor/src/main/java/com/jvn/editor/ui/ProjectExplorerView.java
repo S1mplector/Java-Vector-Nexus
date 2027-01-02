@@ -31,6 +31,7 @@ public class ProjectExplorerView extends VBox {
   private TreeItem<File> fullTree;
   private final Label matches = new Label();
   private Consumer<File> onOpenFile;
+  private Consumer<File> onOpenTutorial;
   private Consumer<File> onRunProject;
   private Consumer<File> onBuildProject;
 
@@ -212,7 +213,12 @@ public class ProjectExplorerView extends VBox {
     HBox headerRow = SidebarToolLayout.heading(header, help);
     VBox toolbar = SidebarToolLayout.header(headerRow, new SidebarToolLayout.FilterRow(filter, refreshButton), matches);
     VBox.setMargin(treeContainer, new Insets(0, 10, 10, 10));
-    getChildren().addAll(toolbar, treeContainer);
+    Button tutorial = TutorialProject.button(dir -> {
+      if (onOpenTutorial != null) onOpenTutorial.accept(dir);
+      else setRootDirectory(dir);
+    });
+    VBox.setMargin(tutorial, new Insets(0, 10, 8, 10));
+    getChildren().addAll(toolbar, tutorial, treeContainer);
   }
 
   private static Region projectActionGraphic(AeroIcon icon) {
@@ -234,6 +240,7 @@ public class ProjectExplorerView extends VBox {
   }
 
   public void setOnOpenFile(Consumer<File> c) { this.onOpenFile = c; }
+  public void setOnOpenTutorial(Consumer<File> c) { this.onOpenTutorial = c; }
   public void setOnRunProject(Consumer<File> c) { this.onRunProject = c; }
   public void setOnBuildProject(Consumer<File> c) { this.onBuildProject = c; }
 
