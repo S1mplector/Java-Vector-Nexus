@@ -1,4 +1,4 @@
-# Sidebar — VNS Diagnostics
+# Sidebar VNS Diagnostics
 
 The **Diagnostics** panel lists the problems in the file you are editing, and takes you to the line.
 

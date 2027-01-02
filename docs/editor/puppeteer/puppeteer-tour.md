@@ -1,6 +1,6 @@
-# Puppeteer tour · Workspace and scene
+# Puppeteer tour (Workspace and scene)
 
-**Part 1 · Workspace** · [Part 2 · Motion](puppeteer-tour-motion.md) · [Part 3 · Clips, cues and export](puppeteer-tour-tools.md) · [Editor guide](puppeteer-editor-guide.md)
+**Part 1. Workspace** | [Part 2. Motion](puppeteer-tour-motion.md) | [Part 3. Clips, cues and export](puppeteer-tour-tools.md) | [Editor guide](puppeteer-editor-guide.md)
 
 This is Juniper at the turn of a three-second sidestep. You'll set up the scene here, animate her in Part 2, then add expressions and sound in Part 3. The numbers in each picture match the steps below it.
 
@@ -171,4 +171,4 @@ Choose **Layout → Dockers → Floating Dockers**, a toolbar name and **Float**
 
 **Ready to animate?** Check that Juniper is visible, unlocked and centered. Return to **0 ms** and clear any test edits with Undo. **Help → Keyboard Shortcuts** lists the commands you can use while following along.
 
-[Continue to Part 2 · Motion and timing](puppeteer-tour-motion.md) · [Jump to Part 3 · Clips, cues and export](puppeteer-tour-tools.md)
+[Continue to Part 2. Motion and timing](puppeteer-tour-motion.md) | [Jump to Part 3. Clips, cues and export](puppeteer-tour-tools.md)

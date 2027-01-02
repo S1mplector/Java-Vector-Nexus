@@ -1,4 +1,4 @@
-# Puppeteer — Animation Timeline Editor
+# Puppeteer Animation Timeline Editor
 
 Puppeteer is JVN's visual keyframe animation editor. You place keyframes on a timeline, watch the result on the stage, and
 write it back into the story script or into a reusable JES file. It saves you from writing timeline code by hand.
@@ -33,7 +33,7 @@ flowchart LR
 
 ---
 
-## JES and VNS — The Two Scripting Layers
+## JES and VNS (The Two Scripting Layers)
 
 **VNS** tells the story: who speaks, who is on stage, which background is shown and which choices the player has. It places
 characters at named positions such as `left` and `center`.

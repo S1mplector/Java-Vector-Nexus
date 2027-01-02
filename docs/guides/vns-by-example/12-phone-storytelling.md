@@ -1,4 +1,4 @@
-# VNS By Example — Phone Storytelling
+# VNS By Example (Phone Storytelling)
 
 Use the built-in phone overlay to stage contacts, message threads, unread state, media, and calls as part of a VNS scene.
 

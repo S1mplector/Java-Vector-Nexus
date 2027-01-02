@@ -1,4 +1,4 @@
-# VNS By Example — Screen Effects and Timing
+# VNS By Example (Screen Effects and Timing)
 
 Add atmosphere and dramatic impact with particle weather, screen shake, flash effects, timed pauses,
 text speed control, UI visibility, and HUD messages.

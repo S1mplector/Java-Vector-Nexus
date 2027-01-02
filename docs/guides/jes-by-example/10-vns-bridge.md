@@ -1,4 +1,4 @@
-# JES By Example — VNS Bridge Integration
+# JES By Example (VNS Bridge Integration)
 
 Open a challenge from a story, return a score with a key press, and branch on it. This first example needs only two files. Run it from the story in the desktop runtime. Launching the JES file by itself with `--jes` leaves no story to return to.
 
@@ -78,7 +78,7 @@ scene.registerCall("endGame", props -> scene.invokeCall("return", Map.of(
 
 ## The `[jes]` Command
 
-### `[jes push]` — Push JES Scene onto Stack
+### `[jes push]` (Push JES Scene onto Stack)
 
 ```vns
 [jes push path/to/scene.jes label return_label with key1=value1 key2=value2]
@@ -93,7 +93,7 @@ scene.registerCall("endGame", props -> scene.invokeCall("return", Map.of(
 
 The VNS scene **pauses** while the JES scene is active. When the JES scene calls `return`, it pops off the stack and VNS resumes.
 
-### `[jes replace]` — Replace VNS with JES
+### `[jes replace]` (Replace VNS with JES)
 
 ```vns
 [jes replace path/to/scene.jes with key1=value1]

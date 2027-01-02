@@ -1,4 +1,4 @@
-# UI By Example — Settings, Save/Load, and Help
+# UI By Example (Settings, Save/Load, and Help)
 
 Build three production screen types using the same menu profile system: adjustable settings, save slots with previews, and readable help content.
 

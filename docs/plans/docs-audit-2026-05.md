@@ -1,4 +1,4 @@
-# JVN Documentation Audit Report — May 2026
+# JVN Documentation Audit Report (May 2026)
 
 > **Historical snapshot:** This report records the repository state on 2026-05-14. Several gaps it
 > identifies were resolved later. Use the current [Documentation Home](../README.md),

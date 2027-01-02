@@ -1,4 +1,4 @@
-# UI By Example — Choices, Dialogue Modes, and Quick Controls
+# UI By Example (Choices, Dialogue Modes, and Quick Controls)
 
 Extend the dialogue surface with stateful choices, NVL pages, character bubbles, and textbox action buttons.
 

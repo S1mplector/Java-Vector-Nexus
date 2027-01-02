@@ -1,4 +1,4 @@
-# JES By Example — RPG Systems
+# JES By Example (RPG Systems)
 
 Add stats, items, inventory, equipment, and AI-driven combat to your JES scenes.
 

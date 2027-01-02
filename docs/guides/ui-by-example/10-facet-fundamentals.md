@@ -1,4 +1,4 @@
-# UI By Example — Facet Fundamentals
+# UI By Example (Facet Fundamentals)
 
 Build a nested companion card from reusable groups, live text, a portrait, and a relationship meter.
 

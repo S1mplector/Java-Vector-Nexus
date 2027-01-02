@@ -182,7 +182,7 @@ narrator: {i}Something about this town isn't right.{/i}
 
 ---
 
-## Step 4: Chapter 1 — Exploration
+## Step 4: Chapter 1, Exploration
 
 ```vns
 # scripts/chapter1.vns

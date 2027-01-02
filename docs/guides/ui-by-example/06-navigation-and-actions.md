@@ -1,4 +1,4 @@
-# UI By Example — Navigation, Scripts, and Custom Actions
+# UI By Example (Navigation, Scripts, and Custom Actions)
 
 Build a nested menu flow with back-stack navigation, direct VNS launches, built-in destinations, and one application-defined action.
 

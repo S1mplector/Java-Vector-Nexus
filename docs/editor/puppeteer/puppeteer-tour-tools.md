@@ -1,6 +1,6 @@
-# Puppeteer tour · Clips, cues and export
+# Puppeteer tour (Clips, cues and export)
 
-[Part 1 · Workspace](puppeteer-tour.md) · [Part 2 · Motion](puppeteer-tour-motion.md) · **Part 3 · Clips, cues and export** · [Editor guide](puppeteer-editor-guide.md)
+[Part 1. Workspace](puppeteer-tour.md) | [Part 2. Motion](puppeteer-tour-motion.md) | **Part 3. Clips, cues and export** | [Editor guide](puppeteer-editor-guide.md)
 
 Pick the task you need. Each example starts from a fresh copy of [Juniper’s three-second sidestep](puppeteer-sidestep.md), with **juniper** selected and the playhead at the turn, **1500 ms**. The clip exercises go together. Eye focus needs a character with separate pupil layers.
 
@@ -184,4 +184,4 @@ Registration alone leaves the story unchanged. To call the saved animation and w
 
 Omit `wait` to let the dialogue continue. **File → Workflow → Save as Reusable Animation and Apply…** inserts the call for you in a linked script. Save the script and play the scene once to check the timing.
 
-[Back to the workspace](puppeteer-tour.md) · [Motion tools](puppeteer-tour-motion.md) · [Puppeteer Editor Guide](puppeteer-editor-guide.md)
+[Back to the workspace](puppeteer-tour.md) | [Motion tools](puppeteer-tour-motion.md) | [Puppeteer Editor Guide](puppeteer-editor-guide.md)

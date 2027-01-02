@@ -51,7 +51,7 @@ See [Component Reference](../../scripting/jes/scene/components.md) for per-prope
 
 ---
 
-## Scene2DBase — Render Pipeline
+## Scene2DBase Render Pipeline
 
 Source: `modules/core/src/main/java/com/jvn/core/scene2d/Scene2DBase.java`
 

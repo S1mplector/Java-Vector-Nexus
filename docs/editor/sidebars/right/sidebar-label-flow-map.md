@@ -1,4 +1,4 @@
-# Sidebar — Label Flow Map
+# Sidebar Label Flow Map
 
 Shows the labels of a VNS script as boxes and the ways between them as arrows. Use it to find broken jumps and labels that are never reached, and
 to go to a label quickly.

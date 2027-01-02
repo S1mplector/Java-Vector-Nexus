@@ -1,4 +1,4 @@
-# Sidebar — Image Attributes Tool
+# Sidebar Image Attributes Tool
 
 Builds a picture of a character from attributes such as `eyes_happy mouth_smile`, and copies the attributes for a script.
 

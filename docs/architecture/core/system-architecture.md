@@ -44,7 +44,7 @@ Source: `modules/core/src/main/java/com/jvn/core/engine/Engine.java`
 
 The `Engine` class is the central orchestrator. It owns the scene stack, input state, tween runner, frame statistics, and the multi-phase update loop.
 
-### Update Loop — Frame Pipeline
+### Update Loop Frame Pipeline
 
 Each frame, the renderer calls `engine.update(deltaMs)`. The engine runs an eight-stage pipeline:
 
@@ -300,7 +300,7 @@ call "startVns" { script: "chapter2.vns", label: "boss_intro", popOnExit: true }
 6. The bridge copies player preferences with `VnSettings.copyFrom`. The exit callback carries the script and optional starting label. It does not copy back story variables.
 7. Audio facade is inherited so BGM continues seamlessly across the transition.
 
-### Layer 4: VnCharacterProxyEntity — The Entity2D Bridge
+### Layer 4: VnCharacterProxyEntity (The Entity2D Bridge)
 
 Source: nested class `VnCharacterProxyEntity` in `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java`
 

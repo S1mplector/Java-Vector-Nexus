@@ -1,4 +1,4 @@
-# JES By Example — Parallel Animation and Camera
+# JES By Example (Parallel Animation and Camera)
 
 Orchestrate multiple simultaneous actions and control the scene camera for cinematic sequences.
 
@@ -125,7 +125,7 @@ parallel {
 
 Camera actions control the scene camera. They do **not** take an entity target name.
 
-### `cameraMove` — Pan the Camera
+### `cameraMove` (Pan the Camera)
 
 ```jes
 cameraMove { x: 300 y: 200 dur: 1000 easing: ease_in_out_quad }
@@ -138,7 +138,7 @@ cameraMove { x: 300 y: 200 dur: 1000 easing: ease_in_out_quad }
 | `dur` | Duration in milliseconds |
 | `easing` | Easing curve |
 
-### `cameraZoom` — Zoom In/Out
+### `cameraZoom` (Zoom In/Out)
 
 ```jes
 cameraZoom { zoom: 1.5 dur: 600 easing: ease_out_quad }
@@ -150,7 +150,7 @@ cameraZoom { zoom: 1.5 dur: 600 easing: ease_out_quad }
 | `dur` | Duration in milliseconds |
 | `easing` | Easing curve |
 
-### `cameraShake` — Screen Shake
+### `cameraShake` (Screen Shake)
 
 ```jes
 cameraShake { ampX: 12 ampY: 12 dur: 400 }
@@ -164,7 +164,7 @@ cameraShake { ampX: 12 ampY: 12 dur: 400 }
 
 Shake intensity fades linearly to zero. The camera returns to its original position when done.
 
-### `cameraFollow` — Follow an Entity
+### `cameraFollow` (Follow an Entity)
 
 ```jes
 cameraFollow "hero" { lerp: 0.15 offsetY: -20 }

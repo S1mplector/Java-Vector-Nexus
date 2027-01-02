@@ -1,4 +1,4 @@
-# Puppeteer — Editor Guide
+# Puppeteer Editor Guide
 
 Puppeteer is JVN's visual animation editor. You pose characters, props and the camera at different times, and Puppeteer writes the
 animation into your script. This guide shows how to use it, from the first pose to the finished animation.

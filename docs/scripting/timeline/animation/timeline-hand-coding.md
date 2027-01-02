@@ -741,7 +741,7 @@ timeline {
 
 ---
 
-### Example 17: VNS Inline — Character Emotion Reaction
+### Example 17: VNS Inline, Character Emotion Reaction
 
 Used directly inside a VNS script to animate a character reacting.
 

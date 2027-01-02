@@ -1,4 +1,4 @@
-# VNS By Example — Advanced Variables
+# VNS By Example (Advanced Variables)
 
 Calculate with variables, and remember values across all saves and playthroughs.
 

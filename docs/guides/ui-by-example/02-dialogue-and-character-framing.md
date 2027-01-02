@@ -1,4 +1,4 @@
-# UI By Example — Dialogue, Name Boxes, and Character Framing
+# UI By Example (Dialogue, Name Boxes, and Character Framing)
 
 Build a complete ADV-style dialogue surface with a readable textbox, adaptive speaker name, and consistent character staging.
 

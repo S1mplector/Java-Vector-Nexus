@@ -1,4 +1,4 @@
-# JVN 0.13.0 — Playtesting branching stories
+# JVN 0.13.0 (Playtesting branching stories)
 
 ## Reach a scene with the right state
 

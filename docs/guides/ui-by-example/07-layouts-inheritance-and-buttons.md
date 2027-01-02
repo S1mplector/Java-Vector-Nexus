@@ -1,4 +1,4 @@
-# UI By Example — Layouts, Inheritance, and Bespoke Buttons
+# UI By Example (Layouts, Inheritance, and Bespoke Buttons)
 
 Create reusable menu variants and break out of uniform row layouts when the art direction needs explicit control placement.
 

@@ -1,4 +1,4 @@
-# Puppeteer — JES Timeline DSL Reference
+# Puppeteer JES Timeline DSL Reference
 
 This page describes the code that Puppeteer writes and reads: the `timeline { }` block, its actions, easing, cues and the comments
 that keep Puppeteer's own data. To write timelines by hand, start with
@@ -111,7 +111,7 @@ Motifs expand into ordinary actions before this document's timeline grammar is p
 
 ## Action Types
 
-### `move` — Position Animation
+### `move` (Position Animation)
 
 Animates an entity's X and/or Y position.
 
@@ -134,7 +134,7 @@ move "hero" {
 
 Either `x` or `y` or both may be present. The entity interpolates from its current position to the target over the specified duration.
 
-### `rotate` — Rotation Animation
+### `rotate` (Rotation Animation)
 
 Animates an entity's rotation in degrees.
 
@@ -153,7 +153,7 @@ rotate "logo" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `scale` — Scale Animation
+### `scale` (Scale Animation)
 
 Animates an entity's X and/or Y scale factors.
 
@@ -174,7 +174,7 @@ scale "button" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `mirror` — Horizontal Flip
+### `mirror` (Horizontal Flip)
 
 Turns an entity around like a card.
 
@@ -193,7 +193,7 @@ mirror "hero" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `brightness` — Brightness Animation
+### `brightness` (Brightness Animation)
 
 Makes an entity darker or brighter. `exposure` is another name for it.
 
@@ -211,7 +211,7 @@ brightness "hero" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `fade` — Opacity Animation
+### `fade` (Opacity Animation)
 
 Animates an entity's alpha (transparency).
 
@@ -230,7 +230,7 @@ fade "ghost" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `pivot` — Origin Point Animation
+### `pivot` (Origin Point Animation)
 
 Animates an entity's pivot (origin) point. The pivot controls the center of rotation and scale.
 
@@ -250,7 +250,7 @@ pivot "spinner" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `depth` — Z-Order Animation
+### `depth` (Z-Order Animation)
 
 Animates an entity's rendering depth (layer order).
 
@@ -268,7 +268,7 @@ depth "overlay" {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `visible` — Visibility Toggle
+### `visible` (Visibility Toggle)
 
 Sets an entity's visibility state as a binary flag. This is an **instant** action — it has no duration or easing.
 
@@ -284,7 +284,7 @@ visible "hint_arrow" {
 
 Use `fade` for a gradual change. The `visible` key is accepted instead of `value`.
 
-### `cameraMove` — Camera Pan
+### `cameraMove` (Camera Pan)
 
 The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
 Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
@@ -309,7 +309,7 @@ cameraMove {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `cameraZoom` — Camera Zoom
+### `cameraZoom` (Camera Zoom)
 
 Animates the scene camera zoom level. No target entity name is specified.
 
@@ -328,7 +328,7 @@ cameraZoom {
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-### `playAudio` — Audio Cue
+### `playAudio` (Audio Cue)
 
 Triggers an audio event at a specific point in the timeline.
 
@@ -350,7 +350,7 @@ playAudio "assets/audio/sfx/whoosh.wav" {
 
 Audio actions have no `dur` or `easing` — they fire instantly at their timestamp. Puppeteer's exporter writes `volume`, `loop`, and `bgm`. It adds `channel` for voice and other channels that `bgm` cannot express, and `fadein` when the cue fades in.
 
-### `event` — Event Cue
+### `event` (Event Cue)
 
 Fires an instant event cue at the current timeline position. Events carry a type string and an arbitrary key-value payload, delivered to `SceneAccessor.onEventCue(type, payload)`.
 
@@ -393,7 +393,7 @@ On the runtime side:
 
 ## Control Statements
 
-### `wait` — Time Gap
+### `wait` (Time Gap)
 
 Moves the time on. In a story, this is the only statement that does. The export also writes a `wait` at the end if the timeline goes on after its last action starts.
 
@@ -407,7 +407,7 @@ timeline {
 
 The value is in milliseconds. Here the fade starts at 500 ms, 200 ms after the movement has ended.
 
-### `parallel` — Simultaneous Actions
+### `parallel` (Simultaneous Actions)
 
 When multiple actions start at the same time, they are wrapped in a `parallel` block:
 
@@ -422,7 +422,7 @@ timeline {
 
 All actions inside `parallel` begin at the same time. In a story they would do so without it, but a JES scene needs it.
 
-### `[group]` and `[character]` — Structure of Groups
+### `[group]` and `[character]` (Structure of Groups)
 
 Applied and registered code can have lines such as `[group hero_head]`, `[character hero_eyes]` and their closing forms around actions.
 They show which group an action belongs to and don't change the playback. Turn them off with **Export Nested Groups** in the **Scene** tab.
@@ -693,7 +693,7 @@ The full color matrix and any custom numeric channels are exported as `property`
 
 ## Using Exported Code
 
-### In VNS Scripts — Registry
+### In VNS Scripts (Registry)
 
 Play a file from `scripts/timelines/` by its name. The story goes on at once, unless you add `wait`:
 
@@ -705,7 +705,7 @@ hero: I'm already talking while I arrive.
 narrator: And gone.
 ```
 
-### In VNS Scripts — Inline
+### In VNS Scripts (Inline)
 
 Write the code directly into the script. The story waits for the end, unless you write `async` before the brace:
 

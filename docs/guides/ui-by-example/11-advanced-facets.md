@@ -1,4 +1,4 @@
-# UI By Example — Advanced Facets and Reusable Presentation
+# UI By Example (Advanced Facets and Reusable Presentation)
 
 Turn the companion card into a reusable UI contract with conditions, localization, timed behavior, and coordinated scene animation.
 

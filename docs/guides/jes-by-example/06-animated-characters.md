@@ -1,4 +1,4 @@
-# JES By Example — Animated Characters
+# JES By Example (Animated Characters)
 
 Use `Character2D` for spritesheet-animated, grid-aware characters and bind the arrow keys to move one cell at a time.
 

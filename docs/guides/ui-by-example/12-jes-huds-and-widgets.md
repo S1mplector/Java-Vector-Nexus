@@ -1,4 +1,4 @@
-# UI By Example — JES HUDs and Interactive Widgets
+# UI By Example (JES HUDs and Interactive Widgets)
 
 Build a gameplay-owned HUD with a label, two buttons, and a continuously updating volume slider.
 

@@ -1,4 +1,4 @@
-# UI By Example — Phone, Gallery, and Music Room Surfaces
+# UI By Example (Phone, Gallery, and Music Room Surfaces)
 
 Configure JVN's specialized interface surfaces instead of rebuilding them from generic controls.
 

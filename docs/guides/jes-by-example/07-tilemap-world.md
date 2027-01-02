@@ -1,4 +1,4 @@
-# JES By Example — Tilemap World
+# JES By Example (Tilemap World)
 
 Create tile-based game worlds with visual layers, collision walls, trigger zones, and map warps.
 

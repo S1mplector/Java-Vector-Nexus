@@ -119,7 +119,7 @@ minimizes context-switching time.
 
 ## Annotated Examples
 
-### dialogue.layout — Dialogue Box Geometry and Style
+### dialogue.layout Dialogue Box Geometry and Style
 
 This single file controls both the VN dialogue box layout **and** its visual style.
 It lives at `config/ui/dialogue.layout`. Fallback paths: `config/vn/dialogue.layout`,
@@ -274,7 +274,7 @@ characterBaselineY=0.95
 - `choiceYStart=-1` means auto-center vertically; any value 0.0–1.0 is a fixed position.
 - Only set the keys you want to override. Omitted keys use engine defaults.
 
-#### Runtime Validation Checklist — dialogue.layout
+#### Runtime Validation Checklist (dialogue.layout)
 
 After running the project with a VN scene loaded:
 
@@ -293,7 +293,7 @@ After running the project with a VN scene loaded:
 
 ---
 
-### Menu .layout — Menu List Positioning
+### Menu .layout Menu List Positioning
 
 Controls where the menu item list sits on screen, its spacing, and alignment.
 Lives at `config/menu/layouts/<id>.layout`.
@@ -339,7 +339,7 @@ titleY=0.14
 | `settings` | 0.16 | 50.0 | 0.56 | left | 24.0 | 0.07 |
 | `slots` | 0.22 | 68.0 | 0.54 | left | 28.0 | 0.12 |
 
-#### Runtime Validation Checklist — Menu .layout
+#### Runtime Validation Checklist (Menu .layout)
 
 - [ ] Menu items appear at the expected vertical position on screen
 - [ ] Item spacing (line height) looks comfortable, not too tight or loose
@@ -351,7 +351,7 @@ titleY=0.14
 
 ---
 
-### Menu .style — Menu Visual Appearance
+### Menu .style Menu Visual Appearance
 
 Controls colors, fonts, button skins, and text effects for menu items.
 Lives at `config/menu/styles/<id>.style`.
@@ -452,7 +452,7 @@ backgroundOpacity=1.0
 - Button asset paths are relative to your project root.
 - All keys are optional. Set only what you need to customize.
 
-#### Runtime Validation Checklist — Menu .style
+#### Runtime Validation Checklist (Menu .style)
 
 - [ ] Normal item text renders in the expected color
 - [ ] Selected item text changes color and shows the selection prefix
@@ -469,7 +469,7 @@ backgroundOpacity=1.0
 
 ---
 
-### Menu .menu — Screen Definition
+### Menu .menu Screen Definition
 
 Defines a single menu screen: its title, items, item actions, and which layout/style to use.
 Lives at `config/menu/menus/<id>.menu`.
@@ -572,7 +572,7 @@ from any `item.<id>.<field>` keys present in the file.
 **Inheritance:** Use `extends=other_menu` to inherit items and settings from another menu.
 The child menu can override individual items by re-declaring them.
 
-#### Runtime Validation Checklist — Menu .menu
+#### Runtime Validation Checklist (Menu .menu)
 
 - [ ] Menu screen opens with the correct title text
 - [ ] Hints text appears at the bottom
@@ -589,7 +589,7 @@ The child menu can override individual items by re-declaring them.
 
 ---
 
-### menu.registry — Wiring File
+### menu.registry Wiring File
 
 Lists menu, layout and style IDs and identifies the screen with title presentation. Lives at `config/menu/registry/menu.registry`.
 
@@ -627,7 +627,7 @@ styles=default,submenu,slot
 3. `config/menu/registry.properties`
 4. `menu.registry`
 
-#### Runtime Validation Checklist — menu.registry
+#### Runtime Validation Checklist (menu.registry)
 
 - [ ] The game starts on `main` and shows the intended title treatment
 - [ ] Every menu listed in `menus=` is reachable through navigation

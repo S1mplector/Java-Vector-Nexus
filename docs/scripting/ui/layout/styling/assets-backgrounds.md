@@ -88,7 +88,7 @@ The engine supports standard image formats through the JVM image pipeline:
 | `choiceButtonSelectedAsset` | Choice button selected state | `choiceSelectedColor` fill |
 | `choiceButtonDisabledAsset` | Choice button disabled state | `choiceDisabledColor` fill |
 
-### dialogue.layout — Textbox Action Buttons
+### dialogue.layout Textbox Action Buttons
 
 | Key Pattern | Purpose |
 |-------------|---------|
@@ -106,7 +106,7 @@ The engine supports standard image formats through the JVM image pipeline:
 | `buttonHoverAsset` | Fallback for the selected image | Default rounded button |
 | `buttonDisabledAsset` | Menu item button disabled state | Default rounded button |
 
-### Menu .menu — Per-Item Assets
+### Menu .menu Per-Item Assets
 
 | Key Pattern | Purpose |
 |-------------|---------|

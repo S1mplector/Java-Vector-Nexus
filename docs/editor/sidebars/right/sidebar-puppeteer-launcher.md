@@ -1,4 +1,4 @@
-# Sidebar — Puppeteer Launcher
+# Sidebar Puppeteer Launcher
 
 Shows what is on stage at the cursor of a VNS script, opens [Puppeteer](../../puppeteer/puppeteer-editor-guide.md) for that scene, and lists
 the registered animations of the project.

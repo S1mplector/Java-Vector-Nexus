@@ -1,6 +1,6 @@
-# Puppeteer tour · Motion and timing
+# Puppeteer tour (Motion and timing)
 
-[Part 1 · Workspace](puppeteer-tour.md) · **Part 2 · Motion** · [Part 3 · Clips, cues and export](puppeteer-tour-tools.md) · [Editor guide](puppeteer-editor-guide.md)
+[Part 1. Workspace](puppeteer-tour.md) | **Part 2. Motion** | [Part 3. Clips, cues and export](puppeteer-tour-tools.md) | [Editor guide](puppeteer-editor-guide.md)
 
 You'll move Juniper 240 pixels to the right and bring her back. The first half of the outward move covers just 60 pixels. That short hesitation gives the turn a different rhythm from a constant slide.
 
@@ -174,4 +174,4 @@ Ordinary VNS story playback has no active camera. For a close-up in the story, a
 3. In **Camera DOF**, start with **Fill Neutral** at zero time. **Focus** sets the depth that stays sharp, **Strength** controls the effect and **Max Blur** caps it. Use a scene with objects at different depths.
 4. Click **Key At Playhead** to store all three settings. At **600 ms**, raise Strength and Max Blur, set Focus to your subject's depth and key again. Compare the subject and background as you scrub.
 
-[Continue to Part 3 · Clips, cues and export](puppeteer-tour-tools.md) · [Back to Part 1 · Workspace](puppeteer-tour.md)
+[Continue to Part 3. Clips, cues and export](puppeteer-tour-tools.md) | [Back to Part 1. Workspace](puppeteer-tour.md)

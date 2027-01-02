@@ -117,7 +117,7 @@ Find a lesson under the same branch name you see in the game. The number is the 
 | Topic | Lesson | Source | Reference |
 |---|---|---|---|
 | Sound and timing | 06. Sound effects | `06_audio_and_music.vns` | [VNS Audio Commands](../scripting/vns/presentation/vns-audio.md) |
-| Sound and timing | 09. Puppeteer timelines | `09_puppeteer_timeline.vns` | [Puppeteer — Animation Timeline Editor](../editor/puppeteer/puppeteer.md) |
+| Sound and timing | 09. Puppeteer timelines | `09_puppeteer_timeline.vns` | [Puppeteer Animation Timeline Editor](../editor/puppeteer/puppeteer.md) |
 | Surface and atmosphere | 18. Sprite effects | `18_plugins_and_line_boil.vns` | [Image Effects and Pikupiku](../plugins/image-effects.md) |
 | Surface and atmosphere | 23. Particles | `23_particles_and_visualizers.vns` | [VNS Commands Reference](../scripting/vns/language/vns-commands.md) |
 | Surface and atmosphere | 24. Stage lighting | `24_layer_groups_and_lighting.vns` | [Movable Character Layer Groups](../scripting/vns/presentation/vns-movable-layer-groups.md) |
@@ -129,8 +129,8 @@ Find a lesson under the same branch name you see in the game. The number is the 
 | Words and layout | 14. Localization | `14_localization_and_textkeys.vns` | [Localization Workflow](../project-setup/content/localization.md) |
 | Words and layout | 15. Dialogue layout | `15_ui_layout_and_theme.vns` | [UI By Example](../guides/ui-by-example.md) |
 | Words and layout | 20. Dialogue and narration | `20_dialogue_presentation.vns` | [VNS Interop & Integration](../scripting/vns/integration/vns-interop.md) |
-| Interactive screens | 21. Reactive UI | `21_reactive_ui_and_facets.vns` | [VNS By Example — Reactive UI with Facets](../guides/vns-by-example/11-reactive-ui-and-facets.md) |
-| Interactive screens | 22. Phone messages | `22_phone_storytelling.vns` | [VNS By Example — Phone Storytelling](../guides/vns-by-example/12-phone-storytelling.md) |
+| Interactive screens | 21. Reactive UI | `21_reactive_ui_and_facets.vns` | [VNS By Example (Reactive UI with Facets)](../guides/vns-by-example/11-reactive-ui-and-facets.md) |
+| Interactive screens | 22. Phone messages | `22_phone_storytelling.vns` | [VNS By Example (Phone Storytelling)](../guides/vns-by-example/12-phone-storytelling.md) |
 
 ### Game systems
 
@@ -139,7 +139,7 @@ Find a lesson under the same branch name you see in the game. The number is the 
 | Story and state | 17. Opening a JES scene | `17_vns_jes_integration.vns` | [VNS ↔ JES Architecture & Coordination](../scripting/vns/integration/vns-jes-architecture.md) |
 | Story and state | 19. Saving and rollback | `19_saves_rollback_persistence.vns` | [VNS Save System](../scripting/vns/runtime/vns-save-system.md) |
 | Playable systems | 25. Editing JES entities | `25_jes_entities_input_widgets.vns` | [JES By Example](../guides/jes-by-example.md) |
-| Playable systems | 26. Collision shapes | `26_jes_worlds_physics_rpg.vns` | [JES By Example — Tilemap World](../guides/jes-by-example/07-tilemap-world.md) |
+| Playable systems | 26. Collision shapes | `26_jes_worlds_physics_rpg.vns` | [JES By Example (Tilemap World)](../guides/jes-by-example/07-tilemap-world.md) |
 | Playable systems | 30. Combining systems | `30_java_extensions_and_capstone.vns` | [Java + JES + VNS Cross Development](../scripting/vns/integration/java-jes-cross-development.md) |
 
 ### Testing and editor tools

@@ -1,4 +1,4 @@
-# Sidebar — Layout Launcher
+# Sidebar Layout Launcher
 
 Quick-status and authoring panel for layout sources. It shows which layout, style, and screen files exist and whether they have been customized.
 

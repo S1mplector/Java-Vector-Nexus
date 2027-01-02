@@ -1,4 +1,4 @@
-# VNS By Example — JES and Java Integration
+# VNS By Example (JES and Java Integration)
 
 Open a playable JES scene from a story, use its result, animate characters with an inline timeline, and run Java code from a script.
 
@@ -110,7 +110,7 @@ The scene can also choose the label itself: `return { label: "secret_ending" }` 
 
 ## `[jes]` Commands
 
-### `[jes push]` — Open a Scene and Come Back
+### `[jes push]` (Open a Scene and Come Back)
 
 ```vns
 [jes push scripts/scenes/arena.jes]
@@ -136,7 +136,7 @@ The values after `with` are fixed. `${variable}` isn't replaced there: `gold=${g
 [wait 1]
 ```
 
-### `[jes replace]` — Switch for Good
+### `[jes replace]` (Switch for Good)
 
 ```vns
 [jes replace scripts/scenes/overworld.jes]

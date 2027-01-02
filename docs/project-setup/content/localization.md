@@ -210,7 +210,7 @@ define a separate screen ID.
 
 ## Directory Structure for Translations
 
-### Small Project (2–3 Languages)
+### Small Project (2-3 Languages)
 
 Keep translations alongside originals with locale suffixes:
 

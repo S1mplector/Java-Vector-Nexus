@@ -1,4 +1,4 @@
-# UI By Example — Localization, Accessibility, and Responsive Layout
+# UI By Example (Localization, Accessibility, and Responsive Layout)
 
 Prepare a UI for translated text, different input methods, large type, and multiple viewport sizes.
 
