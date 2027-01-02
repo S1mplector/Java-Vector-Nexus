@@ -45,15 +45,15 @@ guard "This is a line with a\nnewline."
 ```
 
 Escape sequences:
-- `\"` — literal quote
-- `\\` — literal backslash
-- `\n` — line break
-- `\t` — tab
+- `\"` - literal quote
+- `\\` - literal backslash
+- `\n` - line break
+- `\t` - tab
 
 ### When to Use Which
 
-- **Colon form** — everyday dialogue, simpler to read and write.
-- **Quoted form** — when you need a line break. The speaker ID can't contain spaces here.
+- **Colon form** - everyday dialogue, simpler to read and write.
+- **Quoted form** - when you need a line break. The speaker ID can't contain spaces here.
 
 ```vns
 # Colon form works fine here
@@ -110,25 +110,25 @@ Everything that looks like a tag is removed from the text, even if its name is m
 
 These animate individual characters in the dialogue text.
 
-**`{shake}`** — jittery random offset per character, per frame.
+**`{shake}`** - jittery random offset per character, per frame.
 
 ```vns
 hero: {shake}What was that sound?!{/shake}
 ```
 
-**`{wave}`** — sinusoidal vertical motion.
+**`{wave}`** - sinusoidal vertical motion.
 
 ```vns
 narrator: {wave}A strange melody filled the air.{/wave}
 ```
 
-**`{bounce}`** — characters bounce up and down in sequence.
+**`{bounce}`** - characters bounce up and down in sequence.
 
 ```vns
 hero: {bounce}We did it!{/bounce}
 ```
 
-**`{rainbow}`** — cycles hue across characters.
+**`{rainbow}`** - cycles hue across characters.
 
 ```vns
 narrator: {rainbow}The crystal shimmered with every color imaginable.{/rainbow}
@@ -136,25 +136,25 @@ narrator: {rainbow}The crystal shimmered with every color imaginable.{/rainbow}
 
 ### Style Tags
 
-**`{b}` / `{bold}`** — bold text.
+**`{b}` / `{bold}`** - bold text.
 
 ```vns
 narrator: The word {b}DANGER{/b} was carved into the wall.
 ```
 
-**`{i}` / `{italic}`** — italic text.
+**`{i}` / `{italic}`** - italic text.
 
 ```vns
 narrator: She whispered, {i}follow me{/i}.
 ```
 
-**`{ruby=<text>}`** — small text above the characters, such as furigana.
+**`{ruby=<text>}`** - small text above the characters, such as furigana.
 
 ```vns
 narrator: The sign says {ruby=とうきょう}東京{/ruby}.
 ```
 
-**`{color=#RRGGBB}`** — colored text span.
+**`{color=#RRGGBB}`** - colored text span.
 
 ```vns
 hero: The gem glowed {color=#4a9eff}bright blue{/color}.
@@ -164,42 +164,42 @@ guide: Status: {color=#44ff44}ONLINE{/color}
 
 ### Timing Tags
 
-**`{speed=<multiplier>}`** — changes text reveal speed for the enclosed span.
+**`{speed=<multiplier>}`** changes text reveal speed for the enclosed span.
 
 ```vns
 narrator: He spoke {speed=0.3}very... slowly...{/speed} then suddenly {speed=3}rushed through the rest!{/speed}
 ```
 
-- `speed=0.5` — half speed (slower reveal)
-- `speed=2.0` — double speed (faster reveal)
+- `speed=0.5` - half speed (slower reveal)
+- `speed=2.0` - double speed (faster reveal)
 - A value that is not above zero is ignored
 
-**`{delay=<ms>}`** — inserts a pause before the next character. It also applies when the player shows text instantly, but not after a click reveals the whole line.
+**`{delay=<ms>}`** - inserts a pause before the next character. It also applies when the player shows text instantly, but not after a click reveals the whole line.
 
 ```vns
 narrator: {delay=500}The door opened.
 narrator: Three... {delay=300}two... {delay=300}one...
 ```
 
-**`{w}` / `{wait}`** — pauses reveal at that point until the player advances.
+**`{w}` / `{wait}`** pauses reveal at that point until the player advances.
 
 ```vns
 narrator: The lock clicked.{w} The door opened.
 ```
 
-**`{w=<seconds>}` / `{wait=<seconds>}`** — pauses reveal for a timed duration, using Ren'Py-style seconds. `ms` and `s` suffixes are also accepted.
+**`{w=<seconds>}` / `{wait=<seconds>}`** pauses reveal for a timed duration, using Ren'Py-style seconds. `ms` and `s` suffixes are also accepted.
 
 ```vns
 narrator: Three...{w=0.5} two...{w=500ms} one.
 ```
 
-**`{nw}` / `{nowait}`** — advances automatically when the tag is reached, without waiting for final input.
+**`{nw}` / `{nowait}`** advances automatically when the tag is reached, without waiting for final input.
 
 ```vns
 narrator: This message closes as soon as it finishes.{nw}
 ```
 
-**`{nw=<seconds>}` / `{nowait=<seconds>}`** — advances automatically after the timed duration.
+**`{nw=<seconds>}` / `{nowait=<seconds>}`** advances automatically after the timed duration.
 
 ```vns
 narrator: This message remains briefly, then continues.{nw=1.0}
@@ -292,8 +292,8 @@ narrator: This text appears slowly.
 
 ### Player Interaction
 
-- **Click while text appears** — shows the rest of the line, or up to the next `{w}` tag. The next click goes on. Players can turn this off in the settings; then the first click goes on.
-- **Space or Enter** — goes on at once, even while text appears.
+- **Click while text appears** to show the rest of the line, or up to the next `{w}` tag. The next click goes on. Players can turn this off in the settings; then the first click goes on.
+- **Space or Enter** - goes on at once, even while text appears.
 - At a `{w}` tag, both continue the line.
 
 ### Skip and Auto Modes
@@ -350,7 +350,7 @@ Short temporary messages shown on-screen (save confirmations, tips, etc.).
 
 ```vns
 [hud Saved successfully!]
-[hud Chapter 2 — The Forest]
+[hud Chapter 2. The Forest]
 [hud Score: ${score}]
 ```
 
@@ -367,6 +367,6 @@ HUD messages support `${var}` and disappear after 2 seconds.
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Text Formatting & ICU](vns-text-formatting.md) — advanced interpolation
-- [Variables & Conditions](vns-variables.md) — variable system
-- [Commands Reference](vns-commands.md) — `[textspeed]`, `[hud]`, `[history]`
+- [Text Formatting & ICU](vns-text-formatting.md) - advanced interpolation
+- [Variables & Conditions](vns-variables.md) - variable system
+- [Commands Reference](vns-commands.md) - `[textspeed]`, `[hud]`, `[history]`

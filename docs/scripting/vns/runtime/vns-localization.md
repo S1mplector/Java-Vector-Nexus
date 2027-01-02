@@ -12,9 +12,9 @@ UI strings: `modules/core/src/main/java/com/jvn/core/localization/Localization.j
 
 JVN supports three complementary localization systems:
 
-1. **Script localization** — locale-aware loading of `.vns` files, allowing entire scripts to be translated
-2. **UI string localization** — key-based string lookup for engine UI elements (HUD, menus, mode indicators)
-3. **Source-text catalogs** — extracted dialogue, choices, menu labels, and overlay text resolved through generated `source.<hash>` keys
+1. **Script localization** - locale-aware loading of `.vns` files, allowing entire scripts to be translated
+2. **UI string localization** - key-based string lookup for engine UI elements (HUD, menus, mode indicators)
+3. **Source-text catalogs** - extracted dialogue, choices, menu labels, and overlay text resolved through generated `source.<hash>` keys
 
 ---
 
@@ -24,9 +24,9 @@ JVN supports three complementary localization systems:
 
 When loading a script (e.g., `chapter1.vns`) with locale `ja`:
 
-1. `game/scripts/chapter1.ja.vns` — locale suffix before extension
-2. `game/scripts/ja/chapter1.vns` — locale subdirectory
-3. `game/scripts/chapter1.vns` — fallback (default locale)
+1. `game/scripts/chapter1.ja.vns` - locale suffix before extension
+2. `game/scripts/ja/chapter1.vns` - locale subdirectory
+3. `game/scripts/chapter1.vns` - fallback (default locale)
 
 The first match wins. English (`en`) is treated as the default and skips locale-specific candidates.
 
@@ -35,10 +35,10 @@ The first match wins. English (`en`) is treated as the default and skips locale-
 ```text
 game/scripts/
 ├── chapter1.vns              # Default (English)
-├── chapter1.ja.vns           # Japanese — suffix style
+├── chapter1.ja.vns           # Japanese - suffix style
 ├── chapter2.vns
 ├── ja/
-│   └── chapter2.vns          # Japanese — directory style
+│   └── chapter2.vns          # Japanese - directory style
 ├── de/
 │   ├── chapter1.vns          # German
 │   └── chapter2.vns
@@ -261,12 +261,12 @@ VnScenario scenario = loader.load("chapter1.vns");
 
 ## Best Practices
 
-- **Keep script structure identical** across locales — same labels, same choices, same variables. Only dialogue text and speaker names should differ.
+- **Keep script structure identical** across locales - same labels, same choices, same variables. Only dialogue text and speaker names should differ.
 - **Use the directory style** (`ja/chapter1.vns`) for projects with many scripts, to avoid filename clutter.
 - **Use the suffix style** (`chapter1.ja.vns`) for small projects or single-file scripts.
 - **Always provide a default** (`chapter1.vns`) as fallback.
 - **Test with `getCandidatePaths()`** to verify resolution order for your setup.
-- **Use `${var}` interpolation** in all locales — variable names should remain consistent across translations.
+- **Use `${var}` interpolation** in all locales. Variable names should remain consistent across translations.
 
 ---
 
@@ -284,7 +284,7 @@ hero: こんにちは、${playerName}さん！
 hero: {score, plural, other{#ポイント}}獲得しました。
 ```
 
-ICU formatting patterns (`plural`, `select`, `number`) work in any locale — the patterns themselves should be localized to match the target language's grammar.
+ICU formatting patterns (`plural`, `select`, `number`) work in any locale. The patterns themselves should be localized to match the target language's grammar.
 
 ---
 

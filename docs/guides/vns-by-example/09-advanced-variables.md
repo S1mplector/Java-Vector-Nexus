@@ -491,5 +491,5 @@ narrator: Final gold: {gold, number}. Wins: {wins, number}.
 
 ## Next
 
-- [JES and Java Integration](10-jes-and-java-integration.md) — launching JES scenes, inline timelines, Java interop
+- [JES and Java Integration](10-jes-and-java-integration.md) - launching JES scenes, inline timelines, Java interop
 - [Back to Index](../vns-by-example.md)

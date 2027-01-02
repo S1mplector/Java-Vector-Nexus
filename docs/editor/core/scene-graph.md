@@ -22,8 +22,8 @@ The Scene Graph View is a panel that lists every `Entity2D` in the currently loa
 
 Each entity is displayed with:
 
-- **Name** — the entity's scene-unique identifier
-- **Type badge** — a colored letter indicating the entity type:
+- **Name** - the entity's scene-unique identifier
+- **Type badge** - a colored letter indicating the entity type:
 
 | Badge | Color | Type |
 |-------|-------|------|
@@ -61,10 +61,10 @@ All context menu actions are disabled when no entity is selected.
 
 The Scene Graph View is wired via `setContext()`:
 
-- **scene** — the `JesScene2D` to display
-- **onSelected** — callback when an entity is clicked (drives Inspector updates)
-- **onFit** — callback when an entity is double-clicked (drives camera fit)
-- **setStatus** — callback for status bar messages (e.g., "Renamed player → hero")
+- **scene** - the `JesScene2D` to display
+- **onSelected** - callback when an entity is clicked (drives Inspector updates)
+- **onFit** - callback when an entity is double-clicked (drives camera fit)
+- **setStatus** - callback for status bar messages (e.g., "Renamed player → hero")
 
 Call `refresh()` after scene mutations to rebuild the entity list.
 
@@ -72,6 +72,6 @@ Call `refresh()` after scene mutations to rebuild the entity list.
 
 ## Related Docs
 
-- [Inspector](../sidebars/right/sidebar-inspector.md) — entity property editing
-- [JES Scenes & Entities](../../scripting/jes/scene/jes-scenes-entities.md) — scene structure
-- [Editor Guide](editor.md) — overall editor layout
+- [Inspector](../sidebars/right/sidebar-inspector.md) - entity property editing
+- [JES Scenes & Entities](../../scripting/jes/scene/jes-scenes-entities.md) - scene structure
+- [Editor Guide](editor.md) - overall editor layout

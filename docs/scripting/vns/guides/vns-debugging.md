@@ -1,6 +1,6 @@
 # VNS Debugging & Troubleshooting
 
-How to diagnose and fix problems in VNS scripts — parse errors, runtime issues, visual glitches, audio problems, and interop failures.
+Learn to diagnose and fix VNS parse errors, runtime issues, visual glitches, audio problems and interop failures.
 
 ---
 
@@ -47,9 +47,9 @@ Collapsing the panel resumes a stopped command and disables breakpoints until yo
 
 The editor's **VNS Diagnostics** sidebar panel (`View → Sidebar → VNS Diagnostics`) provides live error detection.
 
-- **Parse errors** — syntax errors, missing labels, unclosed `[if]` blocks
-- **Warnings** — unused labels, unreachable code, missing assets
-- **Click-to-jump** — click any diagnostic to navigate to the offending line
+- **Parse errors** - syntax errors, missing labels, unclosed `[if]` blocks
+- **Warnings** - unused labels, unreachable code, missing assets
+- **Click-to-jump** - click any diagnostic to navigate to the offending line
 - Re-parsed on every save.
 
 This is the fastest way to catch structural problems.
@@ -81,15 +81,15 @@ VN external [provider] failed: ExceptionType: detail
 
 ### Full-Screen Error Overlay
 
-When a script error is severe enough (interop crash, inline Java compilation/runtime failure), the engine displays a **full-screen error overlay** that covers the entire canvas — similar to Ren'Py's traceback screen. This works in both the **editor VNS preview** and the **runtime game**.
+When a script error is severe enough (interop crash, inline Java compilation/runtime failure), the engine displays a **full-screen error overlay** that covers the entire canvas, similar to Ren'Py's traceback screen. This works in both the **editor VNS preview** and the **runtime game**.
 
 The overlay shows:
 
-- **Error type** — Parse Error, Runtime Error, Compilation Error, or Interop Error
-- **File and line number** — when available from the error source
-- **Cause message** — the exception detail in a monospace box
-- **Stack trace** — truncated Java stack trace for debugging
-- **Timestamp** — when the error occurred
+- **Error type** - Parse Error, Runtime Error, Compilation Error, or Interop Error
+- **File and line number** - when available from the error source
+- **Cause message** - the exception detail in a monospace box
+- **Stack trace** - truncated Java stack trace for debugging
+- **Timestamp** - when the error occurred
 
 Three action buttons appear at the bottom:
 
@@ -132,12 +132,12 @@ Parse errors halt script loading entirely. The error message includes file path,
 ```vns
 @label start
 narrator: Hello.
-# ERROR — duplicate
+# ERROR - duplicate
 @label start
 narrator: World.
 ```
 
-**Fix:** Rename one of the labels. Watch for duplicates across `@include` files — use prefixed label names.
+**Fix:** Rename one of the labels. Watch for duplicates across `@include` files. Use prefixed label names.
 
 ### Error: `Undefined label '<name>'`
 
@@ -160,7 +160,7 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 **Cause:** Unrecognized `[command]` in brackets.
 
 ```vns
-# ERROR — not a valid command; use [bgm_fadeout 1000]
+# ERROR - not a valid command; use [bgm_fadeout 1000]
 [fadeout 1000]
 ```
 
@@ -200,7 +200,7 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 **Cause:** Malformed boolean expression in `[if]`, `[elif]`, or choice condition.
 
 ```vns
-# ERROR — >> is not a valid operator
+# ERROR - >> is not a valid operator
 [if gold >> 100 goto rich]
 ```
 
@@ -216,16 +216,16 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Hit `MAX_INSTANT_CHAIN`** — an infinite loop in instant nodes (jumps, backgrounds, sets). Check the console for the warning message.
+1. **Hit `MAX_INSTANT_CHAIN`** - an infinite loop in instant nodes (jumps, backgrounds, sets). Check the console for the warning message.
    - **Fix:** Ensure every loop path passes through an interactive node (dialogue or choice) or a `[wait]`.
 
-2. **Blocking `[wait]` with 0 or negative duration** — technically completes instantly but might interact oddly with transitions.
+2. **Blocking `[wait]` with 0 or negative duration** - technically completes instantly but might interact oddly with transitions.
    - **Fix:** Use `[wait]` only with positive durations.
 
-3. **Transition blocking** — a `[transition]` command blocks until its duration completes.
+3. **Transition blocking** - a `[transition]` command blocks until its duration completes.
    - **Fix:** Check that transition durations aren't excessively long.
 
-4. **Non-advancing interop** — a `VnInteropResult.stay()` response from an external command that doesn't update the node index.
+4. **Non-advancing interop** - a `VnInteropResult.stay()` response from an external command that doesn't update the node index.
    - **Fix:** Check custom interop handlers for correct return values.
 
 ### Problem: Variables not updating
@@ -234,16 +234,16 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Variable not declared** — `${score}` displays literally if `score` was never set.
+1. **Variable not declared** - `${score}` displays literally if `score` was never set.
    - **Fix:** Add `@var score = 0` or `[set score 0]` before use.
 
-2. **Typo in variable name** — `${scroe}` (misspelled) won't match `score`.
+2. **Typo in variable name** - `${scroe}` (misspelled) won't match `score`.
    - **Fix:** Check spelling carefully.
 
-3. **Variable set after interpolation** — the value changes on a later node, but you're reading the old state.
+3. **Variable set after interpolation** - the value changes on a later node, but you're reading the old state.
    - **Fix:** Ensure `[set]`/`[inc]`/`[dec]` commands come before the dialogue that reads the variable.
 
-4. **Type mismatch in conditions** — comparing string `"10"` with number `10` works in VNS, but be aware that `[set score "10"]` (quoted) creates a string.
+4. **Type mismatch in conditions** - comparing string `"10"` with number `10` works in VNS, but be aware that `[set score "10"]` (quoted) creates a string.
    - **Fix:** Omit quotes for numeric values: `[set score 10]`.
 
 ### Problem: Skip mode doesn't advance
@@ -252,10 +252,10 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **`skipUnreadText` is false** — by default, skip mode only advances through previously-read dialogue.
+1. **`skipUnreadText` is false** - by default, skip mode only advances through previously-read dialogue.
    - **Fix:** Set `[settings skipUnreadText true]` or change the default in `VnSettings`.
 
-2. **At a choice node** — skip mode pauses at choices unless `skipAfterChoices` is true.
+2. **At a choice node** - skip mode pauses at choices unless `skipAfterChoices` is true.
    - **Fix:** Expected behavior. Player must select a choice.
 
 ### Problem: Save/load fails silently
@@ -264,13 +264,13 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Scenario ID mismatch** — loading a save from a different `@scenario` is rejected.
+1. **Scenario ID mismatch** - loading a save from a different `@scenario` is rejected.
    - **Fix:** Ensure the save was made from the same scenario.
 
-2. **Save directory not writable** — the default `~/.jvn/games/<game-id>/saves/` might have permission issues.
+2. **Save directory not writable** - the default `~/.jvn/games/<game-id>/saves/` might have permission issues.
    - **Fix:** Check filesystem permissions.
 
-3. **Schema version mismatch** — older saves are auto-migrated, but extremely old formats might fail.
+3. **Schema version mismatch** - older saves are auto-migrated, but extremely old formats might fail.
    - **Fix:** Check console logs for migration errors.
 
 ---
@@ -283,23 +283,23 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Missing `@character` declaration** — the character ID isn't registered.
+1. **Missing `@character` declaration** - the character ID isn't registered.
    - **Fix:** Add `@character hero "Hero Name"`.
 
-2. **Missing `@charimg`** — the expression image isn't mapped.
+2. **Missing `@charimg`** - the expression image isn't mapped.
    - **Fix:** Add `@charimg hero neutral assets/characters/hero_neutral.png`.
 
-3. **Invalid position** — the position name is misspelled.
+3. **Invalid position** - the position name is misspelled.
    - **Fix:** Use `left`, `center`, `right`, `far_left`, `far_right`, or a custom `@position` name.
 
-4. **Character hidden by another** — overlapping layer orders.
+4. **Character hidden by another** - overlapping layer orders.
    - **Fix:** Use explicit layer order: `[show hero center neutral 5]`.
 
 ### Problem: Character slides instead of appearing
 
 **Symptom:** Character entrance animation looks wrong.
 
-**Cause:** Global position mode is enabled — the character "remembers" its old position and slides from there.
+**Cause:** Global position mode is enabled. The character "remembers" its old position and slides from there.
 
 **Fix:** If you want a fresh entrance, disable global mode first:
 
@@ -314,10 +314,10 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Missing `@background` declaration** — the ID isn't registered.
+1. **Missing `@background` declaration** - the ID isn't registered.
    - **Fix:** Add `@background park assets/backgrounds/park.png`.
 
-2. **Asset file not found** — the path doesn't exist in the project or classpath.
+2. **Asset file not found** - the path doesn't exist in the project or classpath.
    - **Fix:** Verify the file exists at the specified path.
 
 ### Problem: Transition looks broken
@@ -338,16 +338,16 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **No `AudioFacade` set** — the scene doesn't have an audio backend.
+1. **No `AudioFacade` set** - the scene doesn't have an audio backend.
    - **Fix:** Call `scene.setAudioFacade(audioFacade)` during initialization.
 
-2. **File not found** — the audio path doesn't exist.
+2. **File not found** - the audio path doesn't exist.
    - **Fix:** Verify the file exists at the exact path.
 
-3. **Volume at zero** — BGM volume might be set to 0.
+3. **Volume at zero** - BGM volume might be set to 0.
    - **Fix:** Check `[volume bgm]` commands and `VnSettings.bgmVolume`.
 
-4. **Unsupported format** — only formats supported by your audio backend work (typically OGG, WAV, MP3).
+4. **Unsupported format** - only formats supported by your audio backend work (typically OGG, WAV, MP3).
    - **Fix:** Convert to a supported format.
 
 ### Problem: BGM plays over previous track
@@ -381,13 +381,13 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **JES script not found** — the path is wrong.
+1. **JES script not found** - the path is wrong.
    - **Fix:** Verify the `.jes` file exists at the specified path.
 
-2. **No `RuntimeVnInterop`** — the default `DefaultVnInterop` only shows a HUD message for `jes` commands. The full implementation is in `RuntimeVnInterop`.
+2. **No `RuntimeVnInterop`** - the default `DefaultVnInterop` only shows a HUD message for `jes` commands. The full implementation is in `RuntimeVnInterop`.
    - **Fix:** Use `RuntimeVnInterop` instead of `DefaultVnInterop`.
 
-3. **Return label missing** — if the `label` parameter references a non-existent label, the JES scene loads but can't return properly.
+3. **Return label missing** - if the `label` parameter references a non-existent label, the JES scene loads but can't return properly.
    - **Fix:** Ensure the return label exists in the VNS scenario.
 
 ### Problem: `[java]` reflection fails
@@ -396,13 +396,13 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **Class not in allowlist** — by default, only classes with `com.jvn.` prefix are allowed.
+1. **Class not in allowlist** - by default, only classes with `com.jvn.` prefix are allowed.
    - **Fix:** Override `ALLOWED_JAVA_CLASS_PREFIXES` or use an allowed package.
 
-2. **Method not static** — only `static` methods can be called from VNS.
+2. **Method not static** - only `static` methods can be called from VNS.
    - **Fix:** Make the target method `static`.
 
-3. **Wrong arg count** — the method signature doesn't match the number of args passed.
+3. **Wrong arg count** - the method signature doesn't match the number of args passed.
    - **Fix:** Use `String... args` for flexible arity, or match the exact count.
 
 ### Problem: Inline timeline doesn't animate
@@ -411,13 +411,13 @@ A jump whose label is only known while the game runs, such as `[goto <label>]`, 
 
 **Possible causes:**
 
-1. **No `SceneAccessor`** — the interop doesn't have a scene accessor configured.
+1. **No `SceneAccessor`** - the interop doesn't have a scene accessor configured.
    - **Fix:** Call `setSceneAccessor()` on the interop handler.
 
-2. **Wrong entity name** — the timeline targets an entity name that doesn't match any character or scene entity.
+2. **Wrong entity name** - the timeline targets an entity name that doesn't match any character or scene entity.
    - **Fix:** Use the character ID as the entity name in the timeline block.
 
-3. **Zero duration** — the timeline has no keyframes or all keyframes are at time 0.
+3. **Zero duration** - the timeline has no keyframes or all keyframes are at time 0.
    - **Fix:** Add keyframes with non-zero time values.
 
 ---
@@ -492,10 +492,10 @@ Or create a custom validation task that loads each `.vns` file and reports parse
 
 Save files are stored as JSON at `~/.jvn/games/<game-id>/saves/`. Open them in a text editor to inspect:
 
-- `currentNodeIndex` — which node the player is at
-- `variables` — current variable state
-- `visibleCharacters` — which characters are shown
-- `currentBackgroundId` — active background
+- `currentNodeIndex` - which node the player is at
+- `variables` - current variable state
+- `visibleCharacters` - which characters are shown
+- `currentBackgroundId` - active background
 
 This helps diagnose state issues after loading a save.
 
@@ -520,8 +520,8 @@ This helps diagnose state issues after loading a save.
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Parsing Internals](../internals/vns-parsing.md) — parser pipeline and error catalog
-- [Best Practices](vns-best-practices.md) — patterns to avoid bugs
-- [Commands Reference](../language/vns-commands.md) — correct command syntax
-- [Scene Lifecycle](../runtime/vns-scene-lifecycle.md) — node processing internals
-- [Interop & Integration](../integration/vns-interop.md) — external command handling
+- [Parsing Internals](../internals/vns-parsing.md) - parser pipeline and error catalog
+- [Best Practices](vns-best-practices.md) - patterns to avoid bugs
+- [Commands Reference](../language/vns-commands.md) - correct command syntax
+- [Scene Lifecycle](../runtime/vns-scene-lifecycle.md) - node processing internals
+- [Interop & Integration](../integration/vns-interop.md) - external command handling

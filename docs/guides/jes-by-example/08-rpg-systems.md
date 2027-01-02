@@ -115,7 +115,7 @@ scene "CombatDemo" {
 
 ## Item Definitions
 
-`item` blocks define an **item database** within the scene. They describe what items exist — not who owns them.
+`item` blocks define an **item database** within the scene. They describe what items exist, not who owns them.
 
 ```jes
 item "potion" {
@@ -270,7 +270,7 @@ if (eq != null) {
 
 ## AI Component (`Ai2D`)
 
-`Ai2D` gives an entity autonomous behavior — movement, targeting, and combat.
+`Ai2D` gives an entity autonomous behavior such as movement, targeting, and combat.
 
 ```jes
 component Ai2D {
@@ -513,17 +513,17 @@ scene.registerCall("usePotion", props -> {
 ## Key Takeaways
 
 1. `item` blocks define an item database (what items exist)
-2. `Stats` gives entities HP, ATK, DEF — the basis for combat
+2. `Stats` gives entities HP, ATK, DEF, the basis for combat
 3. `Inventory` stores items with bounded stacking
 4. `Equipment` assigns items to slots (weapon, shield, armor, accessory)
 5. `Ai2D` enables autonomous movement and combat behavior
 6. Five AI types: `chase`, `patrol`, `patrol_chase`, `guard`, `flee`
-7. Combat is automatic — AI attacks when in range at configured intervals
+7. Combat is automatic. AI attacks when in range at configured intervals
 8. Built-in handlers: `giveItem`, `takeItem`, `useItem`, `equipItem`, `unequipItem`, `attack`
 
 ---
 
 ## Next
 
-- [Physics Bodies](09-physics-bodies.md) — rigid body physics and sensor triggers
+- [Physics Bodies](09-physics-bodies.md) - rigid body physics and sensor triggers
 - [Back to Index](../jes-by-example.md)

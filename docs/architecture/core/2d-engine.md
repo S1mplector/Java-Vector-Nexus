@@ -59,7 +59,7 @@ The base 2D scene manages a list of `Entity2D` children and renders them with ca
 
 ### Update cycle
 
-1. Update camera (`camera.update(deltaMs)` — applies smoothing toward target)
+1. Update camera (`camera.update(deltaMs)` applies smoothing toward target)
 2. Update all children (`entity.update(deltaMs)`), including hidden entities.
 
 Use `add`, `remove` and `clear` during an update or render callback. The scene defers
@@ -67,8 +67,8 @@ these changes until traversal ends. Editing the list from `getChildren()` bypass
 
 ### Render pipeline
 
-1. **Z-sort** children by `entity.getZ()` (ascending — lower z renders first / behind)
-2. **Push camera transform** — translate by `(-camera.x, -camera.y)` and scale by `camera.zoom`
+1. **Z-sort** children by `entity.getZ()` (ascending, lower z renders first / behind)
+2. **Push camera transform** - translate by `(-camera.x, -camera.y)` and scale by `camera.zoom`
 3. **For each visible entity:**
    - Apply **parallax offset**: `camera.x * (1 - entity.parallaxX)` (entities with parallax < 1.0 scroll slower than the camera, creating depth)
    - Translate to entity position
@@ -82,10 +82,10 @@ Parallax values control how entities respond to camera movement:
 
 | `parallaxX` | Effect |
 |-------------|--------|
-| `1.0` | Normal — moves with the world (default) |
+| `1.0` | Normal - moves with the world (default) |
 | `0.0` | Cancels camera translation at zoom 1. Zoom still affects the element. |
-| `0.5` | Half-speed — distant background layer |
-| `2.0` | Double-speed — close foreground layer |
+| `0.5` | Half-speed - distant background layer |
+| `2.0` | Double-speed - close foreground layer |
 
 Set the factors in a JES scene timeline. Keep the label at the same screen
 position while moving the camera 100 pixels. At unit zoom the mountains scroll
@@ -201,12 +201,12 @@ RigidBody2D circle = RigidBody2D.circle(x, y, radius);
 
 | Feature | Description |
 |---------|-------------|
-| **Gravity** | `setGravity(gx, gy)` — applied to all dynamic bodies each step |
-| **World bounds** | Optional `Rect` — bodies bounce off edges, fires `onBoundsCollide` |
-| **Static rects** | `addStaticRect(Rect)` — immovable colliders (tilemap tiles, walls) |
-| **Fixed timestep** | `setFixedTimeStepMs(stepMs, maxSubSteps)` — limits catch-up to a fixed number of steps |
-| **Max step clamp** | `setMaxStepMs(ms)` — prevents simulation explosion from large deltas |
-| **Broadphase** | Spatial hash grid (`setBroadphaseCellSize(px)`) — reduces pairwise checks for large body counts |
+| **Gravity** | `setGravity(gx, gy)` applied to all dynamic bodies each step |
+| **World bounds** | Optional `Rect`. Bodies bounce off edges, fires `onBoundsCollide` |
+| **Static rects** | `addStaticRect(Rect)` - immovable colliders (tilemap tiles, walls) |
+| **Fixed timestep** | `setFixedTimeStepMs(stepMs, maxSubSteps)` limits catch-up to a fixed number of steps |
+| **Max step clamp** | `setMaxStepMs(ms)` prevents simulation explosion from large deltas |
+| **Broadphase** | Spatial hash grid (`setBroadphaseCellSize(px)`) reduces pairwise checks for large body counts |
 | **Raycasts** | `raycast(x1, y1, x2, y2)` → `RaycastHit` with body, position, normal, distance |
 
 ### Collision callbacks
@@ -273,8 +273,8 @@ See [Timeline & Actions](../../scripting/jes/timeline/jes-timeline.md) for full 
 
 Assets are loaded through `AssetCatalog` with manager selection from runtime startup:
 
-- **`ClasspathAssetManager`** — default, loads from JAR/classpath
-- **`OverlayAssetManager`** — with `--assets`, checks the project's `FilesystemAssetManager` first and falls back to the classpath.
+- **`ClasspathAssetManager`** - default, loads from JAR/classpath
+- **`OverlayAssetManager`** - with `--assets`, checks the project's `FilesystemAssetManager` first and falls back to the classpath.
 
 The listing helpers use the `AssetPaths` directories shown below. A direct lookup can
 also resolve a project path such as `assets/backgrounds/park.png`. An empty listing

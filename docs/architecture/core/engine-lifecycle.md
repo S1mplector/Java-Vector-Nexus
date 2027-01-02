@@ -49,8 +49,8 @@ Implement `Scene.update(long deltaMs)` for game logic. Override `onEnter`, `onPa
 
 ## Related Documentation
 
-- **System Architecture:** [docs/architecture/core/system-architecture.md](system-architecture.md) — where Engine fits
-- **2D Engine:** [docs/architecture/core/2d-engine.md](2d-engine.md) — Scene2D and entities
-- **Animation API:** [docs/scripting/timeline/animation/core-animation-api.md](../../scripting/timeline/animation/core-animation-api.md) — TimelineRunner details
-- **Input System:** [docs/scripting/jes/systems/jes-input.md](../../scripting/jes/systems/jes-input.md) — input bindings in JES
-- **Runtime:** [docs/runtime/core/runtime.md](../../runtime/core/runtime.md) — JvnApp wrapper
+- **System Architecture:** [docs/architecture/core/system-architecture.md](system-architecture.md) - where Engine fits
+- **2D Engine:** [docs/architecture/core/2d-engine.md](2d-engine.md) - Scene2D and entities
+- **Animation API:** [docs/scripting/timeline/animation/core-animation-api.md](../../scripting/timeline/animation/core-animation-api.md) - TimelineRunner details
+- **Input System:** [docs/scripting/jes/systems/jes-input.md](../../scripting/jes/systems/jes-input.md) - input bindings in JES
+- **Runtime:** [docs/runtime/core/runtime.md](../../runtime/core/runtime.md) - JvnApp wrapper

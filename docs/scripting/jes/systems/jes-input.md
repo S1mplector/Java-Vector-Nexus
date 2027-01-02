@@ -63,10 +63,10 @@ on key "D" do toggleDebug
 ### `interact`
 
 Triggers NPC interaction. Checks the tile in front of the player character (based on facing direction) for a `CharacterEntity2D` with a `dialogueId`. Invokes the `interactNpc` call with:
-- `npc` — entity name
-- `dialogueId` — the NPC's dialogue ID (if set)
-- `facing` — player's current facing direction
-- `heroX`, `heroY` — player position
+- `npc` - entity name
+- `dialogueId` - the NPC's dialogue ID (if set)
+- `facing` - player's current facing direction
+- `heroX`, `heroY` - player position
 
 ```jes
 on key "SPACE" do interact
@@ -186,11 +186,11 @@ entity "hero" {
 ### Movement Physics
 
 Continuous movement uses acceleration/drag smoothing:
-- **Acceleration** — ramps up to max speed
-- **Drag** — slows down movement in directions no key is held for
-- **Max speed** — capped by `Character2D.speed` or `Stats.speed`
-- **Collision** — axis-slide against blocked tiles (player slides along walls instead of stopping)
-- **Facing** — automatically updates `playerFacing` and plays directional animation
+- **Acceleration** - ramps up to max speed
+- **Drag** - slows down movement in directions no key is held for
+- **Max speed** - capped by `Character2D.speed` or `Stats.speed`
+- **Collision** - axis-slide against blocked tiles (player slides along walls instead of stopping)
+- **Facing** - automatically updates `playerFacing` and plays directional animation
 
 ### Collision Detection
 
@@ -283,6 +283,6 @@ When the player presses SPACE facing the shopkeeper, the `interactNpc` call is i
 
 - [JES Overview](../overview/jes-scripting.md)
 - [Scenes & Entities](../scene/jes-scenes-entities.md)
-- [Component Reference](../scene/components.md) — `Character2D`, `controllable`
-- [Tilemaps & Maps](jes-tilemaps.md) — collision layers
+- [Component Reference](../scene/components.md) - `Character2D`, `controllable`
+- [Tilemaps & Maps](jes-tilemaps.md) - collision layers
 - [VN Bridge & Java Hooks](../integration/jes-bridge.md)

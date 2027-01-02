@@ -1,6 +1,6 @@
 # JES RPG Stats, Combat & Inventory
 
-Complete reference for the Stats, Inventory, Equipment, and Item systems in JES — HP/MP management, damage/healing, death callbacks, item stacking, and equipment bonuses.
+Complete reference for the Stats, Inventory, Equipment, and Item systems in JES, including HP/MP management, damage/healing, death callbacks, item stacking, and equipment bonuses.
 
 Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene2D.java`
 
@@ -35,7 +35,7 @@ component Stats {
 | `atk` | 0 | Base attack power |
 | `def` | 0 | Base defense |
 | `speed` | 0 | Base speed (used by AI movement and continuous char movement) |
-| `onDeathCall` | — | Call handler invoked when HP reaches 0 |
+| `onDeathCall` | - | Call handler invoked when HP reaches 0 |
 | `removeOnDeath` | false | If true, entity is removed from the scene on death |
 
 ### Equipment Bonuses
@@ -160,7 +160,7 @@ item "itemId" {
 | `equipSlot` | Required equipment slot name |
 | `onUseCall` | Custom call handler when item is used |
 
-Items can have any arbitrary properties — the system is flexible.
+Items can have arbitrary properties.
 
 ### Examples
 
@@ -228,7 +228,7 @@ component Inventory {
 | Property | Default | Description |
 |----------|---------|-------------|
 | `slots` | 0 | Maximum inventory slots (0 = unlimited) |
-| `items` | — | Initial items as CSV (format: `id*count,id*count,...`) |
+| `items` | - | Initial items as CSV (format: `id*count,id*count,...`) |
 
 ### Item Format
 
@@ -236,10 +236,10 @@ component Inventory {
 itemId*count
 ```
 
-- `health_potion*3` — 3 health potions
-- `sword_iron*1` — 1 iron sword
-- `gold_coin*50` — 50 gold coins
-- `quest_key` — 1 quest key (count defaults to 1 without `*`)
+- `health_potion*3` - 3 health potions
+- `sword_iron*1` - 1 iron sword
+- `gold_coin*50` - 50 gold coins
+- `quest_key` - 1 quest key (count defaults to 1 without `*`)
 
 ### Runtime Operations
 
@@ -292,7 +292,7 @@ component Equipment {
 }
 ```
 
-Equipment uses **free-form slot names** — you define whatever slots make sense for your game.
+Equipment uses **free-form slot names**. You define whatever slots make sense for your game.
 
 ### Equipping Items
 
@@ -469,9 +469,9 @@ scene "RPGDemo" {
 
 All RPG state is captured by `JesScene2D.saveState()`:
 
-- **Stats** — HP, MP, ATK, DEF, speed, bonuses, death settings
-- **Inventories** — item counts, slot limits
-- **Equipment** — slot assignments
+- **Stats** - HP, MP, ATK, DEF, speed, bonuses, death settings
+- **Inventories** - item counts, slot limits
+- **Equipment** - slot assignments
 
 This state is restored by `loadState()`, enabling save/load across sessions.
 
@@ -480,7 +480,7 @@ This state is restored by `loadState()`, enabling save/load across sessions.
 ## Related Docs
 
 - [JES Overview](../overview/jes-scripting.md)
-- [Component Reference](../scene/components.md) — `Stats`, `Inventory`, `Equipment`
-- [AI System](jes-ai.md) — combat AI
-- [Timeline & Actions](../timeline/jes-timeline.md) — `damage`, `heal`
-- [Scenes & Entities](../scene/jes-scenes-entities.md) — entity lifecycle
+- [Component Reference](../scene/components.md) - `Stats`, `Inventory`, `Equipment`
+- [AI System](jes-ai.md) - combat AI
+- [Timeline & Actions](../timeline/jes-timeline.md) - `damage`, `heal`
+- [Scenes & Entities](../scene/jes-scenes-entities.md) - entity lifecycle

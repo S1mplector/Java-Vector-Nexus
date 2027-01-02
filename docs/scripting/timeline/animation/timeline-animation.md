@@ -1,6 +1,6 @@
 # Puppeteer Animation Timelines
 
-Complete reference for keyframe-based animation timelines created with the Puppeteer editor — the `TimelineData` model, `TimelineRunner` playback, audio cues, and VNS/JES integration.
+Complete reference for keyframe-based animation timelines created with the Puppeteer editor, including the `TimelineData` model, `TimelineRunner` playback, audio cues, and VNS/JES integration.
 
 Data model: `modules/core/src/main/java/com/jvn/core/animation/TimelineData.java`
 Parser: `modules/core/src/main/java/com/jvn/core/animation/TimelineDataParser.java`
@@ -177,7 +177,7 @@ timeline {
 | `hide "entity"` | `target` | Hide entity (instant) |
 | `replace "entity"` | `target`, `expression`, `path` | Replace sprite (instant) |
 | `scene` | `target`, `id`, `path`, `value` | Background/scene change (instant) |
-| `wait <ms>` | — | Advances the time cursor |
+| `wait <ms>` | - | Advances the time cursor |
 
 ### Time Cursor
 
@@ -242,7 +242,7 @@ TimelineRunner runner = new TimelineRunner(data, sceneAccessor);
 // In update loop:
 runner.update(deltaMs);
 if (runner.isFinished()) {
-    // Animation complete — runner can be discarded
+    // Animation complete - runner can be discarded
 }
 ```
 
@@ -251,13 +251,13 @@ if (runner.isFinished()) {
 Each call to `update(deltaMs)` performs these steps in order:
 
 ```text
-1. Guard — if already finished, return immediately
+1. Guard - if already finished, return immediately
 2. Advance elapsed time: nextElapsed = elapsedMs + deltaMs
 3. Handle duration:
    - Non-looping: clamp to duration, mark finished if exceeded
    - Looping: wrap with modulo (elapsedMs = nextElapsed % duration)
 4. Trigger audio cues in the [prev, next] time window
-5. Apply frame — interpolate all properties and write to entities
+5. Apply frame - interpolate all properties and write to entities
 ```
 
 ### Property Write Semantics
@@ -271,7 +271,7 @@ The runner **only writes properties that have keyframes**. Unkeyed properties ar
 | ALPHA | `sprite.setAlpha(value)` | Position, scale, rotation unchanged |
 | CAMERA_X + CAMERA_ZOOM | Camera X and zoom | Camera Y unchanged |
 
-This means you can safely compose multiple timelines that animate different properties on the same entity — they won't interfere as long as they don't animate overlapping properties.
+You can combine timelines on the same entity as long as they animate different properties.
 
 ### Alpha Application by Entity Type
 
@@ -308,7 +308,7 @@ In editor-authored timelines, you should treat the dedicated **Runtime Camera / 
 When `TimelineData.isLooping()` is true:
 
 - Elapsed time wraps: `elapsedMs = nextElapsed % duration`
-- The runner **never finishes** — `isFinished()` always returns false
+- The runner **never finishes** - `isFinished()` always returns false
 - Audio cues re-trigger at the start of each loop cycle
 - Loop boundary handling: if the playhead wraps from 980ms→20ms (in a 1000ms loop), cues in both the 980–1000ms AND 0–20ms windows are triggered
 
@@ -354,7 +354,7 @@ public interface SceneAccessor {
 }
 ```
 
-**`findEntity`** is the only required method. Camera, audio, and event cue hooks are optional — if the scene doesn't implement them, those keyframes and cues are silently ignored. This allows the same `TimelineData` to work across different scene types (JES scenes, VN scenes, test harnesses).
+**`findEntity`** is the only required method. Camera, audio, and event cue hooks are optional. If the scene doesn't implement them, those keyframes and cues are silently ignored. This allows the same `TimelineData` to work across different scene types (JES scenes, VN scenes, test harnesses).
 
 ---
 
@@ -627,7 +627,7 @@ Finished runners are **automatically removed**. Looping runners persist until th
 ```java
 // Check if any animations are still playing
 if (vnState.hasActiveTimelines()) {
-    // Animations in progress — you might want to wait
+    // Animations in progress - you might want to wait
 }
 
 // Access the live runner list (e.g., for debugging)
@@ -671,7 +671,7 @@ Safe **only if** the timelines don't animate overlapping properties. The runner 
 If two concurrent timelines animate the same property on the same entity, the **last one to write wins** each frame. The result depends on the order runners are stored in `VnState.activeTimelines`:
 
 ```vns
-# CONFLICT — both animate hero's X position
+# CONFLICT - both animate hero's X position
 [call jes_timeline hero_walk_right]
 [call jes_timeline hero_walk_left]
 // Result: unpredictable jitter
@@ -725,10 +725,10 @@ move "hero" { x: 800 dur: 300 easing: ease_out_cubic }
 | `property "name"` | `property\s+"([^"]+)"\s*\{` | `name` or `__camera__` | key/value→customKeyframes[key] |
 | `cameraMove` | `cameraMove\s*\{` | `__camera__` | x→CAMERA_X, y→CAMERA_Y |
 | `cameraZoom` | `cameraZoom\s*\{` | `__camera__` | zoom→CAMERA_ZOOM |
-| `playAudio "path"` | `playAudio\s+"([^"]+)"\s*\{` | — | Creates AudioCue at cursor time |
-| `event "type"` | `event\s+"([^"]+)"\s*\{` | — | Creates EventCue at cursor time |
-| `expression` / `show` / `hide` / `replace` / `scene` | shortcut patterns | — | Creates built-in EventCue |
-| `wait N` | `wait\s+(\d+(?:\.\d+)?)` | — | Advances cursor by N |
+| `playAudio "path"` | `playAudio\s+"([^"]+)"\s*\{` | - | Creates AudioCue at cursor time |
+| `event "type"` | `event\s+"([^"]+)"\s*\{` | - | Creates EventCue at cursor time |
+| `expression` / `show` / `hide` / `replace` / `scene` | shortcut patterns | - | Creates built-in EventCue |
+| `wait N` | `wait\s+(\d+(?:\.\d+)?)` | - | Advances cursor by N |
 
 ### Block Parsing
 
@@ -804,7 +804,7 @@ This is useful for:
 
 - **Interpolation** is O(k) per property per frame (linear scan for surrounding keyframe pair). For typical timelines (< 50 keyframes per property), this is negligible.
 - **Entity lookup** via `findEntity()` is called every frame for every track. In VNS scenes this is a linear scan. Fast for < 20 entities.
-- **Audio cues** use sorted-list window comparison — no overhead between cue points.
+- **Audio cues** use sorted-list window comparison with no overhead between cue points.
 - **Looping** uses modulo arithmetic, no allocation per cycle.
 - **Multiple concurrent runners** are fine for typical use (< 10). Each is independent with its own elapsed time.
 - **Memory** per runner: reference to `TimelineData` (shared, not copied) + sorted audio cue list + two doubles (elapsed, finished flag). Minimal.
@@ -815,12 +815,12 @@ This is useful for:
 
 The Puppeteer is a visual keyframe animation editor that produces `TimelineData`:
 
-- **Entity tracks** — one per animated entity
-- **Property lanes** — X, Y, ROTATION, SCALE_X, SCALE_Y, ALPHA, etc.
-- **Keyframe editing** — click to place, drag to move, right-click for easing
-- **Preview** — real-time playback with camera and alpha support
-- **Code export** — generates inline JES timeline blocks
-- **Layer order** — entity/group `layerOrder` metadata with raise/lower controls
+- **Entity tracks** - one per animated entity
+- **Property lanes** - X, Y, ROTATION, SCALE_X, SCALE_Y, ALPHA, etc.
+- **Keyframe editing** - click to place, drag to move, right-click for easing
+- **Preview** - real-time playback with camera and alpha support
+- **Code export** - generates inline JES timeline blocks
+- **Layer order** - entity/group `layerOrder` metadata with raise/lower controls
 
 See [Puppeteer Animation Editor](../../../editor/puppeteer/puppeteer.md) for the full editor guide.
 
@@ -830,9 +830,9 @@ See [Puppeteer Animation Editor](../../../editor/puppeteer/puppeteer.md) for the
 
 - [Timeline Overview](../overview/timeline-scripting.md)
 - [Story Arcs & Links](../story/timeline-story-arcs.md)
-- [Hand-Coding Timelines](timeline-hand-coding.md) — write animations by hand with 18 examples and templates
-- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) — JES runtime timeline actions
-- [VNS Interop](../../vns/integration/vns-interop.md) — `jes_timeline` provider
-- [Puppeteer Overview & Architecture](../../../editor/puppeteer/puppeteer.md) — system architecture, workflow patterns, troubleshooting
-- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) — visual editor UI usage
-- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) — exported timeline code syntax
+- [Hand-Coding Timelines](timeline-hand-coding.md) - write animations by hand with 18 examples and templates
+- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) - JES runtime timeline actions
+- [VNS Interop](../../vns/integration/vns-interop.md) - `jes_timeline` provider
+- [Puppeteer Overview & Architecture](../../../editor/puppeteer/puppeteer.md) - system architecture, workflow patterns, troubleshooting
+- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) - visual editor UI usage
+- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) - exported timeline code syntax

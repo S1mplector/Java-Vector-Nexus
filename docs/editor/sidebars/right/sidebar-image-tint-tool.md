@@ -109,9 +109,9 @@ The scene still supplies its own background during gameplay. Standalone `.tintse
 
 This section is for choosing what the tool is grading.
 
-- **Character selector** — uses a character FX icon and loads a character image or charpreset-backed expression
-- **Background selector** — uses a background FX icon and loads the background layer
-- **Setup controls** — save, load, import, and delete named setups
+- **Character selector** uses a character FX icon and loads a character image or charpreset-backed expression
+- **Background selector** uses a background FX icon and loads the background layer
+- **Setup controls** - save, load, import, and delete named setups
 
 The catalog is built from project assets plus script-declared character presets, so layered or preset-driven projects resolve correctly.
 
@@ -121,9 +121,9 @@ Export is a dedicated section, not mixed into setup controls.
 
 The export area is mode-driven:
 
-- **Lighting Profile** — clipboard-first export for quick sharing as a compact profile snippet
-- **Setup** — editor-facing `.tintsetup`
-- **Stage Preset** — runtime-facing `.stagepreset`
+- **Lighting Profile** - clipboard-first export for quick sharing as a compact profile snippet
+- **Setup** - editor-facing `.tintsetup`
+- **Stage Preset** - runtime-facing `.stagepreset`
 
 The selected mode drives the primary action buttons:
 
@@ -133,12 +133,12 @@ The selected mode drives the primary action buttons:
 
 The export section also supports:
 
-- **PNG** / **PNG As** — flattened graded image export
-- **Setup** / **Setup As** — portable editor setup export
-- **Stage** / **Stage As** — runtime-ready stage preset export
-- **PNG + Setup + Stage** — one-click bundle export of all three outputs
-- **Import** — load a `.tintsetup`
-- **Choose Folder** / **Reveal** — manage the working export folder
+- **PNG** / **PNG As** - flattened graded image export
+- **Setup** / **Setup As** - portable editor setup export
+- **Stage** / **Stage As** - runtime-ready stage preset export
+- **PNG + Setup + Stage** - one-click bundle export of all three outputs
+- **Import** - load a `.tintsetup`
+- **Choose Folder** / **Reveal** - manage the working export folder
 - **custom naming**
 - **auto naming from the current asset/setup**
 - **persistent export directory**
@@ -206,7 +206,7 @@ Each light has:
 | **Intensity** | Brightness (0–100%) |
 | **Radius** | Size of the light pool (5–80%) |
 | **Softness** | Edge falloff (0–100%) |
-| **Silhouette** | Rim/backlight contribution — high values rim the character instead of flat-tinting (0–100%) |
+| **Silhouette** | Rim/backlight contribution. High values rim the character instead of flat-tinting (0–100%) |
 | **Shape** | Light type (see below) |
 | **Layer** | Z-layer: `background`, `character`, or `foreground` |
 | **Group** | Name a cluster, then mute or solo its lights together |
@@ -248,13 +248,13 @@ The rig section provides one-click preset chips for common lighting roles:
 | **Screen** | Strip | Foreground | Cool blue glow simulating monitor/screen spill |
 | **Bounce** | Bounce | Character | Warm upward bounce from floor/wall |
 
-Presets are starting points — all properties are fully editable after placement.
+Presets are starting points. All properties are fully editable after placement.
 
 By default, the preview also shows the light vector for each scene light:
 
-- **Cross handle** — where the light is falling onto
-- **Diamond handle** — where the light is coming from
-- **Beam / footprint preview** — a shape-aware visualization of how the light projects into the scene
+- **Cross handle** - where the light is falling onto
+- **Diamond handle** - where the light is coming from
+- **Beam / footprint preview** - a shape-aware visualization of how the light projects into the scene
 
 Use **Show light vectors** to hide or reveal the guides, and **Reset selected light source vector** to snap the source handle back to its default upper-left staging position for the selected light.
 
@@ -262,9 +262,9 @@ Use **Show light vectors** to hide or reveal the guides, and **Reset selected li
 
 Lights can be added via:
 
-- **Default** — click "Add" to place a generic light at center
-- **Polygon draw** — click on the preview to nail vertices; click near the first point or double-click to close a polygon light shape
-- **Freehand draw** — hold and drag to sketch a smoothed polygon light shape
+- **Default** - click "Add" to place a generic light at center
+- **Polygon draw** - click on the preview to nail vertices; click near the first point or double-click to close a polygon light shape
+- **Freehand draw** - hold and drag to sketch a smoothed polygon light shape
 
 ### Occlusion
 
@@ -357,7 +357,7 @@ The game draws zones like the preview: their color, blend mode and feather, and 
 | **Blend** | Blend mode (same 14 modes as Background Grade) |
 | **Surface** | Material surface class (see below) |
 | **Depth** | Depth bias for zone ordering (-100–100%) |
-| **Response %** | Light response scale — how strongly the zone reacts to scene lights (10–250%) |
+| **Response %** | Light response scale - how strongly the zone reacts to scene lights (10–250%) |
 
 #### Surface Classes
 
@@ -366,8 +366,8 @@ Each zone can be tagged with a surface class that hints at material-aware light 
 | Surface | Description |
 |---------|-------------|
 | **Default** | Generic / unclassified |
-| **Skin** | Skin tones — warm subsurface response |
-| **Hair** | Hair — anisotropic highlight behavior |
+| **Skin** | Skin tones - warm subsurface response |
+| **Hair** | Hair - anisotropic highlight behavior |
 | **Fabric** | Clothing and textiles |
 | **Metal** | Metallic / reflective surfaces |
 | **Glass** | Transparent / refractive surfaces |
@@ -376,9 +376,9 @@ Each zone can be tagged with a surface class that hints at material-aware light 
 
 Zones can be created via three methods:
 
-- **Rectangle drag** — drag on the preview to draw a rectangular zone
-- **Polygon draw** — click to nail vertices; click near start or double-click to close
-- **Freehand draw** — hold and drag to sketch a smoothed freehand zone
+- **Rectangle drag** - drag on the preview to draw a rectangular zone
+- **Polygon draw** - click to nail vertices; click near start or double-click to close
+- **Freehand draw** - hold and drag to sketch a smoothed freehand zone
 
 Zones can be reordered with move-up / move-down buttons, and each zone's overlay bounds can be toggled visible/hidden independently.
 
@@ -469,10 +469,10 @@ Persisted state includes:
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Layered Image Visualizer](sidebar-layered-image-visualizer.md) — layer-based sprite composition and export
-- [Image Attributes Tool](sidebar-image-attributes-tool.md) — attribute-driven image assembly
-- [Asset Browser](sidebar-asset-browser.md) — general asset discovery
-- [VNS Directives (@stagepreset)](../../../scripting/vns/language/vns-directives.md#stagepreset-stage-lighting-preset) — loading exported presets in VNS scripts
-- [VNS Commands (stage)](../../../scripting/vns/language/vns-commands.md#stage-lighting) — activating stage presets at runtime
-- [Puppeteer Launcher](sidebar-puppeteer-launcher.md) — carrying active stage context into animation authoring
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Layered Image Visualizer](sidebar-layered-image-visualizer.md) - layer-based sprite composition and export
+- [Image Attributes Tool](sidebar-image-attributes-tool.md) - attribute-driven image assembly
+- [Asset Browser](sidebar-asset-browser.md) - general asset discovery
+- [VNS Directives (@stagepreset)](../../../scripting/vns/language/vns-directives.md#stagepreset-stage-lighting-preset) - loading exported presets in VNS scripts
+- [VNS Commands (stage)](../../../scripting/vns/language/vns-commands.md#stage-lighting) - activating stage presets at runtime
+- [Puppeteer Launcher](sidebar-puppeteer-launcher.md) - carrying active stage context into animation authoring

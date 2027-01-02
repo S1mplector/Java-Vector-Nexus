@@ -4,7 +4,7 @@
 > normative [JES 1 specification](../../spec/v1/jes.md) or the
 > [diagnostic contract](../../spec/diagnostics.md).
 
-Complete reference for the JES parsing pipeline — tokenizer rules, grammar, AST structure, strict property validation, error reporting, and the loader stage.
+Complete reference for the JES parsing pipeline, including tokenizer rules, grammar, AST structure, strict property validation, error reporting, and the loader stage.
 
 Source files:
 - `modules/scripting/src/main/java/com/jvn/scripting/jes/JesTokenizer.java`
@@ -284,10 +284,10 @@ JesParseException: Unexpected character '$' at 1:16
 
 ### Loader Responsibilities
 
-1. **Tilesets** — creates `SpriteSheet` from tileset declarations
-2. **Items** — registers item definitions by ID
-3. **Maps** — constructs tile map, sets collision grid, registers trigger layers
-4. **Entities** — creates runtime objects per component type:
+1. **Tilesets** - creates `SpriteSheet` from tileset declarations
+2. **Items** - registers item definitions by ID
+3. **Maps** - constructs tile map, sets collision grid, registers trigger layers
+4. **Entities** - creates runtime objects per component type:
    - `Panel2D` → colored rectangle
    - `Sprite2D` → image sprite (with optional region)
    - `Label2D` → text label
@@ -297,8 +297,8 @@ JesParseException: Unexpected character '$' at 1:16
    - `Stats` / `Inventory` / `Equipment` → RPG data
    - `Ai2D` → AI behavior controller
    - `Button2D` / `Slider2D` → UI widgets
-5. **Input bindings** — registers keyboard handlers
-6. **Timeline** — injects timeline action list for `JesScene2D` to execute
+5. **Input bindings** - registers keyboard handlers
+6. **Timeline** - injects timeline action list for `JesScene2D` to execute
 
 ### Default Values
 
@@ -317,10 +317,10 @@ Each entity is registered by name via `scene.registerEntity(name, object)`. This
 
 `JesScene2D` drives the loaded scene:
 
-- **Input** — key bindings dispatch to registered action handlers
-- **Physics** — `PhysicsWorld2D` steps, collisions detected, trigger callbacks fired
-- **AI** — `Ai2D` controllers update per frame
-- **Timeline** — actions execute sequentially with:
+- **Input** - key bindings dispatch to registered action handlers
+- **Physics** - `PhysicsWorld2D` steps, collisions detected, trigger callbacks fired
+- **AI** - `Ai2D` controllers update per frame
+- **Timeline** - actions execute sequentially with:
   - `wait` pauses
   - `waitForCall` blocks until a named call fires
   - `parallel` runs children simultaneously
@@ -334,21 +334,21 @@ Each entity is registered by name via `scene.registerEntity(name, object)`. This
 
 The JES parser powers several editor features:
 
-- **Syntax highlighting** — token types map to colors
-- **Error markers** — parse errors show as red underlines with tooltips
-- **Auto-complete** — known component types and property names
-- **Inspector** — parsed entities populate the sidebar inspector
-- **Live preview** — the JES viewport loads and renders the parsed scene
+- **Syntax highlighting** - token types map to colors
+- **Error markers** - parse errors show as red underlines with tooltips
+- **Auto-complete** - known component types and property names
+- **Inspector** - parsed entities populate the sidebar inspector
+- **Live preview** - the JES viewport loads and renders the parsed scene
 
 ---
 
 ## Why Strict Parsing Matters
 
-1. **Catches typos before runtime** — `bogus: 2` on a Sprite2D fails immediately
-2. **Improves editor diagnostics** — precise line/column error markers
-3. **Enables CI validation** — parse all `.jes` files in a build step
-4. **Keeps contracts clear** — team members know exactly which properties are valid
-5. **Extension-safe** — unknown component *types* are still allowed for custom extensions
+1. **Catches typos before runtime** - `bogus: 2` on a Sprite2D fails immediately
+2. **Improves editor diagnostics** - precise line/column error markers
+3. **Enables CI validation** - parse all `.jes` files in a build step
+4. **Keeps contracts clear** - team members know exactly which properties are valid
+5. **Extension-safe** - unknown component *types* are still allowed for custom extensions
 
 ---
 

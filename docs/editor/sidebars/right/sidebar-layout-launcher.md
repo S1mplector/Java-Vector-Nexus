@@ -251,9 +251,9 @@ When `refreshStatus()` is called:
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Menu Actions And Navigation](../../../scripting/ui/layout/structure/menu-actions.md) — text-first menu navigation wiring
-- [Menu Screens](../../../scripting/ui/menus/menu-screens.md) — `.menu` file format
-- [Menu Layouts](../../../scripting/ui/layout/structure/menu-layouts.md) — `.layout` file format
-- [Menu Styles](../../../scripting/ui/menus/menu-styles.md) — `.style` file format
-- [Dialogue Layout](../../../scripting/ui/layout/components/dialogue-layout.md) — textbox geometry and buttons
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Menu Actions And Navigation](../../../scripting/ui/layout/structure/menu-actions.md) - text-first menu navigation wiring
+- [Menu Screens](../../../scripting/ui/menus/menu-screens.md) - `.menu` file format
+- [Menu Layouts](../../../scripting/ui/layout/structure/menu-layouts.md) - `.layout` file format
+- [Menu Styles](../../../scripting/ui/menus/menu-styles.md) - `.style` file format
+- [Dialogue Layout](../../../scripting/ui/layout/components/dialogue-layout.md) - textbox geometry and buttons

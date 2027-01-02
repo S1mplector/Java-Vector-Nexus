@@ -1,6 +1,6 @@
 # Scala DSL Reference
 
-Complete guide to the type-safe Scala DSL for building JVN menu styles, layouts, and button layouts programmatically — using Scala 3 context functions for a concise builder syntax.
+Complete guide to the type-safe Scala DSL for building JVN menu styles, layouts, and button layouts programmatically using Scala 3 context functions for a concise builder syntax.
 
 Source: `modules/scala-utils/src/main/scala/com/jvn/scala/dsl/MenuDsl.scala`
 
@@ -8,7 +8,7 @@ Source: `modules/scala-utils/src/main/scala/com/jvn/scala/dsl/MenuDsl.scala`
 
 ## Overview
 
-The Scala DSL provides a type-safe, code-first alternative to `.properties` files for defining menu styles, layouts, and button layouts. It uses Scala 3 context functions (`?=>`) to create a clean builder pattern. The DSL produces the same `MenuStyleSpec`, `MenuLayoutSpec`, and `MenuButtonLayoutSpec` records used by the engine — the output is identical to what the properties file loader creates.
+The Scala DSL provides a type-safe, code-first alternative to `.properties` files for defining menu styles, layouts, and button layouts. It uses Scala 3 context functions (`?=>`) to create a clean builder pattern. The DSL produces the same `MenuStyleSpec`, `MenuLayoutSpec`, and `MenuButtonLayoutSpec` records used by the engine. The output is identical to what the properties file loader creates.
 
 ---
 

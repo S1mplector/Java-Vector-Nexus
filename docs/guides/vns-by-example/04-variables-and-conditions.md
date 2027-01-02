@@ -1,6 +1,6 @@
 # VNS By Example (Variables and Conditions)
 
-Track game state with variables and control story flow with conditional logic — the backbone of any branching narrative.
+Track game state with variables and control story flow with conditional logic, the backbone of any branching narrative.
 
 **Difficulty:** Intermediate
 **Time:** 20 minutes
@@ -60,7 +60,7 @@ hero: At least I got something useful.
 [end]
 
 @label fully_equipped
-hero: Sword and shield — I'm ready for anything!
+hero: Sword and shield! I'm ready for anything!
 [end]
 ```
 
@@ -418,5 +418,5 @@ narrator: Energy: ${energy} | Money: ${money} | Happiness: ${happiness}
 
 ## Next
 
-- [Audio and Transitions](05-audio-and-transitions.md) — music, sound effects, and visual transitions
+- [Audio and Transitions](05-audio-and-transitions.md) - music, sound effects, and visual transitions
 - [Back to Index](../vns-by-example.md)

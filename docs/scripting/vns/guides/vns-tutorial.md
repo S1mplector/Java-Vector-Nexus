@@ -70,7 +70,7 @@ game/
 ### characters.vns
 
 ```vns
-# common/characters.vns — character declarations
+# common/characters.vns - character declarations
 @character narrator "Narrator"
 @character lena "Lena"
 @character old_man "Old Man"
@@ -90,7 +90,7 @@ game/
 ### backgrounds.vns
 
 ```vns
-# common/backgrounds.vns — background declarations
+# common/backgrounds.vns - background declarations
 @background town_square assets/backgrounds/town_square.png
 @background library assets/backgrounds/library.png
 @background garden assets/backgrounds/garden.png
@@ -100,7 +100,7 @@ game/
 ### variables.vns
 
 ```vns
-# common/variables.vns — game state
+# common/variables.vns - game state
 @var clues_found = 0
 @var has_key = false
 @var has_map = false
@@ -126,7 +126,7 @@ game/
 [wait 800]
 
 narrator: A small town at the edge of the mountains.
-narrator: You've come here following a letter — unsigned, mysterious.
+narrator: An unsigned, mysterious letter brought you here.
 
 [show lena center neutral]
 lena: Oh! You must be the one the letter mentioned.
@@ -150,7 +150,7 @@ lena: I understand. This must all seem strange.
 
 @label intro_continue
 lena: There's something hidden in this town.
-lena: A key — one that unlocks the old tower.
+lena: A key that unlocks the old tower.
 lena: The letter you received... I wrote it.
 
 narrator: She paused, glancing toward the tower in the distance.
@@ -169,16 +169,16 @@ narrator: {i}Something about this town isn't right.{/i}
 
 ### What this demonstrates
 
-- **`@include`** — shared definitions loaded from header files
-- **`[transition FADE]`** — smooth scene entrance
-- **`[show]`** — character display with expressions
-- **Choices** — branching with `>` syntax and label targets
-- **`[inc]`** — modifying a variable based on player choice
-- **`[jump]`** — merging branches back to shared content
-- **Text effects** — `{b}bold{/b}` and `{i}italic{/i}`
-- **`[sfx]` + `[screen shake]`** — combined audio and visual effects
-- **`[call save auto]`** — checkpoint before chapter transition
-- **`[goto]`** — cross-script navigation
+- **`@include`** - shared definitions loaded from header files
+- **`[transition FADE]`** - smooth scene entrance
+- **`[show]`** - character display with expressions
+- **Choices** - branching with `>` syntax and label targets
+- **`[inc]`** - modifying a variable based on player choice
+- **`[jump]`** - merging branches back to shared content
+- **Text effects** - `{b}bold{/b}` and `{i}italic{/i}`
+- **`[sfx]` + `[screen shake]`** - combined audio and visual effects
+- **`[call save auto]`** - checkpoint before chapter transition
+- **`[goto]`** - cross-script navigation
 
 ---
 
@@ -213,7 +213,7 @@ narrator: Where do you want to go?
 [hide lena]
 
 narrator: The library was dusty and quiet. Shelves stretched to the ceiling.
-narrator: A book caught your eye — a map of the town's underground tunnels.
+narrator: A book caught your eye. It held a map of the town's underground tunnels.
 
 [sfx assets/audio/sfx/key_found.ogg]
 [flag has_map]
@@ -234,7 +234,7 @@ narrator: This could be useful.
 
 [show lena right neutral]
 lena: I sometimes come here to think.
-lena: There's a statue in the center — look closely.
+lena: There's a statue in the center. Look closely.
 
 narrator: Behind the statue, partially buried in ivy, you found a rusted key.
 
@@ -353,14 +353,14 @@ narrator: The tower door swung open, releasing decades of stale air.
 
 ### What this demonstrates
 
-- **Hub pattern** — central label with conditional choices that unlock as the player progresses
-- **Conditional choices** — `[if !has_map]` hides visited locations
-- **`[flag]`** — boolean flags for inventory items
-- **`[gosub]`/`[return]`** — reusable advice subroutine
-- **Variable interpolation** — `${clues_found}` in dialogue
-- **`[if]`/`[elif]`/`[else]`/`[endif]`** — multi-branch conditional blocks
-- **`[bgm_fadeout]` + `[bgm_crossfade]`** — audio transitions
-- **Score-gated endings** — `trust_lena` determines the ending
+- **Hub pattern** - central label with conditional choices that unlock as the player progresses
+- **Conditional choices** - `[if !has_map]` hides visited locations
+- **`[flag]`** - boolean flags for inventory items
+- **`[gosub]`/`[return]`** - reusable advice subroutine
+- **Variable interpolation** - `${clues_found}` in dialogue
+- **`[if]`/`[elif]`/`[else]`/`[endif]`** - multi-branch conditional blocks
+- **`[bgm_fadeout]` + `[bgm_crossfade]`** - audio transitions
+- **Score-gated endings** - `trust_lena` determines the ending
 
 ---
 
@@ -401,14 +401,14 @@ lena: But there was nothing to fear. Just... memories.
 [screen flash 1.0 300]
 [sfx assets/audio/sfx/key_found.ogg]
 
-narrator: The clock tower chimed again — this time, a warm, resonant tone.
+narrator: The clock tower chimed again, this time with a warm, resonant tone.
 
 [bgm_crossfade assets/audio/bgm/victory.ogg 2000]
 
 lena: Thank you for trusting me.
 lena: {rainbow}We solved the mystery together.{/rainbow}
 
-narrator: {b}ENDING A — The Forgotten Key: Together{/b}
+narrator: {b}ENDING A - The Forgotten Key: Together{/b}
 [flag ending_a_seen]
 [call save auto]
 [end]
@@ -417,7 +417,7 @@ narrator: {b}ENDING A — The Forgotten Key: Together{/b}
 
 @label ending_solo_good
 narrator: At the top, you found the sealed letter alone.
-narrator: Inside was a deed — and a photograph of a young girl.
+narrator: Inside was a deed and a photograph of a young girl.
 
 narrator: You recognized her. It was Lena, decades younger.
 narrator: The mystery was deeper than you thought.
@@ -430,7 +430,7 @@ narrator: You brought the letter to Lena, who was waiting outside.
 lena: This is... my grandmother's handwriting.
 lena: {i}All these years, the answer was right here.{/i}
 
-narrator: {b}ENDING B — The Forgotten Key: Delivered{/b}
+narrator: {b}ENDING B - The Forgotten Key: Delivered{/b}
 [flag ending_b_seen]
 [call save auto]
 [end]
@@ -448,7 +448,7 @@ narrator: You descended alone, the key heavy in your pocket.
 narrator: The town square was deserted. Lena was gone.
 narrator: Perhaps the mystery was never meant to be solved.
 
-narrator: {b}ENDING C — The Forgotten Key: Alone{/b}
+narrator: {b}ENDING C - The Forgotten Key: Alone{/b}
 [flag ending_c_seen]
 [call save auto]
 [end]
@@ -456,12 +456,12 @@ narrator: {b}ENDING C — The Forgotten Key: Alone{/b}
 
 ### What this demonstrates
 
-- **String comparison** — `[if ending == "together"]`
-- **Multiple endings** — three distinct endings based on accumulated choices
-- **`[screen flash]`** — dramatic visual punctuation
-- **`{rainbow}` text effect** — celebratory emphasis
-- **Ending flags** — `[flag ending_a_seen]` for gallery tracking
-- **Autosave at endings** — preserving completion state
+- **String comparison** - `[if ending == "together"]`
+- **Multiple endings** - three distinct endings based on accumulated choices
+- **`[screen flash]`** - dramatic visual punctuation
+- **`{rainbow}` text effect** - celebratory emphasis
+- **Ending flags** - `[flag ending_a_seen]` for gallery tracking
+- **Autosave at endings** - preserving completion state
 
 ---
 
@@ -534,16 +534,16 @@ narrator: The sun began to set over the mountains.
 
 Run through these checks before considering the script complete:
 
-1. **Parse check** — `./gradlew :core:test` passes with no VNS parse errors
-2. **All paths reachable** — use the Label Flow Map to verify
-3. **Hub exhaustion** — visit all locations, then verify the tower option appears
-4. **Variable state** — add `narrator: DEBUG: clues=${clues_found} key=${has_key} map=${has_map} trust=${trust_lena}` at the hub for testing
-5. **All three endings** — play through each branch
-6. **Save/load** — save at the hub, load, verify state is correct
-7. **Rollback** — roll back through dialogue at the tower entrance
-8. **Skip mode** — enable skip mode and verify it advances through read text
-9. **Audio** — verify BGM crossfades and SFX play at correct moments
-10. **Remove debug lines** — strip any temporary `narrator: DEBUG:` lines
+1. **Parse check** - `./gradlew :core:test` passes with no VNS parse errors
+2. **All paths reachable** - use the Label Flow Map to verify
+3. **Hub exhaustion** - visit all locations, then verify the tower option appears
+4. **Variable state** - add `narrator: DEBUG: clues=${clues_found} key=${has_key} map=${has_map} trust=${trust_lena}` at the hub for testing
+5. **All three endings** - play through each branch
+6. **Save/load** - save at the hub, load, verify state is correct
+7. **Rollback** - roll back through dialogue at the tower entrance
+8. **Skip mode** - enable skip mode and verify it advances through read text
+9. **Audio** - verify BGM crossfades and SFX play at correct moments
+10. **Remove debug lines** - strip any temporary `narrator: DEBUG:` lines
 
 ---
 
@@ -551,7 +551,7 @@ Run through these checks before considering the script complete:
 
 | Feature | Where Used |
 |---------|------------|
-| `@include` | All scripts — shared definitions |
+| `@include` | All scripts - shared definitions |
 | `@character` + `@charimg` | `characters.vns` |
 | `@background` | `backgrounds.vns` |
 | `@var` + `@flag` | `variables.vns`, `chapter1.vns` |
@@ -584,20 +584,20 @@ Run through these checks before considering the script complete:
 
 After completing this tutorial, explore:
 
-- [Layered Character Presets](../presentation/vns-layered-charpresets.md) — build expression presets from sprite layers
-- [Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md) — move nested sprite parts such as heads, faces, and arms as one target
-- [Inline Timelines](../integration/vns-interop.md#inline-timelines-puppeteer-compatible) — animate characters with JES keyframes
-- [Localization](../runtime/vns-localization.md) — translate your script to multiple languages
-- [Project Organization](vns-project-organization.md) — scale up to a full-length visual novel
-- [Best Practices](vns-best-practices.md) — patterns for clean, maintainable scripts
+- [Layered Character Presets](../presentation/vns-layered-charpresets.md) - build expression presets from sprite layers
+- [Movable Character Layer Groups](../presentation/vns-movable-layer-groups.md) - move nested sprite parts such as heads, faces, and arms as one target
+- [Inline Timelines](../integration/vns-interop.md#inline-timelines-puppeteer-compatible) - animate characters with JES keyframes
+- [Localization](../runtime/vns-localization.md) - translate your script to multiple languages
+- [Project Organization](vns-project-organization.md) - scale up to a full-length visual novel
+- [Best Practices](vns-best-practices.md) - patterns for clean, maintainable scripts
 
 ---
 
 ## Related Docs
 
-- [VNS Overview](../overview/vns-scripting.md) — feature overview and quick start
-- [Commands Reference](../language/vns-commands.md) — complete command catalog
-- [Choices & Branching](../language/vns-choices.md) — choice patterns
-- [Variables & Conditions](../language/vns-variables.md) — variable system
-- [Audio Commands](../presentation/vns-audio.md) — audio reference
-- [Characters & Sprites](../presentation/vns-characters.md) — character system
+- [VNS Overview](../overview/vns-scripting.md) - feature overview and quick start
+- [Commands Reference](../language/vns-commands.md) - complete command catalog
+- [Choices & Branching](../language/vns-choices.md) - choice patterns
+- [Variables & Conditions](../language/vns-variables.md) - variable system
+- [Audio Commands](../presentation/vns-audio.md) - audio reference
+- [Characters & Sprites](../presentation/vns-characters.md) - character system

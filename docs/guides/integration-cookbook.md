@@ -28,7 +28,7 @@ Source reference:
 
 ## Recipe 1: VNS Launches a JES Minigame
 
-The most common pattern — a VNS story launches a JES gameplay scene, gets results back, and continues the narrative.
+In the most common pattern, a VNS story launches a JES gameplay scene, gets results back, and continues the narrative.
 
 ### VNS Script (`scripts/story/chapter1.vns`)
 
@@ -50,8 +50,8 @@ The most common pattern — a VNS story launches a JES gameplay scene, gets resu
 hero: Time to set a new high score!
 
 # Push a JES scene and stop on a dialogue node until it returns
-# "label arcade_done" — where VNS resumes after JES returns
-# "with difficulty=hard lives=3" — launch parameters sent to JES
+# "label arcade_done" - where VNS resumes after JES returns
+# "with difficulty=hard lives=3" - launch parameters sent to JES
 [jes push game/minigames/shooter.jes label arcade_done with difficulty=hard lives=3]
 narrator: The game is starting.
 
@@ -285,7 +285,7 @@ narrator: Welcome to the hub town.
 
 [menu]
 > Explore the world
-  # Launch JES overworld — hero moves around, talks to NPCs, fights
+  # Launch JES overworld - hero moves around, talks to NPCs, fights
   [jes push game/overworld/town.jes label returned_from_world with gold=500 level=1]
   [wait 1]
 
@@ -476,7 +476,7 @@ return to a paused JES scene.
 
 ## Recipe 6: Merged JES Scenes for Modular Content
 
-Load multiple JES files into one scene — shared HUD, shared items, level-specific content.
+Load multiple JES files into one scene to combine shared HUD elements, shared items and level-specific content.
 
 ### File Structure
 
@@ -847,10 +847,10 @@ scene.registerCall("init", props -> {
 
 ## Related Docs
 
-- [VNS By Example (JES Integration)](vns-by-example/10-jes-and-java-integration.md) — tutorial walkthrough
-- [JES By Example (VNS Bridge)](jes-by-example/10-vns-bridge.md) — tutorial walkthrough
-- [VNS ↔ JES Architecture](../scripting/vns/integration/vns-jes-architecture.md) — internal architecture
-- [Java + JES Cross Development](../scripting/vns/integration/java-jes-cross-development.md) — hybrid development
-- [JES Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) — JES-side API reference
-- [VNS Interop](../scripting/vns/integration/vns-interop.md) — VNS-side interop reference
-- [Puppeteer JES DSL](../editor/puppeteer/puppeteer-jes-dsl.md) — timeline animation reference
+- [VNS By Example (JES Integration)](vns-by-example/10-jes-and-java-integration.md) - tutorial walkthrough
+- [JES By Example (VNS Bridge)](jes-by-example/10-vns-bridge.md) - tutorial walkthrough
+- [VNS ↔ JES Architecture](../scripting/vns/integration/vns-jes-architecture.md) - internal architecture
+- [Java + JES Cross Development](../scripting/vns/integration/java-jes-cross-development.md) - hybrid development
+- [JES Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) - JES-side API reference
+- [VNS Interop](../scripting/vns/integration/vns-interop.md) - VNS-side interop reference
+- [Puppeteer JES DSL](../editor/puppeteer/puppeteer-jes-dsl.md) - timeline animation reference

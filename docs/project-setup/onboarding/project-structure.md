@@ -1,6 +1,6 @@
 # Project Structure Conventions
 
-Complete guide to JVN project directory layout — where every file type lives, naming conventions, asset organization, team patterns, and how the engine discovers content.
+A guide to the JVN project directory layout covering file locations, naming conventions, asset organization, team patterns and content discovery.
 
 ---
 
@@ -135,14 +135,14 @@ from `author` and `name`.
 
 ### Optional Fields
 
-- **`entryLabel`** — label recorded by the wizard. To start the player directly at a label from the command line, use `--play-from=start`.
-- **`author`** — creator or studio name
-- **`width`**, **`height`** — initial window dimensions. Set [`renderWidth` and `renderHeight`](../../runtime/systems/display-settings-guide.md) together for a separate logical canvas.
-- **`version`** — game release version
-- **`runtime.locale`** — [language of the game](../content/localization.md), default `en`
-- **`storyMap`**, **`settingsFile`**, **`dialogueLayout`** — config references
-- **`feature.settingsCredit`** — show the optional JVN Settings credit (default `true`). Set to `false` to hide it.
-- **`feature.*`** — records which content the wizard generated. Changing these flags later does not regenerate project files.
+- **`entryLabel`** - label recorded by the wizard. To start the player directly at a label from the command line, use `--play-from=start`.
+- **`author`** - creator or studio name
+- **`width`**, **`height`** - initial window dimensions. Set [`renderWidth` and `renderHeight`](../../runtime/systems/display-settings-guide.md) together for a separate logical canvas.
+- **`version`** - game release version
+- **`runtime.locale`** - [language of the game](../content/localization.md), default `en`
+- **`storyMap`**, **`settingsFile`**, **`dialogueLayout`** - config references
+- **`feature.settingsCredit`** - show the optional JVN Settings credit (default `true`). Set to `false` to hide it.
+- **`feature.*`** - records which content the wizard generated. Changing these flags later does not regenerate project files.
 
 ---
 
@@ -394,14 +394,14 @@ assets/ui/
 
 ## Team Workflow Tips
 
-1. **Keep `jvn.project` committed** — it defines how the project launches
-2. **Do not commit runtime data** — per-game saves and settings live outside the project
-3. **Gitignore `.jvn-gradle-user-home/`** — editor's isolated Gradle cache
-4. **Keep binary assets reasonably sized** — compress images and audio before committing
-5. **Keep scripts and configs in normal Git** — they're plain text, diff-friendly
-6. **Use feature branches** — one branch per chapter, side quest, or UI pass
-7. **Separate script changes from layout changes** — makes code review easier
-8. **Don't nest projects** — each project should be its own directory
+1. **Keep `jvn.project` committed** - it defines how the project launches
+2. **Do not commit runtime data** - per-game saves and settings live outside the project
+3. **Gitignore `.jvn-gradle-user-home/`** - editor's isolated Gradle cache
+4. **Keep binary assets reasonably sized** - compress images and audio before committing
+5. **Keep scripts and configs in normal Git** - they're plain text, diff-friendly
+6. **Use feature branches** - one branch per chapter, side quest, or UI pass
+7. **Separate script changes from layout changes** - makes code review easier
+8. **Don't nest projects** - each project should be its own directory
 
 ---
 

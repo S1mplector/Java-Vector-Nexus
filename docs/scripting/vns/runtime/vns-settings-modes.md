@@ -1,6 +1,6 @@
 # VNS Settings & Playback Modes
 
-Complete reference for VN runtime settings and playback modes — text speed, audio volumes, skip mode, auto-play, UI visibility, click behavior, accessibility, display, and physics tuning.
+Complete reference for VN runtime settings and playback modes, including text speed, audio volumes, skip mode, auto-play, UI visibility, click behavior, accessibility, display, and physics tuning.
 
 Settings: `modules/core/src/main/java/com/jvn/core/vn/VnSettings.java`
 Scene modes: `modules/core/src/main/java/com/jvn/core/vn/VnScene.java`
@@ -25,7 +25,7 @@ Scene modes: `modules/core/src/main/java/com/jvn/core/vn/VnScene.java`
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | `textSpeed` | 30 | 1–200 | Milliseconds per character for typewriter reveal |
-| `clickRevealBeforeAdvance` | true | — | First click reveals full text; second click advances |
+| `clickRevealBeforeAdvance` | true | - | First click reveals full text; second click advances |
 
 ### Audio Volumes
 
@@ -68,7 +68,7 @@ Scene modes: `modules/core/src/main/java/com/jvn/core/vn/VnScene.java`
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | `accessibilityTheme` | `none` | built-in theme name | Live dialogue and choice theme |
-| `textToSpeechEnabled` | false | — | Speak each new dialogue node through the OS speech service |
+| `textToSpeechEnabled` | false | - | Speak each new dialogue node through the OS speech service |
 | `uiFontScale` | 1.0 | 0.75–2.0 | VN dialogue and settings-menu text scale |
 
 These preferences are available in the default settings screen and persist in
@@ -292,7 +292,7 @@ The `clickRevealBeforeAdvance` setting controls click/tap behavior:
 | Setting | First Click | Second Click |
 |---------|------------|--------------|
 | `true` (default) | Reveals full text instantly | Advances to next node |
-| `false` | Advances immediately (skipping remaining text) | — |
+| `false` | Advances immediately (skipping remaining text) | - |
 
 This is implemented in `VnScene.advanceFromClick()`.
 

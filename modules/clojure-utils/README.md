@@ -12,7 +12,7 @@ Clojure DSL utilities for authoring JVN content. Provides idiomatic Clojure func
 
 ## Dependencies
 
-- `:core` — engine model types
+- `:core` - engine model types
 - Clojure 1.11.2
 - `clojurephant` Gradle plugin for AOT compilation
 

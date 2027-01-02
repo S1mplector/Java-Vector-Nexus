@@ -4,12 +4,12 @@ Production audio backend for JVN. It implements the core `AudioFacade` contract 
 
 ## Dependencies
 
-- `:core` — channel abstractions and asset resolution
-- `:fx` — JavaFX media integration
-- `basicplayer` — audio playback engine
-- `vorbisspi` — Ogg Vorbis decoding
-- `mp3spi` — MP3 decoding
-- `jflac-codec` — FLAC decoding
+- `:core` - channel abstractions and asset resolution
+- `:fx` - JavaFX media integration
+- `basicplayer` - audio playback engine
+- `vorbisspi` - Ogg Vorbis decoding
+- `mp3spi` - MP3 decoding
+- `jflac-codec` - FLAC decoding
 
 ## Runtime behavior
 

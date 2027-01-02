@@ -14,9 +14,9 @@ Transitions are blocking visual effects used to change backgrounds or signal sce
 [transition <type> [durationMs] [bgId]]
 ```
 
-- `type` — the transition effect
-- `durationMs` — duration in milliseconds (default: 500ms)
-- `bgId` — optional background to transition to
+- `type` - the transition effect
+- `durationMs` - duration in milliseconds (default: 500ms)
+- `bgId` - optional background to transition to
 
 ### Transition Types
 
@@ -54,7 +54,7 @@ Transitions are blocking visual effects used to change backgrounds or signal sce
 
 ### Transition Blocking
 
-Transitions are **blocking** — script execution pauses until the transition completes. Plan your timing accordingly:
+Transitions are **blocking**. Script execution pauses until the transition completes. Plan your timing accordingly:
 
 ```vns
 narrator: The scene changes before your eyes.
@@ -341,15 +341,15 @@ The backlog/history overlay for reviewing past dialogue.
 
 - **Shake + Flash together** create strong impact. Stagger them by 50-100ms for a more natural feel.
 - **Transition duration** should match the mood: 400-600ms for fast cuts, 1000-2000ms for moody transitions.
-- **Always pair effects with audio** — visual effects without sound feel hollow.
+- **Always pair effects with audio** - visual effects without sound feel hollow.
 - **Use `[wait]`** between stacked effects to prevent them from running simultaneously when you want sequential timing.
-- **Avoid rapid-fire effects** in long loops — they can cause visual fatigue and performance issues on lower-end hardware.
+- **Avoid rapid-fire effects** in long loops. They can cause visual fatigue and performance issues on lower-end hardware.
 
 ---
 
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Commands Reference](../language/vns-commands.md) — full command list
-- [Audio Commands](vns-audio.md) — audio pairing
-- [Characters & Sprites](vns-characters.md) — character show/hide with effects
+- [Commands Reference](../language/vns-commands.md) - full command list
+- [Audio Commands](vns-audio.md) - audio pairing
+- [Characters & Sprites](vns-characters.md) - character show/hide with effects

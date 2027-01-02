@@ -27,9 +27,9 @@ copy of them.
 |-------|-------------|------|---------|-------|-------------|
 | `textSpeed` | `text_speed` | int | `30` | 0–200 | Milliseconds per character during text reveal, independent of frame rate; 0 is instant |
 | `autoPlayDelay` | `auto_play_delay` | long | `2000` | ≥ 500 | Milliseconds to wait before auto-advancing |
-| `skipUnreadText` | `skip_unread_text` | boolean | `false` | — | Allow skip mode to skip text the player hasn't read |
-| `skipAfterChoices` | `skip_after_choices` | boolean | `false` | — | Continue skip mode after a choice is made |
-| `clickRevealBeforeAdvance` | `click_reveal_before_advance` | boolean | `true` | — | First click reveals full text; second click advances |
+| `skipUnreadText` | `skip_unread_text` | boolean | `false` | - | Allow skip mode to skip text the player hasn't read |
+| `skipAfterChoices` | `skip_after_choices` | boolean | `false` | - | Continue skip mode after a choice is made |
+| `clickRevealBeforeAdvance` | `click_reveal_before_advance` | boolean | `true` | - | First click reveals full text; second click advances |
 
 ### Audio
 
@@ -53,14 +53,14 @@ copy of them.
 |-------|-------------|------|---------|-------|-------------|
 | `displayWidth` | `display_width` | int | `1920` | 320–7680 | Stored, but [not applied](display-settings-guide.md#the-display-settings-of-players) |
 | `displayHeight` | `display_height` | int | `1080` | 180–4320 | Stored, but not applied |
-| `autoFitResolution` | `auto_fit_resolution` | boolean | `false` | — | Stored, but not applied |
+| `autoFitResolution` | `auto_fit_resolution` | boolean | `false` | - | Stored, but not applied |
 
 ### Accessibility
 
 | Field | Property Key | Type | Default | Range | Description |
 |-------|-------------|------|---------|-------|-------------|
 | `accessibilityTheme` | `accessibility_theme` | String | `none` | `none`, `highcontrast`, `opendyslexic` | Colors and font of dialogue and choices |
-| `textToSpeechEnabled` | `text_to_speech_enabled` | boolean | `false` | — | Reads each new line aloud with PowerShell on Windows, `say` on macOS or `espeak-ng` on Linux |
+| `textToSpeechEnabled` | `text_to_speech_enabled` | boolean | `false` | - | Reads each new line aloud with PowerShell on Windows, `say` on macOS or `espeak-ng` on Linux |
 | `uiFontScale` | `ui_font_scale` | double | `1.0` | 0.75–2.0 | Size of dialogue and menu text |
 
 ### Input
@@ -171,7 +171,7 @@ An item of a settings menu changes the setting that its ID names. Left and right
 | `display_height` | `displayHeight` | ±36px per step |
 | `auto_fit_resolution` | `autoFitResolution` | Toggle ON/OFF |
 | `input_profile` | Input bindings | Right saves the key bindings to the profile file, left loads them |
-| `back` | — | Close settings screen |
+| `back` | - | Close settings screen |
 
 The built-in menu shows `text_speed`, `auto_play_delay`, the three volumes, `skip_unread`, `skip_after_choices`,
 `click_reveal_before_advance`, `text_to_speech`, `ui_font_scale`, `accessibility_theme` and `back`.

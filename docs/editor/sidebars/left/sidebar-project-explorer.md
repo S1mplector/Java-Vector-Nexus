@@ -47,7 +47,7 @@ Expanded project hierarchy with the root run action and nested authoring files.
 | **Header** | "Project" label, contextual help, and Refresh action |
 | **Filter** | Text field for real-time file/directory name filtering |
 | **File tree** | Recursive `TreeView<File>` with expand/collapse |
-| **Build / Run buttons** | Appear on the project root node — open Build & Publish or launch JVN runtime |
+| **Build / Run buttons** | Appear on the project root node - open Build & Publish or launch JVN runtime |
 
 ---
 
@@ -123,14 +123,14 @@ The neighboring **Build** button opens the project's **Build & Publish** workflo
 
 ## Integration
 
-- **File open callback** — when a file is opened, the editor determines the appropriate tab type (JES visual editor, VNS text editor, Java editor, etc.)
-- **Project open callback** — when Run is clicked, the editor opens the project and starts the runtime
+- **File open callback** - when a file is opened, the editor determines the appropriate tab type (JES visual editor, VNS text editor, Java editor, etc.)
+- **Project open callback** - when Run is clicked, the editor opens the project and starts the runtime
 - Files that are not directly editable (images, audio, etc.) are opened with the system default application via `Desktop.getDesktop().open()`
 
 ---
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Editor Guide](../../core/editor.md) — main editor layout and modes
-- [Asset Browser](../right/sidebar-asset-browser.md) — asset-focused browsing with preview
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Editor Guide](../../core/editor.md) - main editor layout and modes
+- [Asset Browser](../right/sidebar-asset-browser.md) - asset-focused browsing with preview

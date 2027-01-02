@@ -1,6 +1,6 @@
 # JES By Example
 
-A progressive tutorial series that builds increasingly complex JES scenes — from a single label to animated worlds, RPG systems, particles, interactive controls, and VNS integration.
+A progressive tutorial series that builds increasingly complex JES scenes, from a single label to animated worlds, RPG systems, particles, interactive controls, and VNS integration.
 
 Each chapter is a self-contained document covering one topic in depth with full examples, property references, and design patterns.
 
@@ -59,10 +59,10 @@ The desktop player understands the built-in actions. A Java block in these lesso
 
 ## What's Next
 
-- [JES Overview & Reference](../scripting/jes/overview/jes-scripting.md) — complete language reference
-- [Component Reference](../scripting/jes/scene/components.md) — all 12 component types
-- [Timeline Actions](../scripting/jes/timeline/jes-timeline.md) — scene actions and timing
-- [JES UI Widgets](../scripting/jes/gameplay/jes-ui-widgets.md) — buttons, sliders, and HUD patterns
-- [VN Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) — full integration reference
-- [VNS By Example](vns-by-example.md) — the same progressive tutorial series for VNS scripting
-- [Puppeteer Editor Guide](../editor/puppeteer/puppeteer-editor-guide.md) — visual animation authoring
+- [JES Overview & Reference](../scripting/jes/overview/jes-scripting.md) - complete language reference
+- [Component Reference](../scripting/jes/scene/components.md) - all 12 component types
+- [Timeline Actions](../scripting/jes/timeline/jes-timeline.md) - scene actions and timing
+- [JES UI Widgets](../scripting/jes/gameplay/jes-ui-widgets.md) - buttons, sliders, and HUD patterns
+- [VN Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) - full integration reference
+- [VNS By Example](vns-by-example.md) - the same progressive tutorial series for VNS scripting
+- [Puppeteer Editor Guide](../editor/puppeteer/puppeteer-editor-guide.md) - visual animation authoring

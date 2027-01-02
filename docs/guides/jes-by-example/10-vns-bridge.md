@@ -99,7 +99,7 @@ The VNS scene **pauses** while the JES scene is active. When the JES scene calls
 [jes replace path/to/scene.jes with key1=value1]
 ```
 
-Replaces the VNS scene entirely. The VNS scene is **removed** from the stack — there is no automatic return. Use this for permanent transitions (e.g., switching from story mode to gameplay mode).
+Replaces the VNS scene entirely. The VNS scene is **removed** from the stack. There is no automatic return. Use this for permanent transitions (e.g., switching from story mode to gameplay mode).
 
 ---
 
@@ -186,7 +186,7 @@ Stack: [VNS (resumed)]
 | `push` | VNS pauses (`onPause`), JES loads and enters (`onEnter`) |
 | JES active | JES receives `update`/`render` each frame |
 | `return` | JES exits (`onExit`), VNS resumes (`onResume`) |
-| `replace` | VNS exits (`onExit`), JES enters (`onEnter`) — no return |
+| `replace` | VNS exits (`onExit`), JES enters (`onEnter`) - no return |
 
 ---
 
@@ -194,7 +194,7 @@ Stack: [VNS (resumed)]
 
 ### Minigame with Score
 
-The most common pattern — VNS launches a minigame, gets a score back, branches on it:
+In the most common pattern, VNS launches a minigame, gets a score back and branches on it:
 
 ```vns
 [jes push game/fishing.jes label fishing_done with baitType=worm]
@@ -316,7 +316,7 @@ Continue to [Particle Effects](11-particle-effects.md) to add ambient emitters a
 
 ## Related Docs
 
-- [VNS-JES Architecture](../../scripting/vns/integration/vns-jes-architecture.md) — full architecture reference
-- [Java-JES Cross-Development](../../scripting/vns/integration/java-jes-cross-development.md) — hybrid development guide
-- [JES Bridge & Java Hooks](../../scripting/jes/integration/jes-bridge.md) — complete Java API reference
+- [VNS-JES Architecture](../../scripting/vns/integration/vns-jes-architecture.md) - full architecture reference
+- [Java-JES Cross-Development](../../scripting/vns/integration/java-jes-cross-development.md) - hybrid development guide
+- [JES Bridge & Java Hooks](../../scripting/jes/integration/jes-bridge.md) - complete Java API reference
 - [Back to Index](../jes-by-example.md)

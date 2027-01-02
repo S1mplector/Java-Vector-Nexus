@@ -26,14 +26,14 @@ Narrator: {color=#4a9eff}{wave}Welcome{/wave}{/color}
 
 | Tag | Closing | Value | Description |
 |-----|---------|-------|-------------|
-| `{shake}` | `{/shake}` | — | Text shakes/vibrates with random offsets each frame |
-| `{wave}` | `{/wave}` | — | Text moves in a sine wave pattern |
-| `{bounce}` | `{/bounce}` | — | Text bounces up and down |
-| `{rainbow}` | `{/rainbow}` | — | Text cycles through rainbow colors |
-| `{b}` | `{/b}` | — | Bold text (rendered thicker) |
-| `{bold}` | `{/bold}` | — | Alias for `{b}` |
-| `{i}` | `{/i}` | — | Italic text (rendered slanted) |
-| `{italic}` | `{/italic}` | — | Alias for `{i}` |
+| `{shake}` | `{/shake}` | - | Text shakes/vibrates with random offsets each frame |
+| `{wave}` | `{/wave}` | - | Text moves in a sine wave pattern |
+| `{bounce}` | `{/bounce}` | - | Text bounces up and down |
+| `{rainbow}` | `{/rainbow}` | - | Text cycles through rainbow colors |
+| `{b}` | `{/b}` | - | Bold text (rendered thicker) |
+| `{bold}` | `{/bold}` | - | Alias for `{b}` |
+| `{i}` | `{/i}` | - | Italic text (rendered slanted) |
+| `{italic}` | `{/italic}` | - | Alias for `{i}` |
 | `{color=V}` | `{/color}` | `#RRGGBB` | Colored text |
 | `{speed=V}` | `{/speed}` | float | Speed multiplier (0.5 = half speed, 2.0 = double) |
 | `{delay=V}` | none | int (ms) | Pause before the next text span |
@@ -60,7 +60,7 @@ Each parsed segment becomes a `TextSpan` with:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `text` | `String` | — | The text content |
+| `text` | `String` | - | The text content |
 | `effect` | `TextEffect` | `NONE` | Active animation/style effect |
 | `colorHex` | `String` | `null` | Color override (e.g., `#FF0000`) |
 | `speedMultiplier` | `float` | `1.0` | Text reveal speed multiplier |
@@ -87,19 +87,19 @@ Use `TextParser.controlTags(text)` for the positions and durations of `w` and `n
 
 TextParser is lightweight and **state-based** (not stack-based):
 
-- **One active effect** at a time — opening `{shake}` replaces any current effect. Closing it resets to `NONE`.
-- **Color is tracked separately** from effects — `{color}` + `{shake}` works correctly (color and animation are independent channels).
-- **Speed is tracked separately** — `{speed}` doesn't interact with effect state.
-- **Delay is consumed once** — `{delay=500}` attaches to the next text span, then resets to 0.
-- **Wait/nowait positions are measured in visible characters** — markup does not count toward reveal progress.
+- **One active effect** at a time. Opening `{shake}` replaces any current effect. Closing it resets to `NONE`.
+- **Color is tracked separately** from effects. `{color}` + `{shake}` works correctly (color and animation are independent channels).
+- **Speed is tracked separately** - `{speed}` doesn't interact with effect state.
+- **Delay is consumed once** - `{delay=500}` attaches to the next text span, then resets to 0.
+- **Wait/nowait positions are measured in visible characters** - markup does not count toward reveal progress.
 - Tags are **case-insensitive** (`{Shake}` works the same as `{shake}`).
 
 ### Nesting Rules
 
 ```text
-✅ {color=#FF0000}{shake}scary text{/shake}{/color}   — color + animation
-✅ {speed=0.5}{wave}slow wave{/wave}{/speed}           — speed + animation
-❌ {shake}{wave}text{/wave}{/shake}                     — second animation replaces first
+✅ {color=#FF0000}{shake}scary text{/shake}{/color}   - color + animation
+✅ {speed=0.5}{wave}slow wave{/wave}{/speed}           - speed + animation
+❌ {shake}{wave}text{/wave}{/shake}                     - second animation replaces first
 ```
 
 ## Color Format

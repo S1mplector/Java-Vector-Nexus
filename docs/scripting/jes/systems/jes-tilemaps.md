@@ -12,9 +12,9 @@ Tilemap: `modules/core/src/main/java/com/jvn/core/scene2d/TileMap2D.java`
 
 JES supports tile-based worlds through three cooperating declarations:
 
-1. **Tileset** — defines the sprite sheet used for tiles
-2. **Map** — defines the grid dimensions and tile draw size
-3. **Layer** — individual tile data layers within a map (ground, walls, triggers)
+1. **Tileset** defines the sprite sheet used for tiles
+2. **Map** defines the grid dimensions and tile draw size
+3. **Layer** - individual tile data layers within a map (ground, walls, triggers)
 
 ---
 
@@ -71,7 +71,7 @@ map "mapName" {
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `tileset` | — | Name of the tileset to use (must be declared) |
+| `tileset` | - | Name of the tileset to use (must be declared) |
 | `width` | 10 | Number of tile columns in the map |
 | `height` | 10 | Number of tile rows in the map |
 | `tileW` | tileset `tileW` | Draw width of each tile on screen (pixels) |
@@ -83,10 +83,10 @@ Note: `tileW`/`tileH` on the map can differ from the tileset's source dimensions
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `data` | — | Path to CSV file containing tile IDs |
+| `data` | - | Path to CSV file containing tile IDs |
 | `collision` | false | If true, non-empty tiles block movement |
-| `triggerCall` | — | Call handler invoked when player steps on non-empty tiles |
-| `call` | — | Alias for `triggerCall` |
+| `triggerCall` | - | Call handler invoked when player steps on non-empty tiles |
+| `call` | - | Alias for `triggerCall` |
 
 Additional properties on a trigger layer are passed to the call handler as props (e.g., `toTileX`, `toTileY` for warp destinations).
 
@@ -179,8 +179,8 @@ layer "warps" {
 ```
 
 `warpMap` supports these target formats:
-- `toTileX` / `toTileY` — target tile coordinates (converted to world position)
-- `toX` / `toY` — direct world position coordinates
+- `toTileX` / `toTileY` - target tile coordinates (converted to world position)
+- `toX` / `toY` - direct world position coordinates
 - Falls back to `tileX` / `tileY` from the trigger event
 
 ### Custom Trigger Handlers
@@ -372,6 +372,6 @@ scene "Dungeon" {
 
 - [JES Overview](../overview/jes-scripting.md)
 - [Scenes & Entities](../scene/jes-scenes-entities.md)
-- [Component Reference](../scene/components.md) — `Character2D`
-- [AI System](../gameplay/jes-ai.md) — pathfinding, chase, patrol
-- [Input Bindings](jes-input.md) — `moveHero`, `interact`
+- [Component Reference](../scene/components.md) - `Character2D`
+- [AI System](../gameplay/jes-ai.md) - pathfinding, chase, patrol
+- [Input Bindings](jes-input.md) - `moveHero`, `interact`

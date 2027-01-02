@@ -199,8 +199,8 @@ Write the numbers without spaces between them.
 
 Moves a character to a new position. The animation style depends on whether **global position mode** is enabled for that character:
 
-- **Global mode ON** — the character **slides** from its current position to the target (a true move tween).
-- **Global mode OFF** (default) — the character disappears from its old position and **fades in** at the new one, like an entrance.
+- **Global mode ON** - the character **slides** from its current position to the target (a true move tween).
+- **Global mode OFF** (default) - the character disappears from its old position and **fades in** at the new one, like an entrance.
 
 To get a smooth slide, enable global mode first with `[char <charId> global on]`. See [Global Position Mode](../presentation/vns-characters.md#global-position-mode) for details.
 
@@ -209,7 +209,7 @@ To get a smooth slide, enable global mode first with `[char <charId> global on]`
 [show hero left neutral]
 [move hero right]
 
-# With global mode — smooth slide
+# With global mode - smooth slide
 [char hero global on]
 [show hero left neutral]
 # hero slides from left to right
@@ -738,7 +738,7 @@ Displays a temporary on-screen message. Messages support `${var}` variable inter
 
 ```vns
 [hud Saved!]
-[hud Chapter 2 — The Forest]
+[hud Chapter 2. The Forest]
 [hud Score: ${score}]
 [hud {score, plural, one{# enemy} other{# enemies}} defeated!]
 ```
@@ -1004,7 +1004,7 @@ Continues in another script, at its beginning or at a label. Variables, music an
 
 ### `[gosub <label>]`
 
-Subroutine call — pushes the current position onto the call stack and jumps to a label. Use with `[return]`. This is the recommended form for subroutine calls (distinct from `[call <provider> ...]` which is for interop).
+A subroutine call pushes the current position onto the call stack and jumps to a label. Use with `[return]`. This is the recommended form for subroutine calls (distinct from `[call <provider> ...]` which is for interop).
 
 ```vns
 [gosub shared_cutscene]
@@ -1271,11 +1271,11 @@ Advanced character choreography commands. `[character]` is accepted as an alias 
 |------------|---------|-------------|
 | `global` | `global_position` | Enable/disable persistent position mode |
 | `at` | `position`, `pos` | Set the character's anchor position. In global position mode, this also moves the character. |
-| `move` | — | Animated slide to a new position (with optional expression, easing, duration) |
-| `show` | — | Show character at a position with an expression |
+| `move` | - | Animated slide to a new position (with optional expression, easing, duration) |
+| `show` | - | Show character at a position with an expression |
 | `expression` | `expr` | Change expression without moving |
-| `hide` | — | Animated exit |
-| `bubble` | — | Side of the speech bubble: `left`, `center`, `right` or `auto` |
+| `hide` | - | Animated exit |
+| `bubble` | - | Side of the speech bubble: `left`, `center`, `right` or `auto` |
 | `bubble_offset` | `bubbleoffset` | Move the speech bubble by `x y` |
 
 Unlike `[show]` and `[move]`, `[char]` only knows the five predefined positions and `at x,y`. It ignores names from `@position`. An unknown subcommand does nothing.

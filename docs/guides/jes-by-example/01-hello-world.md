@@ -49,13 +49,13 @@ scene "Name" {
 }
 ```
 
-- The name is a **quoted string** — it identifies the scene in logs and debugging
+- The name is a **quoted string** - it identifies the scene in logs and debugging
 - A file can technically contain multiple scenes, but the first one loads automatically
 - The scene block is the **root container** for entities, input bindings, tilemaps, items, and timelines
 
 ### The `entity` Block
 
-Entities are named objects that exist in the scene. They do nothing on their own — they need **components** to define their behavior and appearance.
+Entities are named objects that exist in the scene. They do nothing on their own. They need **components** to define their behavior and appearance.
 
 ```jes
 entity "title" {
@@ -82,7 +82,7 @@ component Label2D {
 }
 ```
 
-`Label2D` is the simplest visual component — it renders text at a position.
+The simplest visual component renders text at a position.
 
 ---
 
@@ -175,7 +175,7 @@ scene "Colors" {
 
 1. Every JES file starts with `scene "Name" { ... }`
 2. Entities are named containers for components
-3. Components define rendering and behavior — `Label2D` renders text
+3. Components define rendering and behavior. `Label2D` renders text
 4. Properties use `key: value` syntax with types: string, number, boolean, color
 5. `rgb(r, g, b, a)` uses 0–1 float values
 
@@ -183,5 +183,5 @@ scene "Colors" {
 
 ## Next
 
-- [Shapes and Layout](02-shapes-and-layout.md) — `Panel2D` rectangles and layered entity composition
+- [Shapes and Layout](02-shapes-and-layout.md) - `Panel2D` rectangles and layered entity composition
 - [Back to Index](../jes-by-example.md)

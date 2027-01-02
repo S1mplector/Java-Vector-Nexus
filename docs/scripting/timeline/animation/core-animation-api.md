@@ -128,8 +128,8 @@ alone does not write a project file.
 
 ## Related Documentation
 
-- **Puppeteer Editor Guide:** [docs/editor/puppeteer/puppeteer-editor-guide.md](../../../editor/puppeteer/puppeteer-editor-guide.md) — how to create timelines visually
-- **Puppeteer JES DSL:** [docs/editor/puppeteer/puppeteer-jes-dsl.md](../../../editor/puppeteer/puppeteer-jes-dsl.md) — exported timeline syntax
-- **JES Actions:** [docs/scripting/jes/timeline/jes-timeline.md](../../jes/timeline/jes-timeline.md) — `move`, `rotate`, `fade` etc.
-- **VNS Transitions:** [docs/scripting/vns/presentation/vns-transitions.md](../../vns/presentation/vns-transitions.md) — screen effects
-- **2D Engine:** [docs/architecture/core/2d-engine.md](../../../architecture/core/2d-engine.md) — Scene2DBase render pipeline
+- **Puppeteer Editor Guide:** [docs/editor/puppeteer/puppeteer-editor-guide.md](../../../editor/puppeteer/puppeteer-editor-guide.md) - how to create timelines visually
+- **Puppeteer JES DSL:** [docs/editor/puppeteer/puppeteer-jes-dsl.md](../../../editor/puppeteer/puppeteer-jes-dsl.md) - exported timeline syntax
+- **JES Actions:** [docs/scripting/jes/timeline/jes-timeline.md](../../jes/timeline/jes-timeline.md) - `move`, `rotate`, `fade` etc.
+- **VNS Transitions:** [docs/scripting/vns/presentation/vns-transitions.md](../../vns/presentation/vns-transitions.md) - screen effects
+- **2D Engine:** [docs/architecture/core/2d-engine.md](../../../architecture/core/2d-engine.md) - Scene2DBase render pipeline

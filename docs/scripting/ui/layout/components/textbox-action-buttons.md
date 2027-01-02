@@ -40,16 +40,16 @@ unknown key and ignored.
 |---|---|---|
 | `label` | the ID | Text on the button. Drawn only if the button has no image. |
 | `action` | `noop` | What a click does, see [Actions](#actions) |
-| `target` | — | What the action applies to. Can also be written after a colon: `action=open_menu:extras` |
+| `target` | - | What the action applies to. Can also be written after a colon: `action=open_menu:extras` |
 | `enabled` | `true` | `false` draws the button dimmed and ignores clicks |
 | `space` | `textbox` | What the position refers to: `textbox`, or `viewport` (also `screen`, `global`) |
 | `x`, `y` | `0` | Upper-left corner as a fraction (0–1) of that space |
 | `width` | `0.12` | Width as a fraction (0.01–1) |
 | `height` | `0.25` | Height as a fraction (0.01–1) |
-| `asset` | — | Image of the button |
+| `asset` | - | Image of the button |
 | `hoverAsset` | `asset` | Image while the mouse is over it |
 | `disabledAsset` | `asset` | Image while `enabled=false` |
-| `boundsPoints` | — | Outline that isn't a rectangle, see [Custom Shapes](#custom-shapes) |
+| `boundsPoints` | - | Outline that isn't a rectangle, see [Custom Shapes](#custom-shapes) |
 
 `textBoxButton.ids` sets which buttons exist and the order in which they are drawn; later ones are on top. If you leave
 it out, all buttons with properties are used, but their order isn't defined.
@@ -63,7 +63,7 @@ Case doesn't matter, and `-` or a space counts as `_`.
 
 | Action | Aliases | Effect |
 |---|---|---|
-| `advance` | — | Shows the whole line or goes to the next one, like a click on the scene |
+| `advance` | - | Shows the whole line or goes to the next one, like a click on the scene |
 | `rollback` | `back` | Goes back one step in the story |
 | `toggle_auto` | `auto` | Switches automatic advancing on or off |
 | `toggle_skip` | `skip` | Switches skipping on or off |

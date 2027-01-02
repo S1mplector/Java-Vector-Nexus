@@ -160,5 +160,5 @@ See [JES Physics & Collision](../../scripting/jes/systems/jes-physics.md) for Ja
 
 ## Next
 
-- [VNS Bridge Integration](10-vns-bridge.md) — launching JES from VNS with data exchange
+- [VNS Bridge Integration](10-vns-bridge.md) - launching JES from VNS with data exchange
 - [Back to Index](../jes-by-example.md)

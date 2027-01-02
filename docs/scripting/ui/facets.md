@@ -20,7 +20,7 @@ sequenceDiagram
 
 JVN Facets are composable, reactive user interfaces stored in `.facet` properties files. A Facet defines a tree of visual nodes whose content and visibility are resolved from the live visual-novel state every time the overlay is rendered.
 
-Use a Facet when a normal menu row list or a single-title/single-body reactive screen is not enough—for example:
+Use a Facet when a normal menu row list or a single-title/single-body reactive screen is not enough, for example:
 
 - a character status card with portrait, name, statistics, and meters;
 - an inventory or quest summary assembled from several visual regions;

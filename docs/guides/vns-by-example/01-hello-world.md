@@ -126,10 +126,10 @@ VNS has two syntax forms:
 | **Commands** | `[command args]` | When the story reaches the line |
 
 Examples:
-- `@character hero "Yuki"` — **directive** (declares a character at parse time)
-- `[show hero center]` — **command** (shows the character at runtime)
-- `@label start` — **directive** (marks a position)
-- `[jump end]` — **command** (navigates at runtime)
+- `@character hero "Yuki"` - **directive** (declares a character at parse time)
+- `[show hero center]` - **command** (shows the character at runtime)
+- `@label start` - **directive** (marks a position)
+- `[jump end]` - **command** (navigates at runtime)
 
 ---
 
@@ -221,5 +221,5 @@ narrator: And this is the end.
 
 ## Next
 
-- [Characters and Backgrounds](02-characters-and-backgrounds.md) — showing characters and setting scenes
+- [Characters and Backgrounds](02-characters-and-backgrounds.md) - showing characters and setting scenes
 - [Back to Index](../vns-by-example.md)

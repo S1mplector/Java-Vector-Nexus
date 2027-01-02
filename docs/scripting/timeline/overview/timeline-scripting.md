@@ -8,7 +8,7 @@ JVN has two distinct sequencing DSLs that serve fundamentally different purposes
 
 ### 1. Story Map (Narrative Structure)
 
-A DSL for mapping your game's narrative architecture — which scripts exist, how they connect, and how the player can traverse them. Think of it as a **story map**.
+A DSL for mapping your game's narrative architecture including which scripts exist, how they connect, and how the player can traverse them. Think of it as a **story map**.
 
 ```text
 arc "Intro" script "scripts/story/prologue.vns" entry "start" cluster "Main" at 40,40
@@ -120,7 +120,7 @@ Open the Story Map sidebar panel to see the graph. Arcs appear as nodes, links a
 
 ### Option A: Puppeteer Editor (Visual)
 
-The fastest way to create complex animations — point-and-click keyframe editing with real-time preview.
+Edit keyframes visually and preview complex animations in real time.
 
 1. Open a `.vns` or `.jes` file in the editor
 2. Open the **Puppeteer Launcher** sidebar panel
@@ -136,7 +136,7 @@ See [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md
 
 ### Option B: Inline JES Block (Code)
 
-Write timeline actions directly — ideal for quick animations where you know the coordinates.
+Write timeline actions directly for quick animations when you know the coordinates.
 
 ```jes
 scene "Cutscene" {
@@ -166,7 +166,7 @@ See [Hand-Coding Timelines](../animation/timeline-hand-coding.md) for 18 annotat
 
 ### Option C: VNS Inline Timeline
 
-Embed timeline blocks directly in VNS dialogue scripts — no registration needed.
+Embed timeline blocks directly in VNS dialogue scripts without registering them.
 
 ```vns
 [show hero center neutral]
@@ -182,7 +182,7 @@ timeline {
 hero: I have arrived.
 ```
 
-**Important:** Inline timelines block by default — VNS waits for the timeline to finish before advancing to the next line. To start a timeline without blocking the script, put a modifier before the opening `{`:
+**Important:** Inline timelines block by default. VNS waits for the timeline to finish before advancing to the next line. To start a timeline without blocking the script, put a modifier before the opening `{`:
 
 ```vns
 timeline wait=false {
@@ -303,21 +303,21 @@ See [Story Arcs & Links DSL](../story/timeline-story-arcs.md) for full examples 
 
 ### Story Structure
 
-- **[Story Arcs & Links DSL](../story/timeline-story-arcs.md)** — arc declarations, link syntax, clusters, validation rules, story patterns (linear, branch/merge, hub-and-spoke, failure loops), editor features, team conventions
+- **[Story Arcs & Links DSL](../story/timeline-story-arcs.md)** - arc declarations, link syntax, clusters, validation rules, story patterns (linear, branch/merge, hub-and-spoke, failure loops), editor features, team conventions
 
 ### Animation
 
-- **[Puppeteer Animation Timelines](../animation/timeline-animation.md)** — TimelineData model, keyframe interpolation, inline JES block syntax, audio cues, TimelineRunner playback, TimelineRegistry, VNS integration, easing types
-- **[Puppeteer Motifs](../../../editor/puppeteer/puppeteer-motifs.md)** — reusable named animation fragments with parameters, defaults, nesting, and source-expansion rules
-- **[Hand-Coding Timelines](../animation/timeline-hand-coding.md)** — writing timeline animations by hand without the Puppeteer editor, time cursor model, easing selection guide, 18 annotated examples, reusable copy-paste templates
+- **[Puppeteer Animation Timelines](../animation/timeline-animation.md)** - TimelineData model, keyframe interpolation, inline JES block syntax, audio cues, TimelineRunner playback, TimelineRegistry, VNS integration, easing types
+- **[Puppeteer Motifs](../../../editor/puppeteer/puppeteer-motifs.md)** - reusable named animation fragments with parameters, defaults, nesting, and source-expansion rules
+- **[Hand-Coding Timelines](../animation/timeline-hand-coding.md)** - writing timeline animations by hand without the Puppeteer editor, time cursor model, easing selection guide, 18 annotated examples, reusable copy-paste templates
 
 ---
 
 ## Related Docs
 
 - [Documentation Index](../../../INDEX.md)
-- [VNS Scripting](../../vns/overview/vns-scripting.md) — runtime story flow
-- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) — all 27 JES timeline actions
-- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) — visual keyframe editor
-- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) — exported timeline code syntax
-- [Editor Guide](../../../editor/core/editor.md) — story graph editing mode
+- [VNS Scripting](../../vns/overview/vns-scripting.md) - runtime story flow
+- [JES Timeline & Actions](../../jes/timeline/jes-timeline.md) - all 27 JES timeline actions
+- [Puppeteer Editor Guide](../../../editor/puppeteer/puppeteer-editor-guide.md) - visual keyframe editor
+- [Puppeteer JES DSL Reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) - exported timeline code syntax
+- [Editor Guide](../../../editor/core/editor.md) - story graph editing mode

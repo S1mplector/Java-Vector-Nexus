@@ -274,13 +274,13 @@ Open `config/story/story.storymap` to see the narrative structure graph.
 
 ## Next Steps
 
-- **[Choose Your Path in JVN](choose-your-path.md)** — decide which JVN layer to learn next
-- **[Common JVN File Types](common-file-types.md)** — understand what each file controls
-- **[VNS Scripting Guide](../scripting/vns/overview/vns-scripting.md)** — complete language reference
-- **[Cookbook & Recipes](cookbook.md)** — common patterns and examples
-- **[Editor Guide](../editor/core/editor.md)** — full editor features
-- **[Menu Profiles](../scripting/ui/menus/menu-profiles.md)** — customizing menus
-- **[Save System](../runtime/systems/save-system.md)** — save/load architecture
-- **[Puppeteer Animation Editor](../editor/puppeteer/puppeteer.md)** — visual keyframe animation
-- **[Scene Lighting Studio](../editor/sidebars/right/sidebar-image-tint-tool.md)** — reusable scene lighting and stage preset export
-- **[Documentation Index](../INDEX.md)** — full docs map
+- **[Choose Your Path in JVN](choose-your-path.md)** - decide which JVN layer to learn next
+- **[Common JVN File Types](common-file-types.md)** - understand what each file controls
+- **[VNS Scripting Guide](../scripting/vns/overview/vns-scripting.md)** - complete language reference
+- **[Cookbook & Recipes](cookbook.md)** - common patterns and examples
+- **[Editor Guide](../editor/core/editor.md)** - full editor features
+- **[Menu Profiles](../scripting/ui/menus/menu-profiles.md)** - customizing menus
+- **[Save System](../runtime/systems/save-system.md)** - save/load architecture
+- **[Puppeteer Animation Editor](../editor/puppeteer/puppeteer.md)** - visual keyframe animation
+- **[Scene Lighting Studio](../editor/sidebars/right/sidebar-image-tint-tool.md)** - reusable scene lighting and stage preset export
+- **[Documentation Index](../INDEX.md)** - full docs map

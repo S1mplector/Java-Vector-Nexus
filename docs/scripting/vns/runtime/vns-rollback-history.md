@@ -12,8 +12,8 @@ History: `modules/core/src/main/java/com/jvn/core/vn/VnHistory.java`
 
 JVN provides two complementary systems for reviewing past story content:
 
-- **Rollback** — rewinds or fast-forwards the entire VN state to a previous/future dialogue point. Restores visuals, characters and variables as they were.
-- **History** — a read-only log of speaker/text pairs for scrolling through past dialogue without changing game state.
+- **Rollback** - rewinds or fast-forwards the entire VN state to a previous/future dialogue point. Restores visuals, characters and variables as they were.
+- **History** - a read-only log of speaker/text pairs for scrolling through past dialogue without changing game state.
 
 ---
 
@@ -48,9 +48,9 @@ Every time a **dialogue node** is processed, the engine captures a snapshot of t
 
 ### Stack Architecture
 
-- **History stack** — past rollback entries (newest on top)
-- **Future stack** — entries that were rolled past (for forward navigation)
-- **Max entries** — oldest entries are pruned when the limit is exceeded (default: 100)
+- **History stack** - past rollback entries (newest on top)
+- **Future stack** - entries that were rolled past (for forward navigation)
+- **Max entries** - oldest entries are pruned when the limit is exceeded (default: 100)
 
 ### Capturing State
 
@@ -119,7 +119,7 @@ background immediately and runs the next command.
 
 ### New Path Behavior
 
-When a new dialogue is reached (new `push()`), the **future stack is cleared**. This matches the undo/redo pattern — once you take a new action after undoing, you can't redo the old path.
+When a new dialogue is reached (new `push()`), the **future stack is cleared**. This matches the undo/redo pattern. Once you take a new action after undoing, you can't redo the old path.
 
 ### Configuration
 
@@ -171,7 +171,7 @@ Remove the wheel entry for keyboard-only rollback. Use `rollback=` to disable al
 
 ### How It Works
 
-Every dialogue node adds a `(speaker, text)` pair to the history log. This is independent of the rollback system — it is a simple, append-only chronological record.
+Every dialogue node adds a `(speaker, text)` pair to the history log. This is independent of the rollback system. It is a simple, append-only chronological record.
 
 ### VnHistory API
 
@@ -239,7 +239,7 @@ The overlay shows:
 | Feature | Rollback | History |
 |---------|----------|---------|
 | **Purpose** | Rewind/restore game state | Review past dialogue |
-| **Changes state** | Yes — full state restoration | No — read-only log |
+| **Changes state** | Yes (full state restoration) | No (read-only log) |
 | **Characters** | Restored to exact positions/expressions | Not tracked |
 | **Variables** | Restored | Not tracked |
 | **Background** | Restored | Not tracked |
@@ -252,7 +252,7 @@ The overlay shows:
 ## Interaction with Save/Load
 
 - **Save** captures the current state but does **not** save the rollback stack or history. After loading a save, both start empty.
-- **Autosave** works the same — rollback/history are session-only.
+- **Autosave** works the same. Rollback/history are session-only.
 - Rolling back to a point before a save does not affect the save file.
 
 ---
@@ -273,7 +273,7 @@ narrator: There's no going back now.
 
 ### Dialogue-Only Rollback
 
-Rollback snapshots are only created at **dialogue nodes**. Non-interactive nodes (backgrounds, audio, jumps) are not individually captured. This means rolling back skips over groups of non-interactive commands and lands on the previous dialogue line — which is the expected UX for visual novels.
+Rollback snapshots are only created at **dialogue nodes**. Non-interactive nodes (backgrounds, audio, jumps) are not individually captured. This means rolling back skips over groups of non-interactive commands and lands on the previous dialogue line, which is the expected UX for visual novels.
 
 ---
 

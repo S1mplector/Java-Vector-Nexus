@@ -169,7 +169,7 @@ Easing controls the speed profile of the slide animation.
 | Elastic | `ease_in_elastic` | `ease_out_elastic` | `ease_in_out_elastic` |
 | Back | `ease_in_back` | `ease_out_back` | `ease_in_out_back` |
 | Bounce | `ease_in_bounce` | `ease_out_bounce` | `ease_in_out_bounce` |
-| — | `linear` | — | — |
+| - | `linear` | - | - |
 
 ---
 
@@ -447,7 +447,7 @@ hero: I... sure.
 
 narrator: The music swelled.
 
-# First step — close together
+# First step - close together
 [move hero dance_close_l neutral ease_in_out_sine 600]
 [move partner dance_close_r happy ease_in_out_sine 600]
 [wait 700]
@@ -500,5 +500,5 @@ The **Timing** menu in Puppeteer spaces selected keyframes evenly, reverses a mo
 
 ## Next
 
-- [Script Structure](08-script-structure.md) — subroutines, includes, multi-file projects
+- [Script Structure](08-script-structure.md) - subroutines, includes, multi-file projects
 - [Back to Index](../vns-by-example.md)

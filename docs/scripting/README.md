@@ -31,11 +31,11 @@ reconciled through shared fixtures. See the [Contract 1 status](spec/v1/README.m
 
 ## Reference Areas
 
-- `vns/` — VNS language, presentation, flow, runtime, integration, and guides
-- `jes/` — JES scenes, components, systems, gameplay, timelines, and integration
-- `timeline/` — animation and story timeline APIs and authoring
-- `ui/` — Facets, menus, layout, styling, screens, and editor-tooling DSLs
-- `spec/` — versioned language contracts and compatibility policy
+- `vns/` - VNS language, presentation, flow, runtime, integration, and guides
+- `jes/` - JES scenes, components, systems, gameplay, timelines, and integration
+- `timeline/` - animation and story timeline APIs and authoring
+- `ui/` - Facets, menus, layout, styling, screens, and editor-tooling DSLs
+- `spec/` - versioned language contracts and compatibility policy
 
 ## Related Sections
 

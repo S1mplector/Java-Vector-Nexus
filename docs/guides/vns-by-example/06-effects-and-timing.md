@@ -53,7 +53,7 @@ hero: W-what do you want?
 [screen shake 6 300]
 villain: You know exactly what I want.
 
-[hud Chapter 2 — The Confrontation]
+[hud Chapter 2. The Confrontation]
 [wait 2000]
 
 [ui hide]
@@ -350,7 +350,7 @@ Display temporary on-screen messages (toasts):
 
 ```vns
 [hud Saved!]
-[hud Chapter 2 — The Forest]
+[hud Chapter 2. The Forest]
 [hud Score: ${score}]
 [hud New item acquired!]
 ```
@@ -441,7 +441,7 @@ narrator: ...creaked open.
 [ui hide]
 [transition FADE 1500]
 [wait 1000]
-[hud Chapter 3 — The Summit]
+[hud Chapter 3. The Summit]
 [wait 2000]
 [transition FADE 1000 mountain_peak]
 [bgm assets/audio/bgm/epic_arrival.ogg]
@@ -468,5 +468,5 @@ narrator: At last, the summit.
 
 ## Next
 
-- [Character Motion](07-character-motion.md) — smooth moves, global position mode, easing, custom positions
+- [Character Motion](07-character-motion.md) - smooth moves, global position mode, easing, custom positions
 - [Back to Index](../vns-by-example.md)

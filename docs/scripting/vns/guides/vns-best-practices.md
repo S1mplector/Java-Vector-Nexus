@@ -85,7 +85,7 @@ Use `snake_case` with descriptive names. Prefix with context to avoid collisions
 @label ch1_choice_trust
 @label ch1_ending_good
 
-# Bad — too short, collision-prone
+# Bad - too short, collision-prone
 @label start
 @label end
 @label choice1
@@ -98,7 +98,7 @@ Use `snake_case` with descriptive names. Prefix with context to avoid collisions
 Use `snake_case`. Prefix related variables with a common namespace:
 
 ```vns
-# Good — grouped by system
+# Good - grouped by system
 @var quest_1_started = false
 @var quest_1_progress = 0
 @var quest_1_complete = false
@@ -106,7 +106,7 @@ Use `snake_case`. Prefix related variables with a common namespace:
 @var trust_aria = 0
 @var trust_kai = 0
 
-# Bad — inconsistent, ambiguous
+# Bad - inconsistent, ambiguous
 @var q1 = false
 @var TrustAria = 0
 @var SCORE = 0
@@ -123,7 +123,7 @@ Use short, lowercase IDs. Reserve display names for what the player sees:
 @character narrator "Narrator"
 @character ??? "???"
 
-# Bad — long IDs make commands verbose
+# Bad - long IDs make commands verbose
 @character aria_voss "Aria Voss"
 @character the_narrator "Narrator"
 ```
@@ -147,11 +147,11 @@ Use descriptive IDs that convey location + time of day:
 Visual novel textboxes have limited width. Aim for 1–3 sentences per dialogue line:
 
 ```vns
-# Good — fits in a textbox
+# Good - fits in a textbox
 aria: I've been thinking about what you said.
 aria: Maybe you're right. We should try again.
 
-# Bad — wall of text overflows
+# Bad - wall of text overflows
 aria: I've been thinking about what you said, and while I wasn't sure at first, I've come to the conclusion that maybe you were right all along, and we should really try again because it's important to us both and we can't just give up now.
 ```
 
@@ -164,7 +164,7 @@ Don't overload character dialogue with stage directions:
 narrator: The rain began to fall.
 aria: Let's find shelter.
 
-# Acceptable alternative — no speaker for narration
+# Acceptable alternative - no speaker for narration
 narrator: She looked out the window, lost in thought.
 ```
 
@@ -173,11 +173,11 @@ narrator: She looked out the window, lost in thought.
 Effects like `{shake}` and `{rainbow}` lose impact when overused:
 
 ```vns
-# Good — emphasis on key moments
+# Good - emphasis on key moments
 aria: I can't believe it... {b}you actually did it!{/b}
 narrator: The ground {shake}trembled{/shake} beneath their feet.
 
-# Bad — every line has effects
+# Bad - every line has effects
 aria: {wave}Hello!{/wave} {rainbow}How are you?{/rainbow}
 aria: {bounce}I'm{/bounce} {shake}so{/shake} {b}excited!{/b}
 ```
@@ -191,22 +191,22 @@ aria: {bounce}I'm{/bounce} {shake}so{/shake} {b}excited!{/b}
 When using conditional jumps, ensure there's a default path:
 
 ```vns
-# Good — fallback if no condition matches
+# Good - fallback if no condition matches
 [if score >= 100 goto perfect_ending]
 [if score >= 50 goto good_ending]
 [jump normal_ending]
 
-# Bad — if score < 50, execution falls through to whatever is below
+# Bad - if score < 50, execution falls through to whatever is below
 [if score >= 100 goto perfect_ending]
 [if score >= 50 goto good_ending]
 ```
 
 ### Use `[gosub]` for reusable sequences
 
-Don't duplicate dialogue — extract it into a subroutine:
+Avoid duplicating dialogue by extracting it into a subroutine:
 
 ```vns
-# Good — shared cutscene
+# Good - shared cutscene
 @label ch1_dream
 narrator: Something triggered a memory.
 [gosub flashback_forest]
@@ -232,7 +232,7 @@ narrator: A promise was made.
 Avoid duplicating content after diverging paths:
 
 ```vns
-# Good — merge back to shared content
+# Good - merge back to shared content
 > Agree -> agree
 > Disagree -> disagree
 
@@ -278,7 +278,7 @@ Choices should be scannable at a glance:
 > Walk away -> leave
 > Ask for proof -> demand_proof
 
-# Bad — too verbose
+# Bad - too verbose
 > Tell her that you trust her completely and will follow her plan -> trust
 > Turn around and walk away from the conversation entirely -> leave
 ```
@@ -298,12 +298,12 @@ Show choices only when they make narrative sense:
 Always provide at least one unconditional choice so the player isn't stuck:
 
 ```vns
-# Good — "Leave" is always available
+# Good - "Leave" is always available
 > Cast fireball -> cast_fire [if mana >= 20]
 > Use the artifact -> use_artifact [if has_artifact]
 > Retreat -> retreat
 
-# Bad — all choices might be hidden
+# Bad - all choices might be hidden
 > Cast fireball -> cast_fire [if mana >= 20]
 > Use the artifact -> use_artifact [if has_artifact]
 ```
@@ -314,7 +314,7 @@ Always provide at least one unconditional choice so the player isn't stuck:
 
 ### Crossfade between BGM tracks
 
-Avoid jarring BGM switches — use crossfade for smooth transitions:
+Use a crossfade for a smooth transition between BGM tracks:
 
 ```vns
 # Good
@@ -355,12 +355,12 @@ hero: I have something important to tell you.
 A label that jumps to itself without any player interaction creates an infinite loop:
 
 ```vns
-# BAD — infinite loop, no interaction or exit condition
+# BAD - infinite loop, no interaction or exit condition
 @label loop
 [set x 1]
 [jump loop]
 
-# GOOD — include a dialogue or wait to break the chain
+# GOOD - include a dialogue or wait to break the chain
 @label loop
 narrator: Processing...
 [set x 1]
@@ -374,7 +374,7 @@ After 1,000 instant commands the engine yields to the next update and resumes at
 Every `[if]` block needs a matching `[endif]`. The parser catches this, but it's a common typo:
 
 ```vns
-# BAD — parse error
+# BAD - parse error
 [if score >= 100]
   narrator: High score!
 
@@ -403,10 +403,10 @@ If two included files declare the same label, it's a parse error. Use prefixes:
 `[call <provider> <payload>]` is for **interop** (JES, Java, timelines). `[gosub <label>]` is for **subroutine calls**:
 
 ```vns
-# WRONG — this calls the "shared_cutscene" interop provider, not a label
+# WRONG - this calls the "shared_cutscene" interop provider, not a label
 [call shared_cutscene]
 
-# RIGHT — subroutine call to a label
+# RIGHT - subroutine call to a label
 [gosub shared_cutscene]
 ```
 
@@ -436,7 +436,7 @@ Using `[bg parkId]` without declaring `@background parkId <path>` won't show an 
 @background park assets/backgrounds/park.png
 
 @label start
-# works — "park" is declared
+# works - "park" is declared
 [bg park]
 ```
 
@@ -474,11 +474,11 @@ Screen effects that fire on the same frame blend together instead of sequencing:
 
 ## Performance Tips
 
-- **Minimize inline timelines** in tight loops — each creates a `TimelineRunner` object.
+- **Minimize inline timelines** in tight loops. Each creates a `TimelineRunner` object.
 - **Use `@include`** to share character declarations instead of duplicating them across scripts.
-- **Keep the rollback stack reasonable** — the default 100 entries is fine for most projects. Increasing it uses more memory.
-- **Normalize audio file volumes** in your DAW — heavy runtime gain adjustments are less efficient than pre-normalized files.
-- **Avoid rapid-fire `[screen shake]`** in long loops — each resets the effect timer and can cause visual fatigue.
+- **Keep the rollback stack reasonable** - the default 100 entries is fine for most projects. Increasing it uses more memory.
+- **Normalize audio file volumes** in your DAW. Heavy runtime gain adjustments are less efficient than pre-normalized files.
+- **Avoid rapid-fire `[screen shake]`** in long loops. Each resets the effect timer and can cause visual fatigue.
 - **Use `@define`** for compile-time constants (paths, version strings) instead of runtime variables when the value never changes.
 
 ---
@@ -503,9 +503,9 @@ Before shipping a VNS script, verify:
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Commands Reference](../language/vns-commands.md) — full command catalog
-- [Variables & Conditions](../language/vns-variables.md) — variable system
-- [Flow Control](../flow/vns-flow-control.md) — labels, jumps, subroutines
-- [Choices & Branching](../language/vns-choices.md) — choice patterns
-- [Project Organization](vns-project-organization.md) — scaling up large projects
-- [Debugging & Troubleshooting](vns-debugging.md) — diagnosing problems
+- [Commands Reference](../language/vns-commands.md) - full command catalog
+- [Variables & Conditions](../language/vns-variables.md) - variable system
+- [Flow Control](../flow/vns-flow-control.md) - labels, jumps, subroutines
+- [Choices & Branching](../language/vns-choices.md) - choice patterns
+- [Project Organization](vns-project-organization.md) - scaling up large projects
+- [Debugging & Troubleshooting](vns-debugging.md) - diagnosing problems

@@ -49,7 +49,7 @@ If you have a button layout file, its keys correspond to these:
 | `button.<id>.asset` | `item.<id>.bgAsset` |
 | `button.<id>.hoverAsset` | `item.<id>.bgSelectedAsset` |
 | `button.<id>.disabledAsset` | `item.<id>.bgDisabledAsset` |
-| `resolution`, `menuType`, `button.<id>.tag` | — |
+| `resolution`, `menuType`, `button.<id>.tag` | - |
 
 ## For Java Code
 

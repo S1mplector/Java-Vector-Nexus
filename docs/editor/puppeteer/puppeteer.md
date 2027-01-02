@@ -399,8 +399,8 @@ The limits that authors notice are listed in the
 
 ## Related Docs
 
-- [Puppeteer Animation Timelines](../../scripting/timeline/animation/timeline-animation.md) — `TimelineData`, `TimelineRunner`, cues and `SceneAccessor`
-- [Timeline Overview](../../scripting/timeline/overview/timeline-scripting.md) — story maps and animation timelines
-- [JES Timeline & Actions](../../scripting/jes/timeline/jes-timeline.md) — timelines in JES scenes
-- [Puppeteer Launcher Panel](../sidebars/right/sidebar-puppeteer-launcher.md) — the sidebar panel that opens Puppeteer
-- [VNS Characters](../../scripting/vns/presentation/vns-characters.md) — positions, layers and expressions
+- [Puppeteer Animation Timelines](../../scripting/timeline/animation/timeline-animation.md) - `TimelineData`, `TimelineRunner`, cues and `SceneAccessor`
+- [Timeline Overview](../../scripting/timeline/overview/timeline-scripting.md) - story maps and animation timelines
+- [JES Timeline & Actions](../../scripting/jes/timeline/jes-timeline.md) - timelines in JES scenes
+- [Puppeteer Launcher Panel](../sidebars/right/sidebar-puppeteer-launcher.md) - the sidebar panel that opens Puppeteer
+- [VNS Characters](../../scripting/vns/presentation/vns-characters.md) - positions, layers and expressions

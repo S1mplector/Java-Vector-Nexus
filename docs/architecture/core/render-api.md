@@ -14,11 +14,11 @@ The render-api module defines the contract between JVN's scene graph and platfor
 
 ### Key Abstractions
 
-- **RendererRegistry** — auto-discovers and manages available renderer backends via Java ServiceLoader
-- **RendererFactory** — creates platform-specific `Blitter2D` instances
-- **RenderSurface** — rendering-target abstraction (size, pixel scale, validity, presentation)
-- **Blitter2D** (from core) — drawing primitive interface (rect, circle, sprite, text)
-- **InputSource** — a separate platform-input abstraction
+- **RendererRegistry** - auto-discovers and manages available renderer backends via Java ServiceLoader
+- **RendererFactory** creates platform-specific `Blitter2D` instances
+- **RenderSurface** - rendering-target abstraction (size, pixel scale, validity, presentation)
+- **Blitter2D** (from core) - drawing primitive interface (rect, circle, sprite, text)
+- **InputSource** - a separate platform-input abstraction
 
 ---
 
@@ -131,11 +131,11 @@ public interface RendererFactory {
 ```
 
 **Implementation Examples:**
-- `modules/fx/...` — supported JavaFX desktop backend
-- `modules/swing/...` — supported secondary Swing desktop backend
-- `modules/web-runtime/...` — TeaVM/Canvas bootstrap built with `:web-runtime:webDist`
-- `modules/android-runtime/...` — Android-shaped scaffold; no Android build
-- `modules/ios-runtime/...` — CoreGraphics-shaped scaffold; no iOS build
+- `modules/fx/...` - supported JavaFX desktop backend
+- `modules/swing/...` - supported secondary Swing desktop backend
+- `modules/web-runtime/...` - TeaVM/Canvas bootstrap built with `:web-runtime:webDist`
+- `modules/android-runtime/...` - Android-shaped scaffold; no Android build
+- `modules/ios-runtime/...` - CoreGraphics-shaped scaffold; no iOS build
 
 JavaFX, Web, Android and iOS include a `RendererFactory` service descriptor.
 Swing has its own desktop launch path and `SwingBlitter2D`. Selecting `--ui swing`
@@ -207,10 +207,10 @@ Desktop JavaFX and Swing have working launch paths. The browser module produces 
 
 ## Related Documentation
 
-- **2D Engine:** [docs/architecture/core/2d-engine.md](2d-engine.md) — scene graph, entities, rendering pipeline
+- **2D Engine:** [docs/architecture/core/2d-engine.md](2d-engine.md) - scene graph, entities, rendering pipeline
 - **Platform Runtimes:**
   - [Android Runtime](../../runtime/platforms/android-runtime.md)
   - [iOS Runtime](../../runtime/platforms/ios-runtime.md)
   - [Web Runtime](../../runtime/platforms/web-runtime.md)
-- **System Architecture:** [docs/architecture/core/system-architecture.md](system-architecture.md) — how renderer fits into Engine
-- **Interop:** [docs/runtime/core/interop.md](../../runtime/core/interop.md) — Java↔native integration
+- **System Architecture:** [docs/architecture/core/system-architecture.md](system-architecture.md) - how renderer fits into Engine
+- **Interop:** [docs/runtime/core/interop.md](../../runtime/core/interop.md) - Java↔native integration

@@ -1,6 +1,6 @@
 # JES By Example (Input Bindings and Call Handlers)
 
-Make scenes interactive with keyboard input bindings and Java call handlers — the bridge between JES scripts and custom game logic.
+Make scenes interactive with keyboard input bindings and Java call handlers, the bridge between JES scripts and custom game logic.
 
 **Difficulty:** Intermediate
 **Time:** 20 minutes
@@ -156,7 +156,7 @@ Use these names in `invokeCall` or a timeline `call`. Most need a named or globa
 |---------|-------|-------------|
 | `setLabelText` | `target`, `text` | Update a `Label2D` entity's displayed text |
 | `removeEntity` | `target` | Remove an entity from the scene |
-| `resetBalls` | — | Reset all entities to their spawn positions |
+| `resetBalls` | - | Reset all entities to their spawn positions |
 | `warpMap` | `toTileX`, `toTileY` | Teleport player to tile position |
 | `giveItem` | `target`, `itemId`, `count` | Add items to an entity's inventory |
 | `takeItem` | `target`, `itemId`, `count` | Remove items from inventory |
@@ -322,5 +322,5 @@ scene.registerCall("resetScore", props -> {
 
 ## Next
 
-- [Parallel Animation and Camera](05-parallel-and-camera.md) — simultaneous actions and camera control
+- [Parallel Animation and Camera](05-parallel-and-camera.md) - simultaneous actions and camera control
 - [Back to Index](../jes-by-example.md)

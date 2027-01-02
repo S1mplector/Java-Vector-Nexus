@@ -48,16 +48,16 @@ The `Engine` class is the central orchestrator. It owns the scene stack, input s
 
 Each frame, the renderer calls `engine.update(deltaMs)`. The engine runs an eight-stage pipeline:
 
-1. **Record & notify** — record raw delta in `FrameStats`; fire `EngineListener.preUpdate(rawDelta)`.
-2. **Delta clamping** — caps `deltaMs` to `maxDeltaMs` (default 75ms) to prevent simulation explosions from frame spikes or debugger pauses.
-3. **Delta smoothing** — optional exponential moving average (`deltaSmoothing`, default 0.1). Smooths frame-to-frame jitter. Set to 0 to disable.
-4. **Time scaling** — multiplies by `timeScale` (default 1.0). Use for slow-motion (`0.5`), fast-forward (`2.0`), or freeze (`0.0`). Fractions of a millisecond carry into the next frame, so scaled time stays accurate.
-5. **Fixed update phase** — if `fixedUpdateMs > 0`, accumulates scaled time and calls `Scene.fixedUpdate(fixedUpdateMs)` at deterministic intervals (up to `maxFixedSteps` per frame). Computes `interpolationAlpha` from the accumulator remainder.
-6. **Variable update phase** — updates `TweenRunner`, then calls `Scene.update(effectiveDelta)` once per frame.
-7. **Late update phase** — calls `lateUpdate(effectiveDelta)` only if the updated scene is still on top. A replacement gets its first regular update before any late update.
-8. **Post-frame** — clears input `pressed`/`released` sets; fires `EngineListener.postUpdate(effectiveDelta)`.
+1. **Record & notify** - record raw delta in `FrameStats`; fire `EngineListener.preUpdate(rawDelta)`.
+2. **Delta clamping** - caps `deltaMs` to `maxDeltaMs` (default 75ms) to prevent simulation explosions from frame spikes or debugger pauses.
+3. **Delta smoothing** - optional exponential moving average (`deltaSmoothing`, default 0.1). Smooths frame-to-frame jitter. Set to 0 to disable.
+4. **Time scaling** - multiplies by `timeScale` (default 1.0). Use for slow-motion (`0.5`), fast-forward (`2.0`), or freeze (`0.0`). Fractions of a millisecond carry into the next frame, so scaled time stays accurate.
+5. **Fixed update phase** - if `fixedUpdateMs > 0`, accumulates scaled time and calls `Scene.fixedUpdate(fixedUpdateMs)` at deterministic intervals (up to `maxFixedSteps` per frame). Computes `interpolationAlpha` from the accumulator remainder.
+6. **Variable update phase** - updates `TweenRunner`, then calls `Scene.update(effectiveDelta)` once per frame.
+7. **Late update phase** calls `lateUpdate(effectiveDelta)` only if the updated scene is still on top. A replacement gets its first regular update before any late update.
+8. **Post-frame** clears input `pressed`/`released` sets; fires `EngineListener.postUpdate(effectiveDelta)`.
 
-If the engine is **paused** or not started, stages 5–7 are skipped — input boundaries and listener notifications still run. Push a menu scene over gameplay to keep the menu updating. Pausing the entire engine also freezes the menu.
+If the engine is **paused** or not started, stages 5–7 are skipped. Input boundaries and listener notifications still run. Push a menu scene over gameplay to keep the menu updating. Pausing the entire engine also freezes the menu.
 
 ```java
 // Default timing settings
@@ -90,7 +90,7 @@ engine.setTimeScale(0.0);  // frozen (game time stops, input still works)
 
 ### Pause
 
-`engine.setPaused(true)` freezes all game logic (no scene updates, fixed updates, tweens, or late updates) while keeping input responsive and listeners active. This is separate from `timeScale(0)` — pause skips all update phases entirely rather than passing zero delta.
+`engine.setPaused(true)` freezes all game logic (no scene updates, fixed updates, tweens, or late updates) while keeping input responsive and listeners active. This is separate from `timeScale(0)`. Pause skips all update phases entirely rather than passing zero delta.
 
 ### Frame Statistics
 
@@ -194,9 +194,9 @@ InputCodes can be serialized (`encode()`) and deserialized (`decode()`) for pers
 ### Input State
 
 The `Input` class tracks three sets per frame:
-- **`down`** — currently held inputs
-- **`pressed`** — newly pressed this frame (cleared each frame)
-- **`released`** — released this frame (cleared each frame)
+- **`down`** - currently held inputs
+- **`pressed`** - newly pressed this frame (cleared each frame)
+- **`released`** - released this frame (cleared each frame)
 
 Plus mouse position (`mouseX`, `mouseY`), scroll delta (`scrollDeltaY`), and gamepad axis values.
 
@@ -243,15 +243,15 @@ interpreters. Choose the path that matches the file you are debugging.
 
 ### Layer 1: Animation in VNS
 
-**Character animation** — `VnState.showCharacterAnimated()` uses `Easing.Type` from `com.jvn.core.animation` (the same easing library JES timelines use) to drive slide-in, slide-out, and position-move animations on `CharacterVisual` objects. Expression changes are tracked separately as `VnState.ExpressionTransition` entries keyed by character id, so changing an expression does not reset the character's slot, timeline offset, mirror state, or detached placement. `VnRenderer` draws the previous and current expression over each other during the transition window.
+**Character animation** - `VnState.showCharacterAnimated()` uses `Easing.Type` from `com.jvn.core.animation` (the same easing library JES timelines use) to drive slide-in, slide-out, and position-move animations on `CharacterVisual` objects. Expression changes are tracked separately as `VnState.ExpressionTransition` entries keyed by character id, so changing an expression does not reset the character's slot, timeline offset, mirror state, or detached placement. `VnRenderer` draws the previous and current expression over each other during the transition window.
 
-**Timeline execution** — VNS can play registered clips with `[jes_timeline name]` or use inline timeline blocks. These create `TimelineRunner` instances that are stored in `VnState.activeTimelines` and ticked every frame by `VnState.updateTimelineRunners(deltaMs)`. The timeline runner uses a `SceneAccessor` to resolve entity names to `Entity2D` instances.
+**Timeline execution** - VNS can play registered clips with `[jes_timeline name]` or use inline timeline blocks. These create `TimelineRunner` instances that are stored in `VnState.activeTimelines` and ticked every frame by `VnState.updateTimelineRunners(deltaMs)`. The timeline runner uses a `SceneAccessor` to resolve entity names to `Entity2D` instances.
 
-**SceneAccessor bridge** — `RuntimeVnInterop` wires a `SceneAccessor` that checks the top scene. In a `JesScene2D` it calls `jes.find(name)`. In a `VnScene` it creates `VnCharacterProxyEntity` proxies that map VN character names to lightweight `Entity2D` wrappers. This means JES timelines can animate VN characters by name — the proxy forwards position/scale/rotation/alpha changes to `VnState.CharacterVisual` offsets.
+**SceneAccessor bridge** - `RuntimeVnInterop` wires a `SceneAccessor` that checks the top scene. In a `JesScene2D` it calls `jes.find(name)`. In a `VnScene` it creates `VnCharacterProxyEntity` proxies that map VN character names to lightweight `Entity2D` wrappers. This means JES timelines can animate VN characters by name. The proxy forwards position/scale/rotation/alpha changes to `VnState.CharacterVisual` offsets.
 
-**Audio routing** — The `SceneAccessor.playAudioCue()` and `stopAudio()` hooks route timeline audio cues through the VN scene's `AudioFacade`, mapping JES channel names (`music`, `bgm`, `voice`, `sfx`) to VN audio operations.
+**Audio routing** - The `SceneAccessor.playAudioCue()` and `stopAudio()` hooks route timeline audio cues through the VN scene's `AudioFacade`, mapping JES channel names (`music`, `bgm`, `voice`, `sfx`) to VN audio operations.
 
-**Camera control** — Timeline tracks with `CAMERA_X`, `CAMERA_Y`, `CAMERA_ZOOM` keyframes route through `SceneAccessor.setCameraX/Y/Zoom()`, which the default runtime connects only when a JES scene is on top. A camera track can parse successfully in a story without moving the view.
+**Camera control** - Timeline tracks with `CAMERA_X`, `CAMERA_Y`, `CAMERA_ZOOM` keyframes route through `SceneAccessor.setCameraX/Y/Zoom()`, which the default runtime connects only when a JES scene is on top. A camera track can parse successfully in a story without moving the view.
 
 ### Layer 2: VNS→JES Scene Transitions
 
@@ -267,14 +267,14 @@ VNS scripts push full JES scenes onto the engine's scene stack for minigames, cu
 
 When `RuntimeVnInterop.loadJes()` creates a JES scene from VNS, it automatically wires:
 
-1. **`return` / `vns` call handlers** — pop the JES scene and optionally jump to a VNS label, carrying variables back:
+1. **`return` / `vns` call handlers** - pop the JES scene and optionally jump to a VNS label, carrying variables back:
    ```
    // Inside JES scene:
    call "return" { label: "after_minigame", score: 42 }
    // → pops JES, sets $score=42 in VnState, jumps to :after_minigame in VNS
    ```
-2. **`hud` call handler** — displays HUD messages on the VN scene's overlay
-3. **`pop` call handler** — shortcut to pop the current scene
+2. **`hud` call handler** displays HUD messages on the VN scene's overlay
+3. **`pop` call handler** - shortcut to pop the current scene
 4. **`JesVnBridge`** attaches `startVns` and `startVn` to launch dialogue. Its `vns` alias is overwritten by the return handler in a story-launched scene. Use the explicit names `startVns` and `return`.
 
 ### Layer 3: JES→VNS via JesVnBridge
@@ -292,7 +292,7 @@ call "startVns" { script: "chapter2.vns", label: "boss_intro", popOnExit: true }
 
 1. `new JesVnBridge(engine).attach(jesScene)` registers `startVns`/`startVn`/`vns` call handlers on the JES scene.
 2. When called, `startVns()` loads the VNS script via `VnScenarioLoader`, wraps it in a `BridgedVnScene` (a `VnScene` subclass with `onEnter`/`onExit` callbacks), and pushes it onto the scene stack.
-3. The JES scene is paused (`jes.setPaused(true)`) — it stays on the stack but doesn't update.
+3. The JES scene is paused (`jes.setPaused(true)`). It stays on the stack but doesn't update.
 4. When the script reaches its end, the VN segment pops itself off the stack (controlled by `popOnExit`, default `true`, or `false` with `replace: true`). The JES scene stays on the stack.
 5. When the VN segment leaves the stack, `BridgedVnScene.onExit()` fires:
    - Unpauses the JES scene (`jes.setPaused(false)`)
@@ -304,7 +304,7 @@ call "startVns" { script: "chapter2.vns", label: "boss_intro", popOnExit: true }
 
 Source: nested class `VnCharacterProxyEntity` in `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java`
 
-When a JES timeline animates a VN character by name (e.g., a track targeting `"alice"`), the `SceneAccessor` creates a `VnCharacterProxyEntity` — a lightweight `Entity2D` subclass that forwards property changes to the VN character's `CharacterVisual`:
+When a JES timeline animates a VN character by name (e.g., a track targeting `"alice"`), the `SceneAccessor` creates a `VnCharacterProxyEntity`, a lightweight `Entity2D` subclass that forwards property changes to the VN character's `CharacterVisual`:
 
 - **x/y** → interpreted as pixel **offsets** from the character's natural slot position
 - **scale** → applied to character sprite scale

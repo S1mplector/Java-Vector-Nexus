@@ -136,8 +136,8 @@ map "town" {
 
 ### Size Relationship
 
-- Tileset `tileW`/`tileH` — the **source size** in the tileset image (what to cut)
-- Map `tileW`/`tileH` — the **display size** on screen (how big to draw)
+- Tileset `tileW`/`tileH` - the **source size** in the tileset image (what to cut)
+- Map `tileW`/`tileH` - the **display size** on screen (how big to draw)
 - Example: 16×16 source tiles rendered at 32×32 = 2x upscale
 
 ### World Dimensions
@@ -156,7 +156,7 @@ Layers stack visual and behavioral data on top of each other. There are three ty
 
 ### Visual Layers
 
-The simplest layer — renders tile graphics with no special behavior:
+The simplest layer renders tile graphics with no special behavior:
 
 ```jes
 layer "ground" {
@@ -202,7 +202,7 @@ The built-in `warpMap` handler teleports the player to the specified tile positi
 
 ## CSV Data Format
 
-Tile data is stored in CSV files — one file per layer, one number per tile.
+Tile data is stored in CSV files, one file per layer, one number per tile.
 
 ```csv
 -1,-1,-1,-1,-1,-1,-1,-1,-1,-1
@@ -222,9 +222,9 @@ Tile data is stored in CSV files — one file per layer, one number per tile.
 
 Options for creating CSV tile data:
 
-1. **By hand** — small maps only, practical for collision/trigger overlays
-2. **External tool** — use [Tiled](https://www.mapeditor.org/) and export as CSV
-3. **Generated** — write a script that outputs CSV data
+1. **By hand** - small maps only, practical for collision/trigger overlays
+2. **External tool** - use [Tiled](https://www.mapeditor.org/) and export as CSV
+3. **Generated** - write a script that outputs CSV data
 
 ---
 
@@ -266,9 +266,9 @@ scene "Overworld" {
 
 The built-in `warpMap` handler teleports the player. It can be triggered from:
 
-1. **Trigger layers** — automatically when the player walks onto a trigger tile
-2. **Call handlers** — programmatically from Java
-3. **Timeline** — via a `call` action
+1. **Trigger layers** - automatically when the player walks onto a trigger tile
+2. **Call handlers** - programmatically from Java
+3. **Timeline** - via a `call` action
 
 ### Multi-Map Warping
 
@@ -412,5 +412,5 @@ scene "House" {
 
 ## Next
 
-- [RPG Systems](08-rpg-systems.md) — stats, inventory, equipment, and combat
+- [RPG Systems](08-rpg-systems.md) - stats, inventory, equipment, and combat
 - [Back to Index](../jes-by-example.md)

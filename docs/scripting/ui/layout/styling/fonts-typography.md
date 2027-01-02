@@ -1,6 +1,6 @@
 # Fonts & Typography
 
-Complete guide to configuring fonts across JVN dialogue and menu DSLs — font families, weights, sizes, where each font key applies, cross-platform considerations, and practical examples.
+Complete guide to configuring fonts across JVN dialogue and menu DSLs, including font families, weights, sizes, where each font key applies, cross-platform considerations, and practical examples.
 
 ---
 

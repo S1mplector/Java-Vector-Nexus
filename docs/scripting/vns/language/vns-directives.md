@@ -270,9 +270,9 @@ Builds an expression from layer references and/or literal paths.
 
 ### Layer reference rules
 
-- `$layerId` — resolves from the **same** character's `@charlayer` declarations.
-- `$groupId` — expands an earlier `@chargroup` when no layer with that name exists.
-- `$otherChar.layerId` or `$otherChar:layerId` — resolves from **another** character's layers.
+- `$layerId` resolves from the **same** character's `@charlayer` declarations.
+- `$groupId` - expands an earlier `@chargroup` when no layer with that name exists.
+- `$otherChar.layerId` or `$otherChar:layerId` resolves from **another** character's layers.
 - Direct paths can be mixed with references, separated by `|`.
 - Layer spec cannot be empty (parse error).
 - Group expansion preserves the group's layer order exactly where `$groupId` appears in the preset.
@@ -527,8 +527,8 @@ hero: My name is Alice. (Build 1.2.0)
 ```
 
 **Key difference from `${var}` runtime interpolation:**
-- `@define` runs at **parse time** — the substituted text is baked into the scenario.
-- `${variableName}` in dialogue runs at **runtime** — it reads from the live variable map.
+- `@define` runs at **parse time** - the substituted text is baked into the scenario.
+- `${variableName}` in dialogue runs at **runtime** - it reads from the live variable map.
 
 ---
 
@@ -705,7 +705,7 @@ head = hero_head center z=10
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Characters & Sprites](../presentation/vns-characters.md) — detailed character system docs, custom positions
-- [Variables & Conditions](vns-variables.md) — runtime variable system
-- [Parsing Internals](../internals/vns-parsing.md) — how directives are processed
-- [Scene Lighting Studio](../../../editor/sidebars/right/sidebar-image-tint-tool.md) — visual stage preset authoring
+- [Characters & Sprites](../presentation/vns-characters.md) - detailed character system docs, custom positions
+- [Variables & Conditions](vns-variables.md) - runtime variable system
+- [Parsing Internals](../internals/vns-parsing.md) - how directives are processed
+- [Scene Lighting Studio](../../../editor/sidebars/right/sidebar-image-tint-tool.md) - visual stage preset authoring

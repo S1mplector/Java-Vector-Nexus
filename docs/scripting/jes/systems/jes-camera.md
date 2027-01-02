@@ -125,7 +125,7 @@ scene.setCameraDeadZone(100, 60);
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `target` | — | Entity name to follow |
+| `target` | - | Entity name to follow |
 | `lerp` | 0.2 | Smoothing factor (0.0–1.0). Lower = smoother/slower |
 | `offsetX` | 0 | Fixed offset from target center |
 | `offsetY` | 0 | Fixed offset from target center |
@@ -136,10 +136,10 @@ scene.setCameraDeadZone(100, 60);
 
 On an axis with no dead zone, each frame moves the camera toward the target by `lerp * distance`:
 
-- `lerp: 1.0` — instant tracking (snaps to target)
-- `lerp: 0.2` — smooth tracking (default)
-- `lerp: 0.05` — very smooth, cinematic feel
-- `lerp: 0.0` — camera doesn't move (effectively disabled)
+- `lerp: 1.0` - instant tracking (snaps to target)
+- `lerp: 0.2` - smooth tracking (default)
+- `lerp: 0.05` - very smooth, cinematic feel
+- `lerp: 0.0` - camera doesn't move (effectively disabled)
 
 ### Dead Zone
 

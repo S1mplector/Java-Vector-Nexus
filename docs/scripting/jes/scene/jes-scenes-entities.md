@@ -19,13 +19,13 @@ scene "SceneName" {
 ```
 
 A scene can contain:
-- **Tileset declarations** — sprite sheet definitions for tile maps
-- **Item declarations** — item database entries
-- **Map declarations** — tile map layers with collision and triggers
-- **Entity declarations** — visual and logical objects
-- **Input bindings** — keyboard/input mappings
-- **Timeline blocks** — scripted animation sequences
-- **Scene-level properties** — key-value metadata
+- **Tileset declarations** - sprite sheet definitions for tile maps
+- **Item declarations** - item database entries
+- **Map declarations** - tile map layers with collision and triggers
+- **Entity declarations** - visual and logical objects
+- **Input bindings** - keyboard/input mappings
+- **Timeline blocks** - scripted animation sequences
+- **Scene-level properties** - key-value metadata
 
 ### Minimal Scene
 
@@ -228,14 +228,14 @@ entity "warrior" {
 
 Each frame, `JesScene2D.update(deltaMs)` runs:
 
-1. `super.update()` — base scene update (particle emitters, etc.)
-2. `world.step()` — physics simulation
-3. **Input processing** — checks bindings for key presses
-4. **Continuous movement** — handles held WASD and arrow keys when a Java host enables `setContinuousMovementEnabled(true)`
-5. **Button/slider interaction** — handles mouse clicks on UI widgets
-6. **AI update** — runs AI behavior for all AI-enabled entities
-7. **Timeline update** — advances the main sequence and parallel branches to shared action boundaries
-8. **Camera follow** — tracks the follow target
+1. `super.update()` - base scene update (particle emitters, etc.)
+2. `world.step()` - physics simulation
+3. **Input processing** checks bindings for key presses
+4. **Continuous movement** - handles held WASD and arrow keys when a Java host enables `setContinuousMovementEnabled(true)`
+5. **Button/slider interaction** - handles mouse clicks on UI widgets
+6. **AI update** runs AI behavior for all AI-enabled entities
+7. **Timeline update** advances the main sequence and parallel branches to shared action boundaries
+8. **Camera follow** - tracks the follow target
 
 ### Render
 

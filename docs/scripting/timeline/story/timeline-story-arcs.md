@@ -9,7 +9,7 @@ Code editor: `modules/editor/src/main/java/com/jvn/editor/ui/TimelineCodeEditor.
 
 ## Overview
 
-The story map is a **project-level navigation map** of your VNS scripts. It does not execute story logic — VNS labels, jumps, and choices handle runtime flow. Instead, the map provides:
+The story map is a **project-level navigation map** of your VNS scripts. It does not execute story logic. VNS labels, jumps, and choices handle runtime flow. Instead, the map provides:
 
 - A visual graph of all narrative arcs
 - Validation that script files and labels exist
@@ -60,7 +60,7 @@ arc "ArcName" script "path/to/file.vns" entry "labelName" cluster "ClusterName" 
 
 - Arc names must be **unique** across the timeline.
 - Keywords are **case-insensitive** (`arc`, `ARC`, `Arc` all work).
-- `at X,Y` accepts integers or decimals. These are visual coordinates only — they do not affect runtime.
+- `at X,Y` accepts integers or decimals. These are visual coordinates only. They do not affect runtime.
 - Arc names can be quoted (`"Intro"`) or bare identifiers (`Intro`).
 - Use quotes for values containing spaces, punctuation, or `:`.
 
@@ -70,7 +70,7 @@ arc "ArcName" script "path/to/file.vns" entry "labelName" cluster "ClusterName" 
 # Full declaration
 arc "Prologue" script "scripts/story/prologue.vns" entry "start" cluster "Main" priority 10 color "#8ecaff" tags "main,opening" at 40,40
 
-# Minimal — just a name
+# Minimal - just a name
 arc "Placeholder"
 
 # No entry label (relies on script default)
@@ -160,10 +160,10 @@ The editor displays:
 - Search highlighting within clusters
 
 Conventions:
-- `"Main"` — primary story path
-- `"Optional"` — side content
-- `"Memories"` / `"Flashbacks"` — unlockable segments
-- `"Debug"` — test arcs (exclude from release)
+- `"Main"` - primary story path
+- `"Optional"` - side content
+- `"Memories"` / `"Flashbacks"` - unlockable segments
+- `"Debug"` - test arcs (exclude from release)
 
 ---
 
@@ -190,7 +190,7 @@ The timeline is an **authoring tool**, not a runtime executor. Story flow is con
 | Branch links | `[choice ...]` with goto targets |
 | Entry label | `@label start` in the script |
 
-**Example — timeline:**
+**Timeline example:**
 
 ```text
 arc "Act1" script "scripts/story/act1.vns" entry "start" at 40,100
@@ -224,10 +224,10 @@ narrator: Which path do you choose?
 
 The editor validates that:
 
-1. **Arc script file exists** — referenced `.vns` file is found on disk
-2. **Arc entry label exists** — the `entry` label is found inside the script (by parsing with `VnScriptParser`)
-3. **Link target arc exists** — `ToArc` matches a declared arc
-4. **Link target label exists** — `ToLabel` (or target arc's `entry`) is found in the script
+1. **Arc script file exists** - referenced `.vns` file is found on disk
+2. **Arc entry label exists** - the `entry` label is found inside the script (by parsing with `VnScriptParser`)
+3. **Link target arc exists** - `ToArc` matches a declared arc
+4. **Link target label exists** - `ToLabel` (or target arc's `entry`) is found in the script
 
 Validation errors are shown:
 - In the code editor as **red underline** error spans

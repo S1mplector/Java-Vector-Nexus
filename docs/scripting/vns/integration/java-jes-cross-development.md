@@ -1,6 +1,6 @@
 # Java + JES + VNS Cross Development
 
-Complete guide to hybrid game architecture in JVN — how narrative scripts (VNS), 2D scene scripts (JES), and Java code interact, pass data, and share control flow.
+This guide explains how narrative scripts (VNS), 2D scene scripts (JES), and Java code interact, pass data, and share control flow.
 
 Bridge source:
 - `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java`
@@ -14,9 +14,9 @@ JVN's three layers each serve a distinct purpose:
 
 | Layer | Language | Purpose | Iteration Speed |
 |-------|---------|---------|----------------|
-| **VNS** | VNS script | Branching story, dialogue pacing, menu transitions | Fastest — edit text, re-run |
-| **JES** | JES script | 2D scene composition, timelines, lightweight gameplay | Fast — edit text, re-run |
-| **Java** | Java | Domain systems, advanced mechanics, platform integration | Slower — compile required |
+| **VNS** | VNS script | Branching story, dialogue pacing, menu transitions | Fastest - edit text, re-run |
+| **JES** | JES script | 2D scene composition, timelines, lightweight gameplay | Fast - edit text, re-run |
+| **Java** | Java | Domain systems, advanced mechanics, platform integration | Slower - compile required |
 
 The key principle: **put content where it can be iterated fastest**. Story belongs in VNS. Scene choreography belongs in JES. Complex game mechanics belong in Java.
 
@@ -144,8 +144,8 @@ public class GameHooks {
 - Place the class in `com.jvn` or a subpackage and include it on the runtime classpath.
 - Use a public static method with one parameter per argument. The runtime converts scalar values.
 
-- **Avoid side effects on the UI thread** — the call runs synchronously
-- **Document the contract** — script authors need to know expected args
+- **Avoid side effects on the UI thread** - the call runs synchronously
+- **Document the contract** - script authors need to know expected args
 
 ---
 
@@ -156,7 +156,7 @@ Register Java handlers that JES `call` actions can invoke:
 ```java
 JesScene2D scene = JesLoader.load(inputStream);
 
-// Named handler — called by `call "spawnWave" { count: 5 }`
+// Named handler - called by `call "spawnWave" { count: 5 }`
 scene.registerCall("spawnWave", props -> {
     int count = Integer.parseInt(props.getOrDefault("count", "3"));
     double speed = Double.parseDouble(props.getOrDefault("speed", "100"));
@@ -165,7 +165,7 @@ scene.registerCall("spawnWave", props -> {
     }
 });
 
-// Fallback handler — catches any unregistered call name
+// Fallback handler - catches any unregistered call name
 scene.setActionHandler((name, props) -> {
     switch (name) {
         case "gameOver" -> showGameOverScreen(props);
@@ -330,7 +330,7 @@ scene "Shooter" {
     waitForCall "waveCleared"
     call "spawnWave" { count: 8 speed: 120 }
     waitForCall "waveCleared"
-    // Game over — return to VNS
+    // Game over - return to VNS
     call "return" { label: "shooter_done" score: 1500 rank: "A" }
   }
 }
@@ -383,8 +383,8 @@ public class BattleScene implements Scene {
 ```
 
 This keeps:
-- **Heavy logic in strongly-typed Java** — combat math, AI, inventory management
-- **Iterative content in editable scripts** — HUD layout, effects, dialogue triggers
+- **Heavy logic in strongly-typed Java** - combat math, AI, inventory management
+- **Iterative content in editable scripts** - HUD layout, effects, dialogue triggers
 
 ---
 
@@ -431,13 +431,13 @@ If a `call "name"` in JES doesn't have a registered handler and no fallback `act
 
 ## Team Conventions (Recommended)
 
-1. **Prefix return props clearly** — use descriptive names: `score`, `timeMs`, `result`, `rank`
-2. **One canonical return label per call site** — `label after_shooter`, `label after_puzzle`
-3. **Document Java interop contracts** — each `[java ...]` target should have Javadoc explaining expected args
-4. **Validate all incoming props** — never assume a prop exists or has a valid numeric value
-5. **Keep call handler names stable** — JES scripts reference them by string
-6. **Add parser/lint checks in CI** — catch broken cross-references before release
-7. **Use `with` params for configuration, return props for results** — clean separation of input vs. output
+1. **Prefix return props clearly** - use descriptive names: `score`, `timeMs`, `result`, `rank`
+2. **One canonical return label per call site** - `label after_shooter`, `label after_puzzle`
+3. **Document Java interop contracts** - each `[java ...]` target should have Javadoc explaining expected args
+4. **Validate all incoming props** - never assume a prop exists or has a valid numeric value
+5. **Keep call handler names stable** - JES scripts reference them by string
+6. **Add parser/lint checks in CI** - catch broken cross-references before release
+7. **Use `with` params for configuration, return props for results** - clean separation of input vs. output
 
 ---
 

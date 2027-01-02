@@ -73,11 +73,11 @@ textBoxOpacity=0
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `textBoxAsset` | — | Image, stretched to the textbox |
+| `textBoxAsset` | - | Image, stretched to the textbox |
 | `textBoxNarrationAsset` | `textBoxAsset` | Image for lines without a speaker |
 | `textBoxColor` | `#0C1220E0` | Color of the box. Its own opacity counts when there is no image. |
 | `textBoxOpacity` | 0.88 | With an image: how strongly `textBoxColor` covers it, from 0 (not at all) to 1. Without an image, it has no effect. |
-| `textBoxBoundsPoints` | — | Outline that clips the image or color |
+| `textBoxBoundsPoints` | - | Outline that clips the image or color |
 
 > [!WARNING]
 > With the default `textBoxOpacity`, a textbox image is almost hidden behind the color. Set `textBoxOpacity=0` to show
@@ -109,10 +109,10 @@ With `nameBoxAutoWidth=true`, the width is the larger of `nameBoxWidth` and the 
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `nameBoxAsset` | — | Image, stretched to the box. It replaces the color. |
+| `nameBoxAsset` | - | Image, stretched to the box. It replaces the color. |
 | `nameBoxColor` | `#14203890` | Color without an image |
 | `nameBoxOpacity` | 1 | Opacity of the image or color (0–1) |
-| `nameBoxBoundsPoints` | — | Outline that clips the image or color |
+| `nameBoxBoundsPoints` | - | Outline that clips the image or color |
 | `nameTextColor` | `#FFD78A` | Color of the name. A color in the character's VNS definition takes precedence. |
 | `nameTextFontFamily` | `SansSerif` | Font |
 | `nameTextFontSize` | 18 | Font size |
@@ -141,7 +141,7 @@ Text that doesn't fit into this area is cut off at its edge.
 | `dialogueTextFontSize` | 22 | Font size |
 | `dialogueTextFontWeight` | `NORMAL` | Font weight |
 | `dialogueTextXAlign` | 0 | Horizontal alignment of each line: 0 left, 0.5 center, 1 right |
-| `dialogueTextBoundsPoints` | — | Outline that clips the text |
+| `dialogueTextBoundsPoints` | - | Outline that clips the text |
 
 ---
 
@@ -170,7 +170,7 @@ on and off:
 | `nvlSpeakerWidth` | 160 | Width of the column with the names in pixels (≥ 40). Longer names are shortened. |
 | `nvlEntryGap` | 18 | Distance between two lines of dialogue in pixels |
 | `nvlMaxEntries` | 6 | Most lines of dialogue shown. If they don't all fit, the oldest are left out. |
-| `nvlPanelAsset` | — | Image, stretched to the page. It replaces the color. |
+| `nvlPanelAsset` | - | Image, stretched to the page. It replaces the color. |
 | `nvlPanelColor` | `#08111ACC` | Color without an image |
 | `nvlPanelOpacity` | 0.84 | Opacity of the image or color, multiplied with the color's own |
 | `nvlSpeakerTextColor` | `#F7D89A` | Color of names whose character has none of its own |
@@ -198,7 +198,7 @@ Bubble mode shows each line in a speech bubble next to the character who speaks:
 | `bubbleTextPadding` | 18 | Inner margin in pixels (≥ 4) |
 | `bubbleYOffset` | 26 | Distance from the speaker in pixels |
 | `bubbleTailSize` | 18 | Size of the tail in pixels (4–64) |
-| `bubbleAsset` | — | Image, stretched to the bubble. It replaces the color; the border and tail are still drawn. |
+| `bubbleAsset` | - | Image, stretched to the bubble. It replaces the color; the border and tail are still drawn. |
 | `bubbleColor` | `#152238EE` | Color without an image, and of the tail |
 | `bubbleOpacity` | 0.96 | Opacity of the image or color, multiplied with the color's own |
 | `bubbleBorderColor` | `#A9BCD9` | Color of the border |

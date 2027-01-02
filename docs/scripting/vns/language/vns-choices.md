@@ -156,7 +156,7 @@ Conditions are the same as in `[if]` blocks. See [Variables & Conditions](vns-va
 
 ### Pattern 1: Simple Branch
 
-The most common pattern — player picks a path, each leads somewhere different.
+In the most common pattern, the player picks one of several paths that lead to different places.
 
 ```vns
 @scenario simple_branch
@@ -396,6 +396,6 @@ narrator: The deal is struck.
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [Variables & Conditions](vns-variables.md) — condition expression reference
-- [Subroutines & Flow Control](../flow/vns-flow-control.md) — jumps and label patterns
-- [Commands Reference](vns-commands.md) — full command list
+- [Variables & Conditions](vns-variables.md) - condition expression reference
+- [Subroutines & Flow Control](../flow/vns-flow-control.md) - jumps and label patterns
+- [Commands Reference](vns-commands.md) - full command list

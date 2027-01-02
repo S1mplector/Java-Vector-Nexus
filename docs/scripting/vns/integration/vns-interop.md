@@ -106,8 +106,8 @@ With launch properties:
 [jes push game/minigames/arena.jes label after_arena with difficulty=hard round=2]
 ```
 
-- `label` — the VNS label to jump to when JES returns.
-- `with k=v` — properties sent to `init` while loading the scene. Numbers and booleans arrive as typed values. Put a dialogue line before the return label so the script waits before reading the result.
+- `label` - the VNS label to jump to when JES returns.
+- `with k=v` - properties sent to `init` while loading the scene. Numbers and booleans arrive as typed values. Put a dialogue line before the return label so the script waits before reading the result.
 
 ### Replacing the Current Scene
 
@@ -320,7 +320,7 @@ Use inline blocks for one-off animations close to story text; use named timeline
 
 ### Blocking vs. Non-Blocking Playback
 
-By default, an inline `timeline { ... }` block **blocks** — the script waits for the timeline to finish before moving to the next line. A named `[call jes_timeline name]` defaults the other way: it starts the timeline and **immediately continues** without waiting.
+By default, an inline `timeline { ... }` block **blocks**. The script waits for the timeline to finish before moving to the next line. A named `[call jes_timeline name]` defaults the other way: it starts the timeline and **immediately continues** without waiting.
 
 Put a modifier before the opening brace of an inline block or after the name in a registered timeline call. The parser rejects modifiers after the closing brace.
 
@@ -568,8 +568,8 @@ Shows a temporary on-screen message (auto-expires after ~2 seconds). Supports `$
 ## Related Docs
 
 - [VNS Overview](../overview/vns-scripting.md)
-- [VNS ↔ JES Architecture](vns-jes-architecture.md) — runtime bridge internals and scene stack coordination
-- [Java + JES Cross Development](java-jes-cross-development.md) — hybrid patterns
-- [Commands Reference](../language/vns-commands.md) — full command catalog
-- [Runtime Interop Guide](../../../runtime/core/interop.md) — runtime provider details
-- [Puppeteer](../../../editor/puppeteer/puppeteer.md) — visual timeline editor
+- [VNS ↔ JES Architecture](vns-jes-architecture.md) - runtime bridge internals and scene stack coordination
+- [Java + JES Cross Development](java-jes-cross-development.md) - hybrid patterns
+- [Commands Reference](../language/vns-commands.md) - full command catalog
+- [Runtime Interop Guide](../../../runtime/core/interop.md) - runtime provider details
+- [Puppeteer](../../../editor/puppeteer/puppeteer.md) - visual timeline editor

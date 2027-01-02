@@ -70,8 +70,8 @@ When no `.git` directory exists, a prominent warning banner is displayed:
 |---------|-------------|
 | **⚠ Repository Not Initialized** | Orange warning title |
 | **Hint text** | "Repository is not initialized for this project." |
-| **Create initial commit** | Checkbox (default: checked) — auto-commits all files after init |
-| **Initialize** | Button — runs `git init` and optionally `git add -A && git commit -m "Initial commit"` |
+| **Create initial commit** | This checkbox (checked by default) auto-commits all files after init |
+| **Initialize** | This button runs `git init` and optionally `git add -A && git commit -m "Initial commit"` |
 
 The banner has an orange background with rounded corners and orange border for high visibility.
 
@@ -83,13 +83,13 @@ When a repo exists but has no remote, a setup guide banner is shown:
 
 ### Option A. Create GitHub Repository
 
-No `gh` CLI or `git` executable required — the repository is created directly through the GitHub
+No `gh` CLI or `git` executable required. The repository is created directly through the GitHub
 REST API using a stored personal access token.
 
 | Element | Description |
 |---------|-------------|
 | **Visibility** | ComboBox: Private (default) or Public |
-| **Create GitHub Repository** | Green button — calls `GitHubApiClient.createRepository`, sets the returned clone URL as `origin`, and pushes the current branch |
+| **Create GitHub Repository** | Green button calls `GitHubApiClient.createRepository`, sets the returned clone URL as `origin`, and pushes the current branch |
 
 If no GitHub token is connected yet, clicking **Create GitHub Repository** first opens the
 [GitHub sign-in flow](#github-sign-in) before creating the repository.
@@ -98,7 +98,7 @@ If no GitHub token is connected yet, clicking **Create GitHub Repository** first
 
 | Element | Description |
 |---------|-------------|
-| **Add Remote** | Button — opens a text input dialog for the remote URL |
+| **Add Remote** | Button opens a text input dialog for the remote URL |
 
 The dialog prompts for a URL (e.g., `https://github.com/user/repo.git`) and configures it as `origin`
 via JGit's `RemoteAddCommand`.
@@ -110,8 +110,8 @@ via JGit's `RemoteAddCommand`.
 | Element | Description |
 |---------|-------------|
 | **GitHub token status label** | "GitHub: not connected" (no token stored), "GitHub: checking..." (stored token is being verified against GitHub), "GitHub: connected" (token verified), or "GitHub: not authorized" (stored token was rejected by GitHub) |
-| **Sign In / Change** | Button — opens the GitHub sign-in dialog (label changes to "Change" once connected) |
-| **Remove** | Button — clears the stored token; only visible when connected |
+| **Sign In / Change** | Button opens the GitHub sign-in dialog (label changes to "Change" once connected) |
+| **Remove** | Button clears the stored token; only visible when connected |
 
 Clicking **Sign In** starts the [OAuth Device Flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps):
 
@@ -156,10 +156,10 @@ using `x-access-token` as the username (per GitHub's expected credential format)
 
 | Action | Warning | Trigger |
 |--------|---------|---------|
-| **Get Updates** | Confirmation dialog before pulling | Uncommitted local changes exist — explains that changes will be shelved, rebased past, then restored, and that restoring can fail if the rebase touches the same lines |
-| **Get Updates** | Log warning after pulling | Restoring shelved changes after the rebase failed — the changes remain in the stash list (**Restore Shelf**) instead of the working files |
-| **Send Online** | Confirmation dialog before pushing | Current branch is `main`, `master`, or `stable` — pushing directly to a shared/protected branch is discouraged in favor of a feature branch and pull request |
-| **Check Online** | Log warning after fetching | Branch is 15+ snapshots behind or ahead of the remote — flags a growing divergence that increases rebase/merge risk if left unaddressed |
+| **Get Updates** | Confirmation dialog before pulling | Uncommitted local changes exist. The dialog explains that changes will be shelved, rebased past, then restored, and that restoring can fail if the rebase touches the same lines |
+| **Get Updates** | Log warning after pulling | Restoring shelved changes after the rebase failed. The changes remain in the stash list (**Restore Shelf**) instead of the working files |
+| **Send Online** | Confirmation dialog before pushing | Current branch is `main`, `master`, or `stable`. Pushing directly to a shared/protected branch is discouraged in favor of a feature branch and pull request |
+| **Check Online** | Log warning after fetching | Branch is 15+ snapshots behind or ahead of the remote. This flags a growing divergence that increases rebase/merge risk if left unaddressed |
 
 These are in addition to the existing [preflight check](#github-sign-in) run before **Save Snapshot**
 and **Send Online**, which verifies remote reachability and credentials before proceeding.
@@ -173,11 +173,11 @@ operations that bypass the normal safety checks:
 
 | Button | Icon Class | Tooltip | Effect |
 |--------|-----------|---------|--------|
-| **Force Pull** | `vcs-icon-pull` | Discard local commits and changes and make this branch match the remote exactly | `git fetch && git reset --hard origin/<branch>` — **not** a real Git operation, since Git has no "force pull"; this is the closest equivalent |
+| **Force Pull** | `vcs-icon-pull` | Discard local commits and changes and make this branch match the remote exactly | `git fetch && git reset --hard origin/<branch>` - **not** a real Git operation, since Git has no "force pull"; this is the closest equivalent |
 | **Force Push** | `vcs-icon-push` | Overwrite the remote branch with your local history | `git push --force-with-lease` |
 
-Both are enabled whenever a remote is configured, including while conflicts are outstanding —
-that's the situation they exist to resolve, since the panel otherwise never force-pushes or
+Both are enabled whenever a remote is configured, including while conflicts are outstanding.
+That's the situation they exist to resolve, since the panel otherwise never force-pushes or
 force-pulls (see [Conflict Guidance](#conflict-guidance)).
 
 **Force Pull** permanently discards any local commits not on the remote and any uncommitted
@@ -186,12 +186,12 @@ changes. There is no undo.
 **Force Push** uses `--force-with-lease`, not a raw `--force`: the push is rejected if the remote
 branch moved since this repository's last fetch, which protects against silently clobbering
 commits from someone else's concurrent push. It does not protect commits the remote already has
-that aren't in your local history — those are still lost once the push succeeds.
+that aren't in your local history. Those are still lost once the push succeeds.
 
 ### Confirmation
 
 Both buttons require typing the current branch name into a confirmation dialog before the action
-button enables — a lighter Yes/No dialog was judged too easy to click through for an operation
+button enables. A lighter Yes/No dialog was judged too easy to click through for an operation
 this hard to reverse. **Force Push** additionally runs its own [preflight check](#github-sign-in),
 the same one **Send Online** runs, before this confirmation dialog is shown. **Force Pull** does not
 run a preflight check, since it only reads from the remote and does not need push credentials.
@@ -216,11 +216,11 @@ run a preflight check, since it only reads from the remote and does not need pus
 
 The Branch ComboBox's text field is pre-filled with the current branch name (so selecting an
 existing branch from the dropdown switches to it). To create a new branch, clear the field first
-and type the new name — if the field still contains the current branch name when **New Branch**
+and type the new name. If the field still contains the current branch name when **New Branch**
 is clicked, the panel reports that a new name is needed instead of silently failing.
 
 While the branch field has keyboard focus (the user is actively editing it), background status
-refreshes no longer overwrite its text with the current branch name — previously an auto-refresh
+refreshes no longer overwrite its text with the current branch name. Previously an auto-refresh
 mid-typing could silently replace a partially typed new branch name.
 
 Pressing Enter in the branch field only switches branches if the typed text matches an existing
@@ -248,8 +248,8 @@ fails to resolve even though the local branch exists.
 
 Switching or creating a branch changes files on disk outside the editor's normal save flow, which
 can leave other views showing stale content. The panel notifies its host after any operation that
-can add, remove, or overwrite files on disk — branch switch, branch create, **Get Updates**,
-**Force Pull**, and **Restore Shelf** — so the host can refresh:
+can add, remove, or overwrite files on disk, including branch switches, branch creation, **Get Updates**,
+**Force Pull**, and **Restore Shelf**, so the host can refresh:
 
 - The Project Explorer file tree (in JVN's main editor window, via `EditorApp`)
 - The status bar's Git state segment (the "Clean"/"N changes" indicator)
@@ -262,8 +262,8 @@ commit, push, force push), since those don't change which files exist in the wor
 ## Changed Files List
 
 A `ListView` showing all files with uncommitted changes. Each entry shows:
-- **Status label** — New, Changed, Added, Deleted, Renamed, Copied, or Conflict
-- **File path** — project-relative path
+- **Status label** - New, Changed, Added, Deleted, Renamed, Copied, or Conflict
+- **File path** - project-relative path
 
 ### Interactions
 
@@ -328,10 +328,10 @@ The log is useful for debugging failed operations.
 Since the panel never force-pushes or force-pulls, conflicting or diverged history is surfaced
 instead of silently overridden:
 
-- **Get Updates** — if the rebase stops due to a conflict, the log lists every conflicting file by
+- **Get Updates** - if the rebase stops due to a conflict, the log lists every conflicting file by
   path and explains the next step: resolve the conflicts in the editor, **Stage** the resolved
   files, then **Save Snapshot** to continue (or restore the pre-pull state manually to back out).
-- **Send Online** — if the remote has commits this branch doesn't have (a non-fast-forward
+- **Send Online** - if the remote has commits this branch doesn't have (a non-fast-forward
   rejection), the log explains that force-pushing isn't available and to use **Get Updates** first.
 - The status area's **Conflict** indicator also lists the specific conflicting file paths in its
   tooltip whenever conflicts are outstanding, not just a generic "conflicts exist" message.
@@ -380,6 +380,6 @@ Per-file buttons remain compact icon buttons with tooltips because they operate 
 
 ## Related Docs
 
-- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) — all sidebar panels
-- [Version Control Guide](../../../project-setup/collaboration/version-control.md) — Git workflow documentation
-- [Project Explorer](../left/sidebar-project-explorer.md) — file tree navigation
+- [Sidebar Utilities Overview](../overview/sidebar-utilities.md) - all sidebar panels
+- [Version Control Guide](../../../project-setup/collaboration/version-control.md) - Git workflow documentation
+- [Project Explorer](../left/sidebar-project-explorer.md) - file tree navigation

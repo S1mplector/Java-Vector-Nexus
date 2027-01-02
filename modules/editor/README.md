@@ -7,12 +7,12 @@ JavaFX-based visual tooling for authoring and launching JVN visual novel project
 
 ## Features
 
-- **Puppeteer** — animation timeline editor with keyframe interpolation, easing picker, audio cues, camera control, onion skinning, and JES/VNS code export
-- **Code Editor** — syntax-highlighted JES/VNS script editing with live preview
-- **Sidebar Panels** — Project Explorer, Story Map, Inspector, Asset Browser, Label Flow Map, VNS Diagnostics, Layered Image Visualizer, Image Attributes/Tint Tools, Layout Launcher, Puppeteer Launcher, and Version Control (Git)
-- **Layout Studio** — visual editors for dialogue layouts, menu styles, menu screens, and button bounds (Bounds Studio)
-- **Settings** — shared editor/launcher preferences for theme, runtime launch behavior, Gradle defaults, external editors, and sidebar defaults
-- **New Project Wizard** — scaffolding with inline validation, resolution-aware templates, locale stubs
+- **Puppeteer** - animation timeline editor with keyframe interpolation, easing picker, audio cues, camera control, onion skinning, and JES/VNS code export
+- **Code Editor** - syntax-highlighted JES/VNS script editing with live preview
+- **Sidebar Panels** - Project Explorer, Story Map, Inspector, Asset Browser, Label Flow Map, VNS Diagnostics, Layered Image Visualizer, Image Attributes/Tint Tools, Layout Launcher, Puppeteer Launcher, and Version Control (Git)
+- **Layout Studio** - visual editors for dialogue layouts, menu styles, menu screens, and button bounds (Bounds Studio)
+- **Settings** - shared editor/launcher preferences for theme, runtime launch behavior, Gradle defaults, external editors, and sidebar defaults
+- **New Project Wizard** - scaffolding with inline validation, resolution-aware templates, locale stubs
 
 ## Key Packages
 
@@ -26,7 +26,7 @@ JavaFX-based visual tooling for authoring and launching JVN visual novel project
 ## Dependencies
 
 - `:core`, `:fx`, `:audio`, `:scripting`
-- `richtextfx` — syntax-highlighted code editing
+- `richtextfx` - syntax-highlighted code editing
 
 ## Build & Run
 

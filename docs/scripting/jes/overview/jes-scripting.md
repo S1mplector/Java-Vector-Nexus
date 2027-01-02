@@ -142,24 +142,24 @@ Each JES feature area has its own detailed documentation with examples:
 
 ### Core
 
-- **[Scenes & Entities](../scene/jes-scenes-entities.md)** — scene structure, entity declarations, lifecycle, merging, save/load
-- **[Component Reference](../scene/components.md)** — all 12 component types with full property tables
-- **[Timeline & Actions](../timeline/jes-timeline.md)** — scene actions covering movement, transforms, camera, audio, combat, particles, control flow, custom properties, and calls
+- **[Scenes & Entities](../scene/jes-scenes-entities.md)** - scene structure, entity declarations, lifecycle, merging, save/load
+- **[Component Reference](../scene/components.md)** - all 12 component types with full property tables
+- **[Timeline & Actions](../timeline/jes-timeline.md)** - scene actions covering movement, transforms, camera, audio, combat, particles, control flow, custom properties, and calls
 
 ### Systems
 
-- **[Input Bindings](../systems/jes-input.md)** — keyboard mappings, built-in actions, continuous movement, custom handlers
-- **[Camera System](../systems/jes-camera.md)** — position, zoom, shake, follow with dead zones, parallax scrolling
-- **[Physics & Collision](../systems/jes-physics.md)** — rigid bodies, circles, boxes, sensors, triggers, restitution, raycasting
-- **[Tilemaps & Maps](../systems/jes-tilemaps.md)** — tilesets, tile layers, collision layers, trigger layers, pathfinding
-- **[AI System](../gameplay/jes-ai.md)** — chase, patrol, guard, flee, line-of-sight, A* pathfinding
-- **[RPG Stats & Combat](../gameplay/jes-rpg.md)** — Stats, Inventory, Equipment, Items, damage/heal, death callbacks
-- **[UI Widgets](../gameplay/jes-ui-widgets.md)** — Button2D, Slider2D, HUD patterns
+- **[Input Bindings](../systems/jes-input.md)** - keyboard mappings, built-in actions, continuous movement, custom handlers
+- **[Camera System](../systems/jes-camera.md)** - position, zoom, shake, follow with dead zones, parallax scrolling
+- **[Physics & Collision](../systems/jes-physics.md)** - rigid bodies, circles, boxes, sensors, triggers, restitution, raycasting
+- **[Tilemaps & Maps](../systems/jes-tilemaps.md)** - tilesets, tile layers, collision layers, trigger layers, pathfinding
+- **[AI System](../gameplay/jes-ai.md)** - chase, patrol, guard, flee, line-of-sight, A* pathfinding
+- **[RPG Stats & Combat](../gameplay/jes-rpg.md)** - Stats, Inventory, Equipment, Items, damage/heal, death callbacks
+- **[UI Widgets](../gameplay/jes-ui-widgets.md)** - Button2D, Slider2D, HUD patterns
 
 ### Integration
 
-- **[VN Bridge & Java Hooks](../integration/jes-bridge.md)** — call handlers, VNS↔JES scene stack, return data, launch properties
-- **[Parsing Internals](../internals/jes-parsing.md)** — tokenizer, parser, AST, validation
+- **[VN Bridge & Java Hooks](../integration/jes-bridge.md)** - call handlers, VNS↔JES scene stack, return data, launch properties
+- **[Parsing Internals](../internals/jes-parsing.md)** - tokenizer, parser, AST, validation
 
 ---
 

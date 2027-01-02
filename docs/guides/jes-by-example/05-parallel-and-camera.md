@@ -178,7 +178,7 @@ cameraFollow "hero" { lerp: 0.15 offsetY: -20 }
 | `deadZoneW` | `0` | Horizontal dead zone width (camera won't move within this range) |
 | `deadZoneH` | `0` | Vertical dead zone height |
 
-`cameraFollow` is an **instant** action — it sets up continuous tracking that persists until changed or the scene ends.
+`cameraFollow` is an **instant** action. It sets up continuous tracking that persists until changed or the scene ends.
 
 ---
 
@@ -272,5 +272,5 @@ timeline {
 
 ## Next
 
-- [Animated Characters](06-animated-characters.md) — spritesheet animation with `Character2D`
+- [Animated Characters](06-animated-characters.md) - spritesheet animation with `Character2D`
 - [Back to Index](../jes-by-example.md)

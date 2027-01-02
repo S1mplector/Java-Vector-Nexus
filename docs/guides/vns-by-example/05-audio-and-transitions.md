@@ -106,7 +106,7 @@ One-shot sounds that play alongside BGM:
 | `[sfx path]` | Play a sound effect |
 | `[sfx_stop]` | Stop current SFX |
 
-SFX are fire-and-forget — they play once and stop automatically.
+SFX are fire-and-forget. They play once and stop automatically.
 
 ---
 
@@ -351,5 +351,5 @@ hero: This is nice.
 
 ## Next
 
-- [Screen Effects and Timing](06-effects-and-timing.md) — shake, flash, wait, text speed, UI control
+- [Screen Effects and Timing](06-effects-and-timing.md) - shake, flash, wait, text speed, UI control
 - [Back to Index](../vns-by-example.md)

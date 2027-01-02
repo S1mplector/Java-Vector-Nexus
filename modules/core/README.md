@@ -15,7 +15,7 @@ Zero-dependency foundation module for the JVN engine. Every other module depends
 | `input` | Input polling, key/mouse bindings |
 | `localization` | Locale-aware resource resolution |
 | `math` | Scalar helpers plus 2D vector, shape primitives, hit tests, raycasts, and transform utilities |
-| `menu` | Menu profile system — screens, layouts, styles, actions, registry, inheritance |
+| `menu` | Menu profile system - screens, layouts, styles, actions, registry, inheritance |
 | `phone` | In-game phone UI model, config codec, and command/runtime support for chats, apps, calls, and typed messages |
 | `physics` | PhysicsWorld2D, broadphase, raycasts, rigid bodies |
 | `project` | Project health and dependency validation for editor/build tooling |
@@ -23,7 +23,7 @@ Zero-dependency foundation module for the JVN engine. Every other module depends
 | `scene` / `scene2d` | Scene graph, Entity2D, Sprite2D, Label2D, Panel2D, SpriteAnimation2D, parallax |
 | `tween` | Tweening and easing functions |
 | `ui` | Shared UI model types |
-| `vn` | Full visual novel runtime — VnScene, VnState, parser, save/load, rollback, settings, text formatting, scenario loader |
+| `vn` | Full visual novel runtime - VnScene, VnState, parser, save/load, rollback, settings, text formatting, scenario loader |
 
 ## Build
 

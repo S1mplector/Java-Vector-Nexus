@@ -1,6 +1,6 @@
 # JES VN Bridge & Java Hooks
 
-Complete reference for integrating JES scenes with VNS scripts and Java code — call handlers, the VN bridge, scene return, and runtime extensibility.
+Complete reference for integrating JES scenes with VNS scripts and Java code, including call handlers, the VN bridge, scene return, and runtime extensibility.
 
 Runtime: `modules/scripting/src/main/java/com/jvn/scripting/jes/runtime/JesScene2D.java`
 Bridge: `modules/runtime/src/main/java/com/jvn/runtime/JesVnBridge.java`
@@ -103,9 +103,9 @@ The VN bridge enables bidirectional communication between VNS scripts and JES sc
 [jes push game/minigames/arena.jes label after_arena with difficulty=hard round=3]
 ```
 
-- `push` — launches JES scene, preserving VN state on a stack
-- `label` — VNS label to jump to when JES returns
-- `with k=v` — properties passed as launch parameters
+- `push` - launches JES scene, preserving VN state on a stack
+- `label` - VNS label to jump to when JES returns
+- `with k=v` - properties passed as launch parameters
 
 ### Returning from JES to VNS
 
@@ -281,7 +281,7 @@ timeline {
 ## Related Docs
 
 - [JES Overview](../overview/jes-scripting.md)
-- [Timeline & Actions](../timeline/jes-timeline.md) — `call`, `waitForCall`
-- [Input Bindings](../systems/jes-input.md) — action handlers
-- [Scenes & Entities](../scene/jes-scenes-entities.md) — scene lifecycle
-- [VNS Interop & Integration](../../vns/integration/vns-interop.md) — VNS side of the bridge
+- [Timeline & Actions](../timeline/jes-timeline.md) - `call`, `waitForCall`
+- [Input Bindings](../systems/jes-input.md) - action handlers
+- [Scenes & Entities](../scene/jes-scenes-entities.md) - scene lifecycle
+- [VNS Interop & Integration](../../vns/integration/vns-interop.md) - VNS side of the bridge
