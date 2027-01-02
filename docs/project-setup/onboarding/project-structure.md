@@ -188,7 +188,7 @@ Include them in story scripts:
 
 ## Config Directory
 
-### `config/ui/` — Dialogue Layout
+### `config/ui/` (Dialogue Layout)
 
 Single file controlling the VN textbox, name box, choices, and character framing:
 
@@ -196,7 +196,7 @@ Single file controlling the VN textbox, name box, choices, and character framing
 config/ui/dialogue.layout
 ```
 
-### `config/menu/` — Menu System
+### `config/menu/` (Menu System)
 
 The menu configuration tree:
 
@@ -211,7 +211,7 @@ config/menu/
 
 **Naming rule:** The filename (minus extension) is the ID. `main.menu` has ID `main`. `default.layout` has ID `default`.
 
-### `config/facets/` — Composable Reactive UI
+### `config/facets/` (Composable Reactive UI)
 
 Facet files define nested freeform overlays backed by live VNS variables:
 
@@ -226,7 +226,7 @@ The filename is the screen ID. `status.facet` is shown with `[screen show status
 
 See [JVN Facets](../../scripting/ui/facets.md) for the complete file format, discovery precedence, geometry rules, reactive evaluation, and limitations.
 
-### `config/settings/` — VN Settings
+### `config/settings/` (VN Settings)
 
 ```text
 config/settings/vn.settings
@@ -236,7 +236,7 @@ The project file supplies cursor settings to the player. Although the wizard
 also writes playback preferences here, the runtime loads text speed, volume
 and other player preferences from [the per-game settings store](../../runtime/systems/vn-settings.md#settings-store-location).
 
-### `config/story/` — Story Map
+### `config/story/` (Story Map)
 
 ```text
 config/story/story.storymap
@@ -371,7 +371,7 @@ assets/ui/
 
 ---
 
-## What Goes Where — Quick Decision Guide
+## What Goes Where (Quick Decision Guide)
 
 | Content | Location |
 |---------|----------|

@@ -1,4 +1,4 @@
-# Editor — Sidebar Utilities
+# Editor Sidebar Utilities
 
 Use **+** on either sidebar to open the panel chooser. Project starts on the left. Editor Settings lets you show additional tools in the chooser. Layered Image Visualizer opens in its own window.
 

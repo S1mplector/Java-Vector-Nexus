@@ -1,4 +1,4 @@
-# JVN 0.11.0 — Offline editing and recovery
+# JVN 0.11.0 (Offline editing and recovery)
 
 Install Engine Hub and open the Editor or preview a visual novel without a first-run Gradle download. Source builds and game exports may still require internet access.
 

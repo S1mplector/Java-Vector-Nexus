@@ -1,4 +1,4 @@
-# JES By Example — Shapes and Layout
+# JES By Example (Shapes and Layout)
 
 Build layered visual compositions using `Panel2D` rectangles and `Label2D` text — the foundation for HUDs, dashboards, title screens, and any scene that needs structure.
 

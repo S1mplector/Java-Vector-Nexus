@@ -1,4 +1,4 @@
-# Sidebar — Layered Image Visualizer
+# Sidebar Layered Image Visualizer
 
 Combine the layers of a character, such as body, eyes and mouth, look at the result, and copy the script lines that declare it. You can also
 save the picture as a PNG.

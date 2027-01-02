@@ -1,4 +1,4 @@
-# Sidebar — Version Control
+# Sidebar Version Control
 
 Team-focused Git control panel integrated into the JVN editor. Supports init, commit, push, pull, branch management, stash, and remote setup.
 
@@ -81,7 +81,7 @@ The banner has an orange background with rounded corners and orange border for h
 
 When a repo exists but has no remote, a setup guide banner is shown:
 
-### Option A — Create GitHub Repository
+### Option A. Create GitHub Repository
 
 No `gh` CLI or `git` executable required — the repository is created directly through the GitHub
 REST API using a stored personal access token.
@@ -94,7 +94,7 @@ REST API using a stored personal access token.
 If no GitHub token is connected yet, clicking **Create GitHub Repository** first opens the
 [GitHub sign-in flow](#github-sign-in) before creating the repository.
 
-### Option B — Add Remote Manually
+### Option B. Add Remote Manually
 
 | Element | Description |
 |---------|-------------|

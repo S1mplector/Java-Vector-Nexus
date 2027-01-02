@@ -111,7 +111,7 @@ Run the project. Navigate to the gallery from the main menu. Confirm:
 
 ---
 
-## Recipe 1: Dialogue Layout — Standard VN Text Box
+## Recipe 1: Dialogue Layout, Standard VN Text Box
 
 A conventional bottom-of-screen dialogue box with a name plate above it.
 
@@ -246,7 +246,7 @@ the images on matching canvases. If no narration image is configured or resolved
 unnamed lines fall back to the dialogue image while keeping the name plate hidden.
 The runtime's default-UI or disabled-asset overrides still take precedence.
 
-## Recipe 2: Dialogue Layout — ADV-Style (Full-Screen Text)
+## Recipe 2: Dialogue Layout, ADV-Style (Full-Screen Text)
 
 An adventure-game style where text fills most of the screen.
 
@@ -301,7 +301,7 @@ dialogueTextFontSize=20
 
 ---
 
-## Recipe 3: Menu Layout — Centered Main Menu
+## Recipe 3: Menu Layout, Centered Main Menu
 
 Classic centered main menu with a title at the top.
 
@@ -360,7 +360,7 @@ titleY=0.10
 
 ---
 
-## Recipe 4: Menu Style — Dark Theme
+## Recipe 4: Menu Style, Dark Theme
 
 A dark, atmospheric menu style suitable for horror or mystery games.
 
@@ -418,7 +418,7 @@ backgroundOpacity=1.0
 
 ---
 
-## Recipe 5: Menu Style — Light/Pastel Theme
+## Recipe 5: Menu Style, Light/Pastel Theme
 
 A bright, friendly style for slice-of-life or casual games.
 
@@ -462,7 +462,7 @@ backgroundOpacity=1.0
 
 ---
 
-## Recipe 6: Menu Style — With Button Images
+## Recipe 6: Menu Style, With Button Images
 
 Using image assets for menu item backgrounds instead of plain text.
 
@@ -511,7 +511,7 @@ backgroundAsset=assets/ui/menu_bg.png
 
 ---
 
-## Recipe 7: Menu Screen — Save/Load with Slot Previews
+## Recipe 7: Menu Screen, Save/Load with Slot Previews
 
 A save or load screen with thumbnail previews for each save slot.
 
@@ -560,7 +560,7 @@ enable slot preview thumbnails. For other IDs, set `slotPreviewEnabled=true` exp
 
 ---
 
-## Recipe 8: Menu Screen — Settings with Dynamic Values
+## Recipe 8: Menu Screen, Settings with Dynamic Values
 
 The settings screen uses `{value}` placeholders that the runtime fills in.
 
@@ -596,7 +596,7 @@ item.back.action=back
 
 ---
 
-## Recipe 9: Menu Screen — With Inheritance
+## Recipe 9: Menu Screen, With Inheritance
 
 A credits screen that inherits structure from a base submenu.
 
@@ -672,7 +672,7 @@ styles=default,submenu,slot,dark,pastel,fancy
 
 ## Complete Key Reference
 
-### dialogue.layout — Layout Keys
+### dialogue.layout Layout Keys
 
 | Key | Type | Default | Range/Notes |
 |---|---|---|---|
@@ -699,7 +699,7 @@ styles=default,submenu,slot,dark,pastel,fancy
 | `choiceTextXPadding` | double | `20.0` | >= 0 pixels |
 | `nameBoxAutoWidth` | boolean | `false` | When `true`, name box expands to fit speaker name text; `nameBoxWidth` becomes the minimum |
 
-### dialogue.layout — Style Keys
+### dialogue.layout Style Keys
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
@@ -747,7 +747,7 @@ styles=default,submenu,slot,dark,pastel,fancy
 | `characterHeightFactor` | Double | *(none)* | 0.1–3.0 |
 | `characterBaselineY` | Double | *(none)* | -0.5 to 2.0 |
 
-### dialogue.layout — Textbox Action Buttons
+### dialogue.layout Textbox Action Buttons
 
 Inline buttons rendered inside the dialogue text box (e.g., Auto, Skip, Log, Hide).
 Declared using `textBoxButton.ids` and `textBoxButton.<id>.<field>` keys in the same `dialogue.layout` file.

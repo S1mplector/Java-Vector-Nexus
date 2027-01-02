@@ -1,4 +1,4 @@
-# UI By Example — Reactive Overlay Screens
+# UI By Example (Reactive Overlay Screens)
 
 Build a compact shop prompt whose text and buttons reevaluate against live VN state.
 

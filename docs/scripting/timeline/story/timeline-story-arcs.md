@@ -1,4 +1,4 @@
-# Story Map — Arcs & Links DSL
+# Story Map Arcs & Links DSL
 
 Complete reference for the story map DSL that maps narrative arcs, script files, entry labels, clusters, and arc-to-arc links into a visual graph.
 

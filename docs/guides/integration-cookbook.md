@@ -196,7 +196,7 @@ scene "Town" {
 }
 ```
 
-### Java — NPC Interaction Handler
+### Java (NPC Interaction Handler)
 
 For a scene you loaded in Java, attach the bridge once before pushing the scene.
 The Space binding in the town sends `talkToElder`. Your game can check which NPC is
@@ -357,7 +357,7 @@ scene "TownOverworld" {
 }
 ```
 
-### Java — Overworld Bridge
+### Java (Overworld Bridge)
 
 Keep the overworld values in the game controller. Register the `talkToElder` handler from recipe 2 on the overworld too. That conversation
 has its own story state. Its completion event identifies the script that ended.
@@ -491,7 +491,7 @@ game/
 │   └── dungeon_floor2.jes
 ```
 
-### Java — Merged Loading
+### Java (Merged Loading)
 
 ```java
 JesScene2D scene = JesLoader.loadMerged(List.of(
@@ -597,7 +597,7 @@ scene "BossArena" {
 }
 ```
 
-### Java — Phase Transitions
+### Java (Phase Transitions)
 
 Install this handler once on the bridged scene. The boss controller should invoke
 `phaseTwo` once as HP crosses half its maximum. Track the phase in the controller
@@ -641,7 +641,7 @@ narrator: The Dragon King's eyes burned with fury.
 
 ---
 
-## Recipe 8: JesVnBridge — Launching VNS from JES (Full API)
+## Recipe 8: JesVnBridge, Launching VNS from JES (Full API)
 
 The `JesVnBridge` is the runtime bridge that JES scenes use to launch VNS segments. Here's the complete API with examples.
 
@@ -847,8 +847,8 @@ scene.registerCall("init", props -> {
 
 ## Related Docs
 
-- [VNS By Example — JES Integration](vns-by-example/10-jes-and-java-integration.md) — tutorial walkthrough
-- [JES By Example — VNS Bridge](jes-by-example/10-vns-bridge.md) — tutorial walkthrough
+- [VNS By Example (JES Integration)](vns-by-example/10-jes-and-java-integration.md) — tutorial walkthrough
+- [JES By Example (VNS Bridge)](jes-by-example/10-vns-bridge.md) — tutorial walkthrough
 - [VNS ↔ JES Architecture](../scripting/vns/integration/vns-jes-architecture.md) — internal architecture
 - [Java + JES Cross Development](../scripting/vns/integration/java-jes-cross-development.md) — hybrid development
 - [JES Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) — JES-side API reference

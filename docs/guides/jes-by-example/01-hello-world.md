@@ -1,4 +1,4 @@
-# JES By Example — Hello World
+# JES By Example (Hello World)
 
 The simplest possible JES scene: a single text label rendered on screen. This is where every JES journey begins.
 

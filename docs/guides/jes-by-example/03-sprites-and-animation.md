@@ -1,4 +1,4 @@
-# JES By Example — Sprites and Animation
+# JES By Example (Sprites and Animation)
 
 Load images with `Sprite2D` and bring them to life with timeline actions: `move`, `fade`, `scale`, and `wait`.
 
@@ -80,7 +80,7 @@ timeline {
 }
 ```
 
-### `move` — Position Animation
+### `move` (Position Animation)
 
 Moves an entity from its current position to a target position over a duration.
 
@@ -103,7 +103,7 @@ move "hero" { y: 100 dur: 500 }           // vertical only
 move "hero" { x: 600 y: 100 dur: 500 }    // both axes
 ```
 
-### `fade` — Opacity Animation
+### `fade` (Opacity Animation)
 
 Animates an entity's transparency.
 
@@ -117,7 +117,7 @@ fade "hero" { alpha: 0 dur: 400 easing: ease_in_quad }
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name |
 
-### `scale` — Scale Animation
+### `scale` (Scale Animation)
 
 Animates an entity's size multiplier.
 
@@ -132,7 +132,7 @@ scale "hero" { sx: 1.5 sy: 1.5 dur: 300 easing: ease_out_back }
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name |
 
-### `rotate` — Rotation Animation
+### `rotate` (Rotation Animation)
 
 Animates an entity's rotation in degrees.
 
@@ -146,7 +146,7 @@ rotate "logo" { deg: 360 dur: 800 easing: ease_in_out_cubic }
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name |
 
-### `wait` — Timed Pause
+### `wait` (Timed Pause)
 
 Inserts a delay between actions.
 

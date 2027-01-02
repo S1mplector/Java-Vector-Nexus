@@ -6,7 +6,7 @@ JVN has two distinct sequencing DSLs that serve fundamentally different purposes
 
 ## The Two Systems
 
-### 1. Story Map — Narrative Structure
+### 1. Story Map (Narrative Structure)
 
 A DSL for mapping your game's narrative architecture — which scripts exist, how they connect, and how the player can traverse them. Think of it as a **story map**.
 
@@ -24,7 +24,7 @@ link Chapter1:offer_side -> SideQuest:entry_side
 - **Purpose:** Authoring-time planning and validation, not runtime execution
 - **Full reference:** [Story Arcs & Links DSL](../story/timeline-story-arcs.md)
 
-### 2. Animation Timeline — Entity Motion
+### 2. Animation Timeline (Entity Motion)
 
 Keyframe-based animation data that interpolates entity properties, camera properties, advanced visual channels, audio cues, and event cues over time. Think of it as a **choreography system**.
 

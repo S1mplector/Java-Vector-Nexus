@@ -1,4 +1,4 @@
-# VNS By Example — Hello World
+# VNS By Example (Hello World)
 
 VNS (Visual Novel Script) is the language JVN stories are written in. In this chapter you write a script in which a narrator speaks three lines, and you run it.
 
@@ -46,7 +46,7 @@ Every example in this course can be tried in the same file. The images and sound
 
 ## Anatomy of a VNS Script
 
-### `@scenario` — Script Declaration
+### `@scenario` (Script Declaration)
 
 Start each script with a `@scenario` directive. It names the script.
 
@@ -57,7 +57,7 @@ Start each script with a `@scenario` directive. It names the script.
 - Use a short name without spaces that no other script has
 - A script can have only one `@scenario`, and it must come before the other content. Without one, the script is called `untitled`
 
-### `@character` — Character Declaration
+### `@character` (Character Declaration)
 
 Declare each character before the first line they speak:
 
@@ -78,7 +78,7 @@ You can declare multiple characters:
 @character friend "Sakura"
 ```
 
-### `@label` — Story Bookmarks
+### `@label` (Story Bookmarks)
 
 Labels mark positions in the script that can be jumped to:
 
@@ -106,7 +106,7 @@ friend: Me too!
 - Each line waits for the player to advance (click, tap, or Enter)
 - Every line needs a speaker. Text without a colon is an error: `Unrecognized syntax`
 
-### `[end]` — End the Story
+### `[end]` (End the Story)
 
 ```vns
 [end]

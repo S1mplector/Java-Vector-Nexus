@@ -1,4 +1,4 @@
-# UI By Example — A Complete Menu Profile
+# UI By Example (A Complete Menu Profile)
 
 Build the four files that define JVN's main menu: registry, screen, geometry, and presentation.
 

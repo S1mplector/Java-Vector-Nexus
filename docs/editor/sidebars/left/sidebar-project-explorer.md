@@ -1,4 +1,4 @@
-# Sidebar — Project Explorer
+# Sidebar Project Explorer
 
 The file-tree panel for navigating, creating, and managing project files and directories.
 

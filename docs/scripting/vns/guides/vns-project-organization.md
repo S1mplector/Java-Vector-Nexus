@@ -6,7 +6,7 @@ How to structure VNS projects for maintainability as they grow — directory con
 
 ## Directory Structure
 
-### Small Project (1–3 scripts)
+### Small Project (1-3 scripts)
 
 For simple kinetic novels or short demos, a flat structure works:
 
@@ -29,7 +29,7 @@ game/
         └── click.ogg
 ```
 
-### Medium Project (5–20 scripts)
+### Medium Project (5-20 scripts)
 
 Introduce `common/` for shared definitions and group scripts by chapter:
 

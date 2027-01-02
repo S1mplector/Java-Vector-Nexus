@@ -1,4 +1,4 @@
-# JES By Example — Interactive UI
+# JES By Example (Interactive UI)
 
 Build an in-scene settings panel with clickable buttons, a draggable slider, live labels, and Java call handlers.
 

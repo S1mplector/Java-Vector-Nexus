@@ -1,4 +1,4 @@
-# Sidebar — Story Map
+# Sidebar Story Map
 
 Multi-arc story planning tool for VNS projects. Manages narrative arcs, links between them, and visualizes the story graph.
 

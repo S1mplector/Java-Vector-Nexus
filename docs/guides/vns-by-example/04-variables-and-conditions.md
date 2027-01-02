@@ -1,4 +1,4 @@
-# VNS By Example — Variables and Conditions
+# VNS By Example (Variables and Conditions)
 
 Track game state with variables and control story flow with conditional logic — the backbone of any branching narrative.
 

@@ -407,7 +407,7 @@ Custom positions work in `[show]`, `[move]`, `[showpreset]`, `[movepreset]` and 
 
 If you need multiple sprites at the same visual position, prefer display slots (`slot=<id>`) over duplicate `@position` declarations with identical coordinates.
 
-**See also:** [Characters & Sprites — Custom Positions](../presentation/vns-characters.md#custom-positions) for inline `at x,y[,z]` syntax and full examples, and [Character Display Slots](../presentation/vns-display-slots.md) for same-position sprite instances.
+**See also:** [Characters & Sprites (Custom Positions)](../presentation/vns-characters.md#custom-positions) for inline `at x,y[,z]` syntax and full examples, and [Character Display Slots](../presentation/vns-display-slots.md) for same-position sprite instances.
 
 ---
 
@@ -596,7 +596,7 @@ hero: Here we go.
 
 ---
 
-## `@stagepreset` — Stage Lighting Preset
+## `@stagepreset` (Stage Lighting Preset)
 
 Loads a Scene Lighting Studio export (`.stagepreset` file) as a named stage preset available at runtime via the `[stage]` command.
 

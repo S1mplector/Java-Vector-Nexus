@@ -1,4 +1,4 @@
-# VNS By Example — Reactive UI with Facets
+# VNS By Example (Reactive UI with Facets)
 
 Build a story-facing companion card whose text, portrait, meter, visibility, and available actions come from live VNS variables.
 

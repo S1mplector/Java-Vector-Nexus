@@ -76,7 +76,7 @@ Called every frame. Handles:
 9. **Auto-play** — countdown after full text reveal
 10. **Choice nodes** — disable skip/auto at choices
 
-### `processCurrentNode()` — The Command Loop
+### `processCurrentNode()` (The Command Loop)
 
 The core execution engine is an **iterative command loop** that processes nodes until reaching an interactive or blocking node:
 

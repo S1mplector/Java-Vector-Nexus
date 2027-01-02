@@ -1,4 +1,4 @@
-# JES By Example — Physics Bodies
+# JES By Example (Physics Bodies)
 
 Send a ball through a sensor and bounce it off a platform. Both examples draw their own shapes and need no image assets.
 

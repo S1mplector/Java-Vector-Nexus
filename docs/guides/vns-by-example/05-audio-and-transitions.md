@@ -1,4 +1,4 @@
-# VNS By Example — Audio and Transitions
+# VNS By Example (Audio and Transitions)
 
 Set the mood with background music, sound effects, voice clips, and visual transitions between scenes.
 

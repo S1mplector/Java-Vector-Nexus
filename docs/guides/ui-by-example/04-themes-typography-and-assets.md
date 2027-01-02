@@ -1,4 +1,4 @@
-# UI By Example — Themes, Typography, and Assets
+# UI By Example (Themes, Typography, and Assets)
 
 Create a shared visual language that survives dialogue, menus, hover states, localization, and asset failures.
 

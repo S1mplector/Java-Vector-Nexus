@@ -179,9 +179,9 @@ From here on, each page is listed once.
 
 ### Puppeteer
 
-- [Puppeteer tour · Workspace and scene](editor/puppeteer/puppeteer-tour.md)
-- [Puppeteer tour · Motion and timing](editor/puppeteer/puppeteer-tour-motion.md)
-- [Puppeteer tour · Clips, cues and export](editor/puppeteer/puppeteer-tour-tools.md)
+- [Puppeteer tour (Workspace and scene)](editor/puppeteer/puppeteer-tour.md)
+- [Puppeteer tour (Motion and timing)](editor/puppeteer/puppeteer-tour-motion.md)
+- [Puppeteer tour (Clips, cues and export)](editor/puppeteer/puppeteer-tour-tools.md)
 - [Animate a sidestep in Puppeteer](editor/puppeteer/puppeteer-sidestep.md) - an illustrated first animation with breakdowns and Ping-Pong
 - [Puppeteer Editor Guide](editor/puppeteer/puppeteer-editor-guide.md) - using the animation editor, from the first keyframe to export
 - [Puppeteer JES Timeline DSL Reference](editor/puppeteer/puppeteer-jes-dsl.md) - the code that Puppeteer exports

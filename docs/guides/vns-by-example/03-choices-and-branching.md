@@ -1,4 +1,4 @@
-# VNS By Example — Choices and Branching
+# VNS By Example (Choices and Branching)
 
 Give the player meaningful decisions that shape the story. Branch the narrative using choices, jumps, and conditional routing.
 

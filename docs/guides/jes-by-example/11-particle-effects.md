@@ -1,4 +1,4 @@
-# JES By Example — Particle Effects
+# JES By Example (Particle Effects)
 
 Build a magical flare from a burst emitter, then add continuous snow to learn the two main particle-authoring patterns.
 

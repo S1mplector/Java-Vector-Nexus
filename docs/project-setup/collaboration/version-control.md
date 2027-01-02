@@ -4,7 +4,7 @@ JVN includes built-in project version-control tooling for team workflows.
 
 The editor's Version Control panel talks to Git repositories directly through
 [JGit](https://www.eclipse.org/jgit/) — no `git` executable, `gh` CLI, or other external binary is
-required on `PATH`. See [Sidebar — Version Control](../../editor/sidebars/right/sidebar-version-control.md)
+required on `PATH`. See [Sidebar Version Control](../../editor/sidebars/right/sidebar-version-control.md)
 for the full panel reference, including GitHub sign-in and repository creation.
 
 ## Where It Is Integrated
@@ -45,7 +45,7 @@ The panel proactively warns before a few operations that are easy to get wrong:
 - **Checking online when far behind or ahead** — logs a warning once the branch diverges from the
   remote by 15+ snapshots in either direction, as a nudge to sync before the gap grows.
 
-See [Sidebar — Version Control](../../editor/sidebars/right/sidebar-version-control.md#warnings)
+See [Sidebar Version Control](../../editor/sidebars/right/sidebar-version-control.md#warnings)
 for the full list of warning conditions.
 
 ### Danger Zone: Force Pull / Force Push

@@ -1,4 +1,4 @@
-# Sidebar — Storyboard Overlay
+# Sidebar Storyboard Overlay
 
 Ghost storyboard frames over the active JES or VNS preview for staging reference while placing characters, tuning framing, or checking shot continuity against board art.
 

@@ -1,4 +1,4 @@
-# JES By Example — Input Bindings and Call Handlers
+# JES By Example (Input Bindings and Call Handlers)
 
 Make scenes interactive with keyboard input bindings and Java call handlers — the bridge between JES scripts and custom game logic.
 

@@ -1,4 +1,4 @@
-# VNS By Example — Script Structure
+# VNS By Example (Script Structure)
 
 Organize large visual novels with subroutines, includes, multi-file projects, and arc-based navigation.
 

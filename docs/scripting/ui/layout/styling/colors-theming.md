@@ -52,7 +52,7 @@ textBoxColor=#00000000
 
 ## All Color Keys by DSL Type
 
-### dialogue.layout — Textbox Colors
+### dialogue.layout Textbox Colors
 
 | Key | Purpose |
 |-----|---------|
@@ -61,7 +61,7 @@ textBoxColor=#00000000
 | `nameTextColor` | Speaker name text color |
 | `dialogueTextColor` | Dialogue body text color |
 
-### dialogue.layout — Choice Button Colors (4 states)
+### dialogue.layout Choice Button Colors (4 states)
 
 | State | Background | Text | Border |
 |-------|-----------|------|--------|
@@ -72,7 +72,7 @@ textBoxColor=#00000000
 
 That's **12 color keys** for choices alone.
 
-### Menu .style — Item Colors
+### Menu .style Item Colors
 
 | Key | Purpose |
 |-----|---------|
@@ -82,7 +82,7 @@ That's **12 color keys** for choices alone.
 | `itemDisabledColor` | Disabled item text |
 | `itemShadowColor` | Drop shadow color |
 
-### Menu .style — Title, Hints, Background
+### Menu .style Title, Hints, Background
 
 | Key | Purpose |
 |-----|---------|

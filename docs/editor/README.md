@@ -85,9 +85,9 @@ Find instructions for opening projects, editing scripts, running previews and sh
 
 ### Puppeteer
 
-- [Puppeteer tour · Workspace and scene](puppeteer/puppeteer-tour.md)
-- [Puppeteer tour · Motion and timing](puppeteer/puppeteer-tour-motion.md)
-- [Puppeteer tour · Clips, cues and export](puppeteer/puppeteer-tour-tools.md)
+- [Puppeteer tour (Workspace and scene)](puppeteer/puppeteer-tour.md)
+- [Puppeteer tour (Motion and timing)](puppeteer/puppeteer-tour-motion.md)
+- [Puppeteer tour (Clips, cues and export)](puppeteer/puppeteer-tour-tools.md)
 - [Animate a sidestep in Puppeteer](puppeteer/puppeteer-sidestep.md) — illustrated walkthrough of poses, breakdowns and Ping-Pong
 - [Puppeteer Overview](puppeteer/puppeteer.md)
 - [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md)

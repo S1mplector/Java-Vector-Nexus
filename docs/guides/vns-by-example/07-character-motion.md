@@ -1,4 +1,4 @@
-# VNS By Example — Character Motion
+# VNS By Example (Character Motion)
 
 Go beyond static `[show]`/`[hide]` with smooth character slides, global position mode, easing curves, custom positions, and advanced choreography.
 

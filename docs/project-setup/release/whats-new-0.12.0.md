@@ -1,4 +1,4 @@
-# JVN 0.12.0 — Recovery, live editing and game distribution
+# JVN 0.12.0 (Recovery, live editing and game distribution)
 
 ## Ship a game
 

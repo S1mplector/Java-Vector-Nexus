@@ -1,4 +1,4 @@
-# VNS By Example — Characters and Backgrounds
+# VNS By Example (Characters and Backgrounds)
 
 Show character sprites on screen, change their expressions, set background images, and control the visual composition of your scenes.
 

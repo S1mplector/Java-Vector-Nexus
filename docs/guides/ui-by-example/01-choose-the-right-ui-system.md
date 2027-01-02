@@ -1,4 +1,4 @@
-# UI By Example — Choose the Right UI System
+# UI By Example (Choose the Right UI System)
 
 Map an interface idea to the JVN system that owns its lifecycle before writing layout properties.
 

@@ -1,4 +1,4 @@
-# UI By Example — Tooling, Diagnostics, and Shipping
+# UI By Example (Tooling, Diagnostics, and Shipping)
 
 Use JVN's text-first tools and runtime checks to take an interface from first source file to a reviewable release artifact.
 

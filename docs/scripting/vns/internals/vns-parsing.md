@@ -168,7 +168,7 @@ Pattern: `[choice text1 | target1 | text2 | target2 | ...]`
 
 ## Include and Macro Handling
 
-### `@define` — Parser-Time Macros
+### `@define` (Parser-Time Macros)
 
 ```vns
 @define HERO_NAME Yuki
@@ -183,7 +183,7 @@ narrator: ${HERO_NAME} begins the journey.
 - Substitution happens at parse time, before any other processing
 - Macros from included files are available in the including file
 
-### `@include` — File Inclusion
+### `@include` (File Inclusion)
 
 ```vns
 @include common/characters.vns

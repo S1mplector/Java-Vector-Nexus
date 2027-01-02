@@ -1,4 +1,4 @@
-# Sidebar — Inspector
+# Sidebar Inspector
 
 Shows the properties of the entity that is selected in a JES scene, so that you can change them and see the result at once.
 
