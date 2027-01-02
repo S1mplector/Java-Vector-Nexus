@@ -1,217 +1,60 @@
 # Menu Button Layouts
 
-Complete reference for per-button positional layouts — the `.buttonlayout` properties format for placing menu buttons at exact coordinates with custom assets.
+> [!WARNING]
+> The game doesn't read button layout files. The engine has a Java parser for this format, but neither the menus nor the
+> editor use it, so a `.buttonlayout` or `config/menu/buttons/*.properties` file has no effect.
 
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuButtonLayoutSpec.java`
-Loader: `modules/core/src/main/java/com/jvn/core/menu/config/MenuButtonLayoutLoader.java`
+## Placing Buttons Yourself
 
----
-
-## Overview
-
-Button layouts provide **explicit per-button positioning** for menu screens. Instead of relying on the list-based flow of `MenuLayoutSpec`, you can place each button at a specific position with custom dimensions and assets. This is useful for:
-
-- Title screens with custom button artwork at specific positions
-- Non-list-based menu designs (radial, grid, scattered)
-- Resolution-specific button placement
-- Screens with mixed button shapes and sizes
-
----
-
-## File Format
-
-Button layouts use the `.properties` format:
+To give menu buttons exact positions and their own images, set the bounds of the items in the
+[`.menu` file](../../menus/menu-screens.md#item-bounds):
 
 ```properties
-# Header
-menuId=main
-resolution=1920x1080
-menuType=main
+# config/menu/menus/main.menu
+items=new_game,load,quit
 
-# Button IDs
-button.ids=new_game,load,settings,quit
+item.new_game.label=New Game
+item.new_game.action=new_game
+item.new_game.boundsX=0.30
+item.new_game.boundsY=0.35
+item.new_game.boundsWidth=0.40
+item.new_game.boundsHeight=0.10
+item.new_game.bgAsset=assets/ui/title/btn_new.png
+item.new_game.bgSelectedAsset=assets/ui/title/btn_new_hover.png
 
-# Per-button properties
-button.new_game.label=New Game
-button.new_game.boundsX=0.25
-button.new_game.boundsY=0.30
-button.new_game.boundsW=0.50
-button.new_game.boundsH=0.08
-button.new_game.tag=primary
-button.new_game.asset=assets/ui/btn_main.png
-button.new_game.hoverAsset=assets/ui/btn_main_hover.png
-button.new_game.disabledAsset=assets/ui/btn_main_disabled.png
+item.load.label=Continue
+item.load.action=load_menu
+item.load.boundsX=0.32
+item.load.boundsY=0.48
+item.load.boundsWidth=0.36
+item.load.boundsHeight=0.07
 
-button.load.label=Load Game
-button.load.boundsX=0.25
-button.load.boundsY=0.40
-button.load.boundsW=0.50
-button.load.boundsH=0.08
-
-button.settings.label=Settings
-button.settings.boundsX=0.25
-button.settings.boundsY=0.50
-button.settings.boundsW=0.50
-button.settings.boundsH=0.08
-
-button.quit.label=Quit
-button.quit.boundsX=0.25
-button.quit.boundsY=0.60
-button.quit.boundsW=0.50
-button.quit.boundsH=0.08
+item.quit.label=Quit
+item.quit.action=quit
+item.quit.boundsX=0.38
+item.quit.boundsY=0.58
+item.quit.boundsWidth=0.24
+item.quit.boundsHeight=0.07
 ```
 
----
+If you have a button layout file, its keys correspond to these:
 
-## Header Properties
+| Button layout | `.menu` file |
+|---|---|
+| `menuId` | The file name of the menu |
+| `button.ids` | `items` |
+| `button.<id>.label` | `item.<id>.label` |
+| `button.<id>.boundsX`, `boundsY` | `item.<id>.boundsX`, `boundsY` |
+| `button.<id>.boundsW`, `boundsH` | `item.<id>.boundsWidth`, `boundsHeight` |
+| `button.<id>.asset` | `item.<id>.bgAsset` |
+| `button.<id>.hoverAsset` | `item.<id>.bgSelectedAsset` |
+| `button.<id>.disabledAsset` | `item.<id>.bgDisabledAsset` |
+| `resolution`, `menuType`, `button.<id>.tag` | — |
 
-| Property | Default | Description |
-|----------|---------|-------------|
-| `menuId` | `"default"` | Which menu screen this layout targets |
-| `resolution` | `"default"` | Design resolution hint (e.g., `"1920x1080"`) |
-| `menuType` | — | Menu type tag (e.g., `"main"`, `"save"`, `"settings"`) |
+## For Java Code
 
----
-
-## Button IDs
-
-Buttons are declared via a comma-separated `button.ids` list:
-
-```properties
-button.ids=new_game,load,settings,quit
-```
-
-If `button.ids` is omitted, the loader **auto-discovers** button IDs from any `button.<id>.*` keys present in the file.
-
----
-
-## Per-Button Properties
-
-Each button uses the prefix `button.<id>.`:
-
-| Property | Description |
-|----------|-------------|
-| `label` | Display label text |
-| `tag` | Semantic tag (e.g., `"primary"`, `"danger"`) |
-| `boundsX` | Left edge position |
-| `boundsY` | Top edge position |
-| `boundsW` | Width |
-| `boundsH` | Height |
-| `asset` | Normal state image asset path |
-| `hoverAsset` | Hover state image asset path |
-| `disabledAsset` | Disabled state image asset path |
-
-### Coordinate Rules
-
-- Values **≤ 1.0** are treated as **fractions** of the menu viewport
-- Values **> 1.0** are treated as **absolute pixels**
-- Use `hasBounds()` to check if all four bounds are fully defined
-
-### Extras
-
-Any `button.<id>.<key>` property not in the known set is preserved as a per-button **extra**. Extras are accessible at runtime via `ButtonBounds.extras()`. This enables custom metadata without modifying the spec.
-
-```properties
-button.new_game.tooltip=Start a new adventure
-button.new_game.soundEffect=assets/audio/sfx/click.ogg
-```
-
-### Top-Level Extras
-
-Any top-level key not in the known header set (`menuId`, `resolution`, `menuType`, `button.ids`) and not starting with `button.` is preserved as a top-level extra:
-
-```properties
-animationStyle=slide_in
-transitionDuration=300
-```
-
----
-
-## Complete Example: Stylized Title Screen
-
-```properties
-# config/menu/buttons/main_buttons.properties
-menuId=main
-resolution=1920x1080
-menuType=main
-
-button.ids=new_game,continue,gallery,settings,quit
-
-# New Game — large primary button
-button.new_game.label=New Game
-button.new_game.tag=primary
-button.new_game.boundsX=0.30
-button.new_game.boundsY=0.35
-button.new_game.boundsW=0.40
-button.new_game.boundsH=0.10
-button.new_game.asset=assets/ui/title/btn_new.png
-button.new_game.hoverAsset=assets/ui/title/btn_new_hover.png
-
-# Continue — secondary button
-button.continue.label=Continue
-button.continue.boundsX=0.32
-button.continue.boundsY=0.48
-button.continue.boundsW=0.36
-button.continue.boundsH=0.07
-button.continue.asset=assets/ui/title/btn_secondary.png
-button.continue.hoverAsset=assets/ui/title/btn_secondary_hover.png
-button.continue.disabledAsset=assets/ui/title/btn_secondary_disabled.png
-
-# Gallery — small button, left column
-button.gallery.label=Gallery
-button.gallery.boundsX=0.25
-button.gallery.boundsY=0.60
-button.gallery.boundsW=0.22
-button.gallery.boundsH=0.06
-button.gallery.asset=assets/ui/title/btn_small.png
-
-# Settings — small button, right column
-button.settings.label=Settings
-button.settings.boundsX=0.53
-button.settings.boundsY=0.60
-button.settings.boundsW=0.22
-button.settings.boundsH=0.06
-button.settings.asset=assets/ui/title/btn_small.png
-
-# Quit — bottom center
-button.quit.label=Quit
-button.quit.tag=danger
-button.quit.boundsX=0.38
-button.quit.boundsY=0.72
-button.quit.boundsW=0.24
-button.quit.boundsH=0.05
-button.quit.asset=assets/ui/title/btn_quit.png
-button.quit.hoverAsset=assets/ui/title/btn_quit_hover.png
-```
-
----
-
-## Serialization
-
-Button layouts can be serialized back to text for saving:
-
-```java
-String text = MenuButtonLayoutLoader.serialize(spec);
-// Writes formatted properties with comments
-```
-
-Or to a `Properties` object:
-
-```java
-Properties props = MenuButtonLayoutLoader.toProperties(spec);
-```
-
----
-
-## Diagnostics
-
-The loader reports diagnostics for invalid values:
-
-```text
-Invalid double for 'button.new_game.boundsX': abc
-```
-
-Use `parseWithDiagnostics()` to get both the spec and any diagnostic messages:
+A game with its own Java code can use the parser for its own purposes. `MenuButtonLayoutLoader` in
+`com.jvn.core.menu.config` reads the format:
 
 ```java
 MenuButtonLayoutLoader.ParseResult result = MenuButtonLayoutLoader.parseWithDiagnostics(props);
@@ -219,33 +62,28 @@ MenuButtonLayoutSpec spec = result.spec();
 List<String> issues = result.diagnostics();
 ```
 
----
+```properties
+menuId=main
+resolution=1920x1080
+button.ids=new_game
 
-## Authoring bounds
+button.new_game.label=New Game
+button.new_game.tag=primary
+button.new_game.boundsX=0.25
+button.new_game.boundsY=0.30
+button.new_game.boundsW=0.50
+button.new_game.boundsH=0.08
+button.new_game.asset=assets/ui/btn_main.png
+```
 
-Edit button bounds as explicit source values. Start with normalized coordinates for layouts that
-must scale, make one axis change at a time, then run at the target viewport. A screenshot editor or
-image tool can help measure artwork, but store the final numbers only in the `.buttonlayout` source.
-
----
-
-## Relationship to Item Bounds
-
-Button layouts and per-item `boundsX/Y/Width/Height` in `.menu` files serve similar purposes but at different levels:
-
-| Feature | `.menu` item bounds | Button layout |
-|---------|-------------------|---------------|
-| Scope | Per-item in one screen | Standalone file for one screen |
-| Asset support | Per-item `bgAsset` | Per-button `asset`/`hoverAsset`/`disabledAsset` |
-| Resolution | Not resolution-aware | Has `resolution` header |
-| Extras | Per-item extras | Per-button + top-level extras |
-| Authoring | `.menu` properties in Layout Studio | `.buttonlayout` source editor |
-
----
+- Bounds of 1 or less are meant as fractions of the viewport and larger ones as pixels. All four must be set; otherwise
+  they are dropped with a message.
+- Without `button.ids`, the IDs are taken from the keys, in no particular order.
+- Unknown keys are kept as extras, both for the file and for each button.
+- `serialize` and `toProperties` write a layout back.
 
 ## Related Docs
 
-- [Menu Profiles Overview](../../menus/menu-profiles.md)
 - [Menu Screens](../../menus/menu-screens.md)
 - [Menu Layouts](menu-layouts.md)
-- [Menu Styles](../../menus/menu-styles.md)
+- [Assets and Backgrounds](../styling/assets-backgrounds.md)

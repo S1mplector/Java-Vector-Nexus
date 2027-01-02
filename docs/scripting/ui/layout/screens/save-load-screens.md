@@ -1,387 +1,190 @@
 # Save & Load Screen Configuration
 
-Complete guide to configuring save and load menu screens — slot templates, thumbnail previews, placeholder assets, frame overlays, and the save/load item lifecycle.
-
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuItemSpec.java`
-Screen: `modules/core/src/main/java/com/jvn/core/menu/config/MenuScreenSpec.java`
-Loader: `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileLoader.java`
-
----
-
-## Overview
-
-Save and load screens in JVN are standard menu screens with special **template items** that the engine replicates for each save slot. Template items can display inline screenshot thumbnails, save metadata, and custom frame overlays. The save/load lifecycle is fully data-driven through `.menu` files.
-
----
-
-## File Location
-
-```text
-config/menu/menus/save.menu
-config/menu/menus/load.menu
-```
-
-These are regular `.menu` files with save/load-specific features.
-
----
-
-## Template Item IDs
-
-Certain item IDs are recognized as **slot templates** — the engine generates one copy per existing save slot:
-
-| ID | Auto-detected as template |
-|----|--------------------------|
-| `save_slot` | Yes |
-| `slot` | Yes |
-| `entry` | Yes |
-| `new_slot` | Yes |
-| `new_save` | Yes |
-| `new` | Yes |
-
-For any other item ID, set `slotPreviewEnabled=true` explicitly to enable slot preview behavior.
-
----
-
-## Save Screen Configuration
-
-### Basic Save Screen
+The save and load menus list the player's saves. You decide how a row looks; the engine fills in the saves.
 
 ```properties
 # config/menu/menus/save.menu
-titleText=Save Journey
-hintsText=Enter: Save    Esc: Back    Del: Delete    R: Rename
+titleText=Save Game
+hintsText=Enter: Save    Del: Delete    R: Rename    Esc: Back
 layout=slots
 defaultItemStyle=slot
-wrapSelection=true
 
 items=new_slot,save_slot
-
-# "Create New Save" button at the top
-item.new_slot.label=Create New Save
-item.new_slot.style=submenu
+item.new_slot.label=New Save
 item.new_slot.action=save_menu
-
-# Template for each existing save slot
 item.save_slot.action=save_menu
 ```
 
-### Save Screen with Slot Previews
-
-```properties
-# config/menu/menus/save.menu
-titleText=Save Journey
-hintsText=Enter: Save    Esc: Back    Del: Delete    R: Rename
-layout=slots
-defaultItemStyle=slot
-wrapSelection=true
-
-items=new_slot,save_slot
-
-item.new_slot.label=Create New Save
-item.new_slot.style=submenu
-item.new_slot.action=save_menu
-
-item.save_slot.action=save_menu
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_empty.png
-item.save_slot.slotPreviewFrameAsset=assets/ui/slot_frame.png
-item.save_slot.slotPreviewX=10.0
-item.save_slot.slotPreviewY=4.0
-item.save_slot.slotPreviewWidth=120.0
-item.save_slot.slotPreviewHeight=68.0
-```
-
----
-
-## Load Screen Configuration
-
-### Basic Load Screen
-
 ```properties
 # config/menu/menus/load.menu
-titleText=Load Journey
-hintsText=Enter: Load    Esc: Back    Del: Delete    R: Rename
+titleText=Load Game
+hintsText=Enter: Load    Del: Delete    R: Rename    Esc: Back
 layout=slots
 defaultItemStyle=slot
-wrapSelection=true
 
 items=save_slot
-
 item.save_slot.action=load_menu
 ```
 
-### Load Screen with Previews
+Without these files, built-in versions are used.
 
-```properties
-# config/menu/menus/load.menu
-titleText=Load Journey
-hintsText=Enter: Load    Esc: Back    Del: Delete
-layout=slots
-defaultItemStyle=slot
-wrapSelection=true
+## How Rows Are Made
 
-items=save_slot
+| Item ID | Describes |
+|---|---|
+| `save_slot` (or `slot`, `entry`) | Every existing save |
+| `new_slot` (or `new_save`, `new`) | The first row of the save menu, which makes a new save |
 
-item.save_slot.action=load_menu
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_empty.png
-item.save_slot.slotPreviewFrameAsset=assets/ui/slot_frame.png
-item.save_slot.slotPreviewX=8.0
-item.save_slot.slotPreviewY=4.0
-item.save_slot.slotPreviewWidth=130.0
-item.save_slot.slotPreviewHeight=72.0
-```
+- Saves are listed newest first. The row shows the name of the save; a `label` for `save_slot` has no effect.
+- Other items, such as a Back button, aren't shown in these menus. Players go back with Esc.
+- The two menus are opened with the actions `save_menu` and `load_menu`. One menu for both isn't possible.
 
----
+> [!IMPORTANT]
+> Keep `action=save_menu` in the save menu and `action=load_menu` in the load menu. With `noop`, picking a save does
+> nothing.
 
-## Slot Preview Properties
+In the save menu, Enter on an existing save replaces it without asking, and the menu closes after saving.
 
-All slot preview properties use the `item.<id>.` prefix:
+## Pictures
 
-| Property | Type | Description |
+There are two ways to show the picture of a save, and by default both are on.
+
+### In the Row
+
+| Property | Default | Description |
 |----------|------|-------------|
-| `slotPreviewEnabled` | Boolean | Enable inline thumbnail preview |
-| `slotPreviewPlaceholderAsset` | String | Image shown when no save screenshot exists |
-| `slotPreviewFrameAsset` | String | Frame/border overlay drawn on top of the thumbnail |
-| `slotPreviewX` | Double | Thumbnail left position within the item row |
-| `slotPreviewY` | Double | Thumbnail top position within the item row |
-| `slotPreviewWidth` | Double | Thumbnail width |
-| `slotPreviewHeight` | Double | Thumbnail height |
+| `slotPreviewEnabled` | `true` for the IDs above | Whether the row shows a picture |
+| `slotPreviewX`, `slotPreviewY` | right end of the row | Position within the row |
+| `slotPreviewWidth`, `slotPreviewHeight` | fits the row | Size |
+| `slotPreviewFit` | `cover` | `cover` fills the area and cuts off what is too much; `contain` shows the whole picture |
+| `slotPreviewPlaceholderAsset` | — | Image for a save without a picture |
+| `slotPreviewFallbackText` | "No preview" | Text if there is no such image either |
+| `slotPreviewFrameAsset` | — | Image on top of the picture, such as a frame |
 
-### Coordinate Rules
-
-- Slot preview coordinates are in **pixels** relative to the item's bounding rectangle
-- All four position/size values (`X`, `Y`, `Width`, `Height`) must be set together (partial is an error)
-- The preview is clipped to the item bounds
-
-### Placeholder vs. Screenshot
-
-- **Empty slot:** Shows `slotPreviewPlaceholderAsset` (or nothing if unset)
-- **Occupied slot:** Shows the save screenshot thumbnail
-- **Frame overlay:** `slotPreviewFrameAsset` is drawn on top of both
-
----
-
-## Examples
-
-### Example 1: Save Screen with Large Thumbnails
+Positions and sizes are fractions of the row up to 1, and pixels above. Set all four or none. The picture is kept within
+the row, so give the layout a large enough `lineHeight`.
 
 ```properties
-# config/menu/menus/save.menu
-titleText=Save Progress
-hintsText=Enter: Save    Esc: Back    Del: Delete
-layout=slots
-defaultItemStyle=slot
-wrapSelection=true
-
-items=new_slot,save_slot
-
-item.new_slot.label=+ New Save
-item.new_slot.style=submenu
-item.new_slot.action=save_menu
-item.new_slot.icon=assets/ui/icons/plus.png
-
-item.save_slot.action=save_menu
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_placeholder_large.png
-item.save_slot.slotPreviewFrameAsset=assets/ui/slot_frame_gold.png
-item.save_slot.slotPreviewX=4.0
-item.save_slot.slotPreviewY=2.0
-item.save_slot.slotPreviewWidth=180.0
-item.save_slot.slotPreviewHeight=100.0
+item.save_slot.slotPreviewX=0.02
+item.save_slot.slotPreviewY=0.08
+item.save_slot.slotPreviewWidth=0.22
+item.save_slot.slotPreviewHeight=0.84
+item.save_slot.slotPreviewFrameAsset=assets/ui/slot_frame.png
 ```
 
-With a layout that has tall rows:
+The label doesn't make room for a picture on the left. Move it with `textX`, for example `item.save_slot.textX=0.27`.
+
+The row for a new save shows the current background. Switch it off with `item.new_slot.slotPreviewEnabled=false`.
+
+### Beside the List
+
+A larger picture of the selected save, with its date, takes up the right 40% of the screen. The list then has only the left
+60%, which also applies to positions in the layout. To use the whole width:
 
 ```properties
-# config/menu/layouts/slots.layout
-listYStart=0.20
-lineHeight=110
-listWidthFactor=0.60
-textAlign=left
-hintsBottomMargin=30
-titleY=0.10
+item.save_slot.showSidePreview=false
+item.new_slot.showSidePreview=false
 ```
 
-### Example 2: Compact Load Screen (No Thumbnails)
+It is also off if a row has its own [bounds](../../menus/menu-screens.md#item-bounds).
+
+## Pages in the Load Menu
+
+Set `maxVisibleItems` in the layout to divide the saves into pages. Left and Right change the page.
 
 ```properties
-# config/menu/menus/load.menu
-titleText=Load Game
-hintsText=Enter: Load    Esc: Back
-layout=submenu
-defaultItemStyle=submenu
-wrapSelection=true
-
-items=save_slot
-
-item.save_slot.action=load_menu
-item.save_slot.slotPreviewEnabled=false
-```
-
-No thumbnails — the engine just shows the save name/date as text.
-
-### Example 3: Load Screen with Custom Per-Slot Button Art
-
-```properties
-# config/menu/menus/load.menu
-titleText=Load Game
-hintsText=Enter: Load    Esc: Back
-layout=slots
-defaultItemStyle=slot
-wrapSelection=true
-
-items=save_slot
-
-item.save_slot.action=load_menu
-item.save_slot.bgAsset=assets/ui/save_slot_bg.png
-item.save_slot.bgSelectedAsset=assets/ui/save_slot_bg_selected.png
-item.save_slot.bgDisabledAsset=assets/ui/save_slot_bg_empty.png
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_empty.png
-item.save_slot.slotPreviewX=8.0
-item.save_slot.slotPreviewY=6.0
-item.save_slot.slotPreviewWidth=100.0
-item.save_slot.slotPreviewHeight=56.0
-```
-
-### Example 4: Combined Save/Load Screen
-
-A single screen that handles both saving and loading:
-
-```properties
-# config/menu/menus/saveload.menu
-titleText=Save & Load
-hintsText=Enter: Save/Load    Tab: Toggle Mode    Esc: Back
-layout=slots
-defaultItemStyle=slot
-wrapSelection=true
-
-items=new_slot,save_slot,back
-
-item.new_slot.label=Create New Save
-item.new_slot.style=submenu
-item.new_slot.action=save_menu
-
-item.save_slot.action=save_menu
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_empty.png
-item.save_slot.slotPreviewX=8.0
-item.save_slot.slotPreviewY=4.0
-item.save_slot.slotPreviewWidth=120.0
-item.save_slot.slotPreviewHeight=68.0
-
-item.back.label=Back
-item.back.style=submenu
-item.back.action=back
-```
-
-### Example 5: Slot Extras for Custom Metadata
-
-You can attach custom data to slot items using extras:
-
-```properties
-item.save_slot.action=save_menu
-item.save_slot.slotPreviewEnabled=true
-item.save_slot.slotPreviewPlaceholderAsset=assets/ui/slot_empty.png
-item.save_slot.slotPreviewX=8.0
-item.save_slot.slotPreviewY=4.0
-item.save_slot.slotPreviewWidth=120.0
-item.save_slot.slotPreviewHeight=68.0
-
-# Custom extras (preserved, accessible at runtime)
-item.save_slot.showTimestamp=true
-item.save_slot.showPlaytime=true
-item.save_slot.dateFormat=yyyy-MM-dd HH:mm
-```
-
-These extras are preserved in `MenuItemSpec.extras()` and accessible from custom runtime code.
-
----
-
-## Recommended Layout for Save/Load
-
-The built-in `slots` layout is designed for save/load screens:
-
-```properties
-# config/menu/layouts/slots.layout
-listYStart=0.20
-lineHeight=74
-listWidthFactor=0.58
-textAlign=left
-hintsBottomMargin=30
-titleY=0.10
-```
-
-Key considerations:
-- **lineHeight** must be tall enough to contain the slot preview thumbnail plus padding
-- **listWidthFactor** should be wide enough for thumbnail + text side by side
-- **textAlign=left** keeps labels aligned consistently
-
-### Custom Tall Slots
-
-```properties
-# config/menu/layouts/tall_slots.layout
+# config/menu/layouts/load_pages.layout
 extends=slots
-lineHeight=110
-listWidthFactor=0.65
+lineHeight=96
+maxVisibleItems=5
 ```
 
----
+Without it, all saves are in one list, and those that don't fit are below the edge of the screen. The save menu always
+shows one list.
 
-## Recommended Style for Save/Load
+| Property of `save_slot` | Description |
+|---|---|
+| `visibleSlotCount` | Shows empty rows, so that a page always has this many |
+| `fillVisibleSlots` | `false` shows no empty rows in spite of `visibleSlotCount` |
+| `emptySlotCount` | Empty rows while there are no saves |
+
+Empty rows have the disabled look, including `bgDisabledAsset`.
+
+### Page and Favorite Controls
+
+The load menu also has controls for the mouse: arrows and a track for the pages, a star on each row to mark favorites, and
+a button that shows only favorites. They are drawn with these images, which your project has to provide:
+
+| Control | Images in `assets/ui/load/controls/` | Properties for other images |
+|---|---|---|
+| Previous page | `page_turn_left_active.png`, `page_turn_left_inactive.png` | `cycleLeftActiveAsset`, `cycleLeftInactiveAsset` |
+| Next page | `page_turn_right_active.png`, `page_turn_right_inactive.png` | `cycleRightActiveAsset`, `cycleRightInactiveAsset` |
+| Page track | `page_track.png`, `page_selector.png` | `pageTrackAsset`, `pageSelectorAsset` |
+| Only favorites | `favorites_button_active.png`, `favorites_button_inactive.png` | `favoritesButtonActiveAsset`, `favoritesButtonInactiveAsset` |
+| Star on a row | `slot_favorite_icon.png` | `slotFavoriteAsset` |
+
+Move them with `cycleLeftX`, `cycleLeftY`, `cycleLeftWidth` and `cycleLeftHeight`, and likewise with `cycleRight…`,
+`pageTrack…`, `favoritesButton…` and `slotFavorite…`. Stars are placed within the row and the others on the screen.
+`pageSelectorWidth` and `pageSelectorHeight` are relative to the track.
+
+> [!WARNING]
+> Controls without an image are invisible but still react to clicks. If you don't use them, switch them off with
+> `item.save_slot.controlsVisible=false`.
+
+## Cards in a Grid
+
+To arrange saves freely, describe each place on a page as an item of its own. Use IDs other than `save_slot`, `slot` and
+`entry`; the items are then repeated on every page.
 
 ```properties
-# config/menu/styles/slot.style
-extends=submenu
-itemFontSize=20
-itemColor=#C8D0E8
-itemSelectedColor=#FFE8A3
-itemDisabledColor=#505068
+# config/menu/menus/load.menu
+titleText=Load Game
+layout=load_cards
+defaultItemStyle=slot
+items=card_1,card_2
+
+item.card_1.boundsX=0.08
+item.card_1.boundsY=0.25
+item.card_1.boundsWidth=0.40
+item.card_1.boundsHeight=0.45
+item.card_1.slotPreviewEnabled=true
+item.card_1.slotPreviewX=0.03
+item.card_1.slotPreviewY=0.05
+item.card_1.slotPreviewWidth=0.94
+item.card_1.slotPreviewHeight=0.75
+item.card_1.textBaselineY=0.93
+item.card_1.controlsVisible=false
+
+item.card_2.boundsX=0.52
+item.card_2.boundsY=0.25
+item.card_2.boundsWidth=0.40
+item.card_2.boundsHeight=0.45
+item.card_2.slotPreviewEnabled=true
+item.card_2.slotPreviewX=0.03
+item.card_2.slotPreviewY=0.05
+item.card_2.slotPreviewWidth=0.94
+item.card_2.slotPreviewHeight=0.75
+item.card_2.textBaselineY=0.93
+item.card_2.controlsVisible=false
 ```
 
----
+```properties
+# config/menu/layouts/load_cards.layout
+extends=slots
+maxVisibleItems=2
+```
 
-## Runtime Validation Checklist
+`maxVisibleItems` must be the number of cards. This works only in the load menu.
 
-- [ ] Save screen shows "Create New Save" at the top (if configured)
-- [ ] Existing saves appear as slot items below
-- [ ] Each slot shows the correct save name or date
-- [ ] Slot preview thumbnails render (if `slotPreviewEnabled=true`)
-- [ ] Empty slots show the placeholder image
-- [ ] Frame overlay renders on top of thumbnails
-- [ ] Thumbnail position and size are correct within the item row
-- [ ] Selecting a slot on the save screen creates/overwrites the save
-- [ ] Selecting a slot on the load screen loads the save
-- [ ] Delete key removes the save
-- [ ] "Back" navigation returns to the previous screen
-- [ ] Hints text shows the correct key bindings
+## Testing
 
----
-
-## Common Mistakes
-
-**Thumbnail larger than lineHeight:**
-If `slotPreviewHeight` is greater than `lineHeight`, the thumbnail clips. Ensure `slotPreviewY + slotPreviewHeight <= lineHeight`.
-
-**Partial slot preview bounds:**
-Setting only `slotPreviewX` and `slotPreviewY` without `Width` and `Height` triggers the partial bounds warning. All four must be set together.
-
-**Wrong action type:**
-Save screens should use `action=save_menu`; load screens should use `action=load_menu`. Using the wrong one causes the slot to behave incorrectly.
-
-**Template ID not recognized:**
-If your item ID isn't one of the auto-detected names (`save_slot`, `slot`, `entry`, `new_slot`, `new_save`, `new`), you must set `slotPreviewEnabled=true` explicitly.
-
-**Missing placeholder asset:**
-If `slotPreviewPlaceholderAsset` points to a nonexistent file, empty slots show nothing. Check the asset path.
-
----
+- with no saves, one save, and more than one page
+- a save with a long name
+- saving, replacing, renaming and deleting, and returning from both menus to the story
 
 ## Related Docs
 
 - [Menu Screens](../../menus/menu-screens.md)
 - [Menu Layouts](../structure/menu-layouts.md)
-- [Menu Actions & Navigation](../structure/menu-actions.md)
-- [Assets & Backgrounds](../styling/assets-backgrounds.md)
+- [Menu Styles](../../menus/menu-styles.md)
 - [VNS Save System](../../../vns/runtime/vns-save-system.md)

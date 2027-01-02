@@ -1,10 +1,10 @@
 # VNS By Example — Advanced Variables
 
-Go beyond basic set/inc/flag with arithmetic operators, multiplication, division, toggle, persistent cross-save data, and complex expressions.
+Calculate with variables, and remember values across all saves and playthroughs.
 
 **Difficulty:** Advanced
 **Time:** 20 minutes
-**Concepts:** `[mul]`, `[div]`, `[toggle]`, `[persistent]`, arithmetic expressions, operator precedence, save data, runtime variables
+**Concepts:** `[eval]`, `[mul]`, `[div]`, `[toggle]`, `[persistent]`, arithmetic expressions, operator precedence, save data, runtime variables
 
 ---
 
@@ -34,58 +34,55 @@ hero: Let me browse.
 [jump shop]
 
 @label shop
-merchant: You have ${gold} gold. Discount: ${discount_active}
+merchant: You have {gold, number} gold. Discount: ${discount_active}
 
-> Buy Health Potion (100g)
+[menu]
+> Buy Health Potion (100g) -> shop
   [if gold >= 100 goto buy_potion]
   merchant: Not enough gold!
-  [jump shop]
-> Buy Enchanted Armor (500g)
+> Buy Enchanted Armor (500g) -> shop
   [if gold >= 500 goto buy_armor]
   merchant: Not enough gold!
-  [jump shop]
-> Apply Loyalty Coupon (2x gold)
+> Apply Loyalty Coupon (2x gold) -> shop
   [mul gold 2]
-  [hud Gold doubled! Now: ${gold}]
-  [jump shop]
-> Split Gold with Friend
+  [hud Gold doubled! Now: {gold, number}]
+> Split Gold with Friend -> shop
   [div gold 2]
-  [hud Shared gold. Now: ${gold}]
-  [jump shop]
-> Toggle Discount
+  [hud Shared gold. Now: {gold, number}]
+> Toggle Discount -> shop
   [toggle discount_active]
-  [jump shop]
-> Leave
-  [jump leave]
+> Leave -> leave
+[/menu]
 
 @label buy_potion
 [set price 100]
-[if discount_active]
-  [mul price 0.9]
-[endif]
-[dec gold price]
-[inc items_bought]
-[inc total_spent price]
-merchant: Health potion! That'll be ${price} gold.
+[gosub pay]
+merchant: Health potion! That'll be {price, number} gold.
 [jump shop]
 
 @label buy_armor
 [set price 500]
+[gosub pay]
+merchant: Fine choice! {price, number} gold.
+[jump shop]
+
+@label pay
 [if discount_active]
   [mul price 0.9]
 [endif]
-[dec gold price]
+[eval gold = gold - price]
+[eval total_spent = total_spent + price]
 [inc items_bought]
-[inc total_spent price]
-merchant: Fine choice! ${price} gold.
-[jump shop]
+[return]
 
 @label leave
-narrator: Items: ${items_bought} | Spent: ${total_spent} | Remaining: ${gold}
-[persistent inc total_purchases items_bought]
+narrator: Items: ${items_bought} | Spent: {total_spent, number} | Remaining: {gold, number}
+[eval total_purchases = total_purchases + items_bought]
 [persistent store total_purchases]
 [end]
 ```
+
+The discount appears when the player has bought ten items in all playthroughs together.
 
 ---
 
@@ -96,25 +93,24 @@ narrator: Items: ${items_bought} | Spent: ${total_spent} | Remaining: ${gold}
 Multiplies a numeric variable:
 
 ```vns
-[mul gold 2]        # gold *= 2
-[mul score 1.5]     # score *= 1.5
-[mul price 0.9]     # 10% discount
-[mul damage 0]      # zero out
+[mul gold 2]
+[mul price 0.9]
 ```
 
-If the variable doesn't exist, it starts at 0 (so `0 × factor = 0`).
+The second line is a discount of 10%.
+
+If the variable doesn't exist, it starts at 0, and the result is 0.
 
 ### `[div key divisor]`
 
 Divides a numeric variable:
 
 ```vns
-[div gold 2]        # gold /= 2
-[div price 3]       # split three ways
-[div health 1.5]    # reduce by a third
+[div gold 2]
+[div price 3]
 ```
 
-**Division by zero is silently ignored** — the variable keeps its current value.
+After a division by 0, the variable keeps its value.
 
 ### `[toggle key]`
 
@@ -126,13 +122,33 @@ Flips a boolean variable between `true` and `false`:
 [toggle discount_active]
 ```
 
-If the variable is `true`, it becomes `false`, and vice versa. Non-boolean values are coerced.
+---
+
+## Calculating with Variables
+
+`[inc]`, `[dec]`, `[mul]` and `[div]` need a number. They don't accept the name of another variable: `[dec gold price]` subtracts 1. Likewise, `[set hp max_hp]` stores the text `max_hp`.
+
+Use `[eval name = expression]` when a variable is part of the calculation:
+
+```vns
+[eval gold = gold - price]
+[eval hp = max_hp]
+[eval damage = (base_atk + weapon_bonus) * 1.5 - enemy_def]
+```
+
+In an expression, a variable without a value counts as 0.
+
+`[eval]` gives a number with decimals, so `${gold}` shows `70.0`. Write `{gold, number}` in the text to show `70`. Results that aren't whole get two decimals, such as `34.50`.
+
+```vns
+merchant: You have {gold, number} gold left.
+```
 
 ---
 
 ## Arithmetic in Conditions
 
-The condition evaluator supports full arithmetic expressions with correct precedence:
+Conditions can contain the same calculations as `[eval]`:
 
 ### Operators
 
@@ -166,14 +182,13 @@ The condition evaluator supports full arithmetic expressions with correct preced
 
 ### String Concatenation
 
-The `+` operator concatenates strings:
+`+` joins texts:
 
 ```vns
 [set greeting "Hello, "]
 [set name "Yuki"]
-# In conditions: greeting + name == "Hello, Yuki"
 [if greeting + name == "Hello, Yuki"]
-  narrator: String concatenation works!
+  narrator: The texts match.
 [endif]
 ```
 
@@ -185,9 +200,9 @@ The `+` operator concatenates strings:
 [endif]
 
 [if hp + heal_amount > max_hp]
-  [set hp max_hp]
+  [eval hp = max_hp]
 [else]
-  [inc hp heal_amount]
+  [eval hp = hp + heal_amount]
 [endif]
 ```
 
@@ -195,7 +210,7 @@ The `+` operator concatenates strings:
 
 ## Persistent Variables
 
-Persistent variables survive across saves and playthroughs. They're stored in a separate persistent data file.
+Persistent variables keep their value when the player starts a new game or loads an older save. They are stored in their own file, separate from the saves.
 If that file is damaged, the engine keeps it as `persistent.json.corrupt` and continues with the values it can still read.
 
 ### Writing Persistent Data
@@ -210,11 +225,11 @@ If that file is damaged, the engine keeps it as `persistent.json.corrupt` and co
 [persistent clear endings_seen]
 ```
 
-All the same operations as regular variables, prefixed with `[persistent]`.
+These work like the commands for ordinary variables. `[persistent inc]` and `[persistent dec]` also take a number, such as `[persistent inc endings_seen 2]`.
 
 ### Reading Persistent Data
 
-Persistent values are automatically mirrored into session variables as `persistent.<key>`:
+Read a persistent value as `persistent.<key>`:
 
 ```vns
 [if persistent.endings_seen >= 3 goto true_route]
@@ -224,21 +239,23 @@ Persistent values are automatically mirrored into session variables as `persiste
 ### Copying Between Session and Persistent
 
 ```vns
-# Copy persistent → session variable
-[persistent load endings_seen]              # → endings_seen
-[persistent load endings_seen my_count]     # → my_count
+# Copy the persistent value to the variable endings_seen, or to my_count
+[persistent load endings_seen]
+[persistent load endings_seen my_count]
 
-# Copy session variable → persistent
-[persistent store endings_seen]             # endings_seen → persistent
-[persistent store endings_seen my_count]    # my_count → persistent.endings_seen
+# Copy the variable endings_seen, or my_count, to the persistent value
+[persistent store endings_seen]
+[persistent store endings_seen my_count]
 ```
 
 ### Persistent Store Management
 
 ```vns
-[persistent reload]    # reload from disk
-[persistent reset]     # clear all persistent data
+[persistent reload]
+[persistent reset]
 ```
+
+`reload` reads the file again. `reset` deletes all persistent data of the game.
 
 ---
 
@@ -250,16 +267,17 @@ Persistent values are automatically mirrored into session variables as `persiste
 @var base_price = 100
 @var multiplier = 1.0
 
+# Higher price at the weekend
 [if day >= 7]
-  [set multiplier 1.5]    # weekend markup
+  [set multiplier 1.5]
 [endif]
+# Discount with a coupon
 [if has_coupon]
-  [set multiplier 0.8]    # coupon discount
+  [set multiplier 0.8]
 [endif]
 
-[set final_price base_price]
-[mul final_price multiplier]
-merchant: That'll be ${final_price} gold.
+[eval final_price = base_price * multiplier]
+merchant: That'll be {final_price, number} gold.
 ```
 
 ### Experience Scaling
@@ -272,42 +290,46 @@ merchant: That'll be ${final_price} gold.
 @label gain_exp
 [inc exp 30]
 [if exp >= exp_to_next goto level_up]
-narrator: EXP: ${exp} / ${exp_to_next}
+narrator: EXP: {exp, number} / {exp_to_next, number}
 [return]
 
 @label level_up
-[dec exp exp_to_next]
+[eval exp = exp - exp_to_next]
 [inc level]
-[mul exp_to_next 1.5]    # each level requires 50% more
+# Each level requires 50% more
+[mul exp_to_next 1.5]
 [hud Level Up! Now level ${level}]
-narrator: Next level at ${exp_to_next} EXP.
+narrator: Next level at {exp_to_next, number} EXP.
 [return]
 ```
+
+Call it with `[gosub gain_exp]`. Both labels end with `[return]`, so the story continues after the `[gosub]` in either case.
 
 ### New Game Plus
 
 ```vns
-# First playthrough ending
-@label ending
+# The top of the first script
+@label start
+[if persistent.endings_seen >= 1]
+  [hud New Game+ Mode]
+  # Take over half of the gold
+  [persistent load gold]
+  [mul gold 0.5]
+[endif]
+> Begin the story -> chapter_one
+> True Route -> true_route [if persistent.saw_ending_a && persistent.saw_ending_b]
+
+@label true_route
+[goto TrueRoute:start]
+
+@label chapter_one
+narrator: It begins again.
+
+@label ending_a
 [persistent inc endings_seen]
 [persistent flag saw_ending_a]
 [persistent store gold]
 [end]
-
-# Start of any playthrough
-@label start
-[persistent load endings_seen]
-[if persistent.endings_seen >= 1]
-  [hud New Game+ Mode]
-  [persistent load gold]     # carry over gold
-  [mul gold 0.5]             # but only half
-[endif]
-
-[if persistent.saw_ending_a && persistent.saw_ending_b]
-  narrator: A new option appears...
-  > True Route
-    [goto TrueRoute:start]
-[endif]
 ```
 
 ### Score Leaderboard
@@ -316,10 +338,13 @@ narrator: Next level at ${exp_to_next} EXP.
 @label game_over
 narrator: Final score: ${score}
 
-[persistent load high_score]
+# The first time, there is no high score to compare with
+[if !persistent.high_score]
+  [persistent set high_score 0]
+[endif]
+
 [if score > persistent.high_score]
-  [persistent set high_score score]
-  [persistent store high_score]
+  [persistent store high_score score]
   [hud New High Score!]
 [else]
   narrator: High score: ${persistent.high_score}
@@ -333,17 +358,13 @@ narrator: Final score: ${score}
 @var weapon_bonus = 5
 @var buff_multiplier = 1.0
 
-# Apply buff
-[set buff_multiplier 1.5]
+@var enemy_def = 12
 
-# Calculate damage (in conditions)
-[if (base_atk + weapon_bonus) * buff_multiplier > enemy_def]
-  narrator: You deal damage!
-  [set damage base_atk]
-  [inc damage weapon_bonus]
-  [mul damage buff_multiplier]
-  [dec damage enemy_def]
-  narrator: ${damage} damage dealt!
+[set buff_multiplier 1.5]
+[eval damage = (base_atk + weapon_bonus) * buff_multiplier - enemy_def]
+
+[if damage > 0]
+  narrator: {damage, number} damage dealt!
 [else]
   narrator: Your attack was blocked!
 [endif]
@@ -353,121 +374,96 @@ narrator: Final score: ${score}
 
 ## Runtime Variables
 
-Special runtime variables control rendering behavior:
+Some variables change how the game is drawn:
 
 ```vns
 [set ui.characterHeightFactor 1.28]
 [set ui.characterBaselineY 1.42]
 ```
 
-These affect how characters are scaled and positioned on screen.
+The first scales all characters, and the second moves their feet: `1.0` is the bottom edge, and larger values lower the characters. They override the values in `config/ui/dialogue.layout` until you remove them with `[clear ui.characterHeightFactor]`.
 
 ---
 
 ## Full Example: Card Game
+
+`%` is the remainder of a division. With the number of the round, it gives different cards each time without random numbers.
 
 ```vns
 @scenario card_game
 @character narrator ""
 @character dealer "Dealer"
 
-@var hand_value = 0
-@var dealer_value = 0
-@var bet = 0
 @var gold = 500
 @var wins = 0
+@var round = 0
+@var bet = 0
 
 @label start
-[persistent load total_wins]
+[if !persistent.total_wins]
+  [persistent set total_wins 0]
+[endif]
 narrator: Welcome to the card table!
-narrator: Total wins: ${persistent.total_wins} | Gold: ${gold}
+narrator: Wins in all games: {persistent.total_wins, number}
 
 @label new_round
-[if gold <= 0 goto broke]
+[if gold < 50 goto broke]
+[inc round]
+[eval hand_value = 12 + (round * 5) % 7]
+[eval dealer_value = 13 + (round * 3) % 7]
 
-narrator: Gold: ${gold}
-> Bet 50
-  [if gold >= 50]
-    [set bet 50]
-  [else]
-    narrator: Not enough gold.
-    [jump new_round]
-  [endif]
-  [jump deal]
-> Bet 100
-  [if gold >= 100]
-    [set bet 100]
-  [else]
-    narrator: Not enough gold.
-    [jump new_round]
-  [endif]
-  [jump deal]
-> Cash out
-  [jump cash_out]
+narrator: Gold: {gold, number}
+[menu]
+> Bet 50 -> deal
+  [set bet 50]
+> Bet 100 -> deal [if gold >= 100]
+  [set bet 100]
+> Cash out -> cash_out
+[/menu]
 
 @label deal
-[dec gold bet]
-# Simulate random-ish hand values
-[set hand_value 15]
-[inc hand_value wins]          # better hands with more wins
-[set dealer_value 14]
+[eval gold = gold - bet]
+narrator: Your hand: {hand_value, number}. The dealer's cards are hidden.
 
-narrator: Your hand: ${hand_value} | Dealer: ???
-narrator: Bet: ${bet} gold
-
-> Hit (risky — add value)
+[menu]
+> Hit (+5) -> reveal
   [inc hand_value 5]
-  [if hand_value > 21 goto bust]
-  narrator: New hand value: ${hand_value}
-  [jump reveal]
-> Stand
-  [jump reveal]
-> Double Down
-  [if gold >= bet]
-    [dec gold bet]
-    [mul bet 2]
-    [inc hand_value 3]
-    [if hand_value > 21 goto bust]
-    [jump reveal]
-  [else]
-    narrator: Can't afford to double!
-    [jump reveal]
-  [endif]
+> Stand -> reveal
+> Double the bet (+3) -> reveal [if gold >= bet]
+  [eval gold = gold - bet]
+  [mul bet 2]
+  [inc hand_value 3]
+[/menu]
 
 @label reveal
-narrator: Dealer shows: ${dealer_value}
-
+[if hand_value > 21 goto bust]
+dealer: I have {dealer_value, number}, you have {hand_value, number}.
 [if hand_value > dealer_value goto win]
 [if hand_value == dealer_value goto push]
-[jump lose]
-
-@label win
-[mul bet 2]
-[inc gold bet]
-[inc wins]
-[hud You win ${bet} gold!]
+narrator: The dealer wins.
 [jump new_round]
 
-@label lose
-narrator: Dealer wins.
+@label win
+[eval gold = gold + bet * 2]
+[inc wins]
+[hud You win {bet, number} gold!]
 [jump new_round]
 
 @label push
-[inc gold bet]
-narrator: Push — bet returned.
+[eval gold = gold + bet]
+narrator: A draw. You get your bet back.
 [jump new_round]
 
 @label bust
-narrator: Bust! Hand value ${hand_value} exceeds 21.
+narrator: Bust! {hand_value, number} is more than 21.
 [jump new_round]
 
 @label broke
-narrator: You're out of gold. Game over.
-[jump cash_out]
+narrator: You can't pay the next bet.
 
 @label cash_out
-narrator: Final gold: ${gold} | Wins: ${wins}
-[persistent inc total_wins wins]
+narrator: Final gold: {gold, number}. Wins: {wins, number}.
+[eval total_wins = persistent.total_wins + wins]
 [persistent store total_wins]
 [if gold > 500]
   narrator: You came out ahead!
@@ -483,18 +479,17 @@ narrator: Final gold: ${gold} | Wins: ${wins}
 
 ## Key Takeaways
 
-1. `[mul key factor]` multiplies variables; `[div key divisor]` divides (zero-safe)
-2. `[toggle key]` flips booleans between true/false
-3. Conditions support `+`, `-`, `*`, `/`, `%` with correct precedence
-4. `+` on strings does concatenation; other operators coerce to numbers
-5. `[persistent op key ...]` operates on cross-save persistent data
-6. Persistent values are readable as `persistent.<key>` in conditions
-7. `[persistent load/store]` copies between session and persistent maps
-8. Combine arithmetic commands to build dynamic pricing, scaling, and stat systems
+1. `[eval name = expression]` calculates with other variables; `[inc]`, `[dec]`, `[mul]` and `[div]` only take numbers
+2. `{name, number}` shows a number without needless decimals
+3. `[toggle key]` switches between true and false
+4. Conditions support `+`, `-`, `*`, `/`, `%` and parentheses; `+` also joins texts
+5. `[persistent ...]` commands change values that all saves share
+6. Read them as `persistent.<key>`, in conditions and in text
+7. `[persistent load]` and `[persistent store]` copy between ordinary and persistent variables
 
 ---
 
 ## Next
 
-- [JES and Java Integration](10-jes-and-java-integration.md) — launching JES, inline timelines, Java interop
+- [JES and Java Integration](10-jes-and-java-integration.md) — launching JES scenes, inline timelines, Java interop
 - [Back to Index](../vns-by-example.md)

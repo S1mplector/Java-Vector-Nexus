@@ -1,6 +1,8 @@
 # VNS Directives & Declarations
 
-Directives are header-level instructions that configure your script before story content begins. They start with `@` and define characters, assets, variables, macros, and structural metadata.
+Directives start with `@`. They declare characters, pictures, positions, labels and macros, and include other scripts. Most stand at the top of a script; `@label` and `@var` stand where they take effect.
+
+A misspelled directive is an error, unless its line contains a colon: `@charcter x: y` is read as dialogue of a speaker called `@charcter x`. Directive names aren't case sensitive, except `@jimport` and `@bind`.
 
 Parser source: `modules/core/src/main/java/com/jvn/core/vn/script/VnScriptParser.java`
 
@@ -17,7 +19,8 @@ Declares the scenario identity for this script.
 - Optional but recommended.
 - Must appear before any content lines if used.
 - Defaults to `untitled` when omitted.
-- Only one `@scenario` per script (duplicates are parse errors).
+- Only one `@scenario` for a script and everything it includes. A second one is an error, so leave it out of shared files.
+- Saves refer to this ID. Changing it in a released game makes older saves of the script unusable.
 
 **Examples:**
 
@@ -47,6 +50,8 @@ Registers a display name for a speaker ID used in dialogue lines.
   format.
 - Multiple `@character` declarations can exist per script.
 - If a speaker ID is used without a matching `@character`, the raw ID is shown as the display name.
+- Declare a character before its first dialogue line. Lines before the declaration show the raw ID.
+- Unknown options are errors.
 
 **Examples:**
 
@@ -82,7 +87,7 @@ Maps a background ID to an image file path.
 ```
 
 - `id` is used in `[bg]` / `[background]` commands and transitions.
-- `path` is relative to the project asset root.
+- `path` is relative to the project folder. Paths below `assets` or `assets/images` can also leave out that part.
 
 **Examples:**
 
@@ -211,11 +216,11 @@ Registers a named movable group of character layers. Groups make large rigs easi
 @charlayer john mouth_smile assets/characters/john/mouth_smile.png
 
 @chargroup john head pivot=0.5,0.28 $head_base | $eyes_neutral | $mouth_smile
-@chargroup john body_orientation pivot=0.5,1 $body_* | $neck_* | $arm_front_* | $arm_behind_*
+@chargroup john torso pivot=0.5,1 $body_*
 @charpreset john neutral $body_default | $head
 ```
 
-This is equivalent to writing:
+The preset draws the same layers as:
 
 ```vns
 @charpreset john neutral $body_default | $head_base | $eyes_neutral | $mouth_smile
@@ -368,9 +373,9 @@ Defines a named custom position for character placement. Custom positions let yo
 
 - `name` is a unique identifier used in `[show]` and `[move]` commands.
 - `x` is the horizontal screen fraction (`0.0` = left edge, `1.0` = right edge).
-- `y` is the optional vertical screen fraction (`0.0` = top, `1.0` = bottom). Defaults to `0.85` when omitted (standard character baseline).
-- Values are normalized to the game's target resolution.
-- Duplicate names in the same script are parse errors.
+- `y` is where the bottom of the picture is (`0.0` = top, `1.0` = bottom). Without it, the character stands on the usual baseline (`characterBaselineY`, by default the bottom of the screen).
+- Case doesn't matter in names. The names and short forms of the [five predefined positions](vns-commands.md#show-charid-position-expression-layer), such as `left` or `c`, can't be used.
+- Declare a position before the first command that uses it. If a name is declared twice, lines after the second declaration use the new coordinates.
 
 **Examples:**
 
@@ -378,10 +383,10 @@ Defines a named custom position for character placement. Custom positions let yo
 # Character standing on a balcony (slightly left, raised)
 @position balcony 0.3 0.6
 
-# Character at far edge, default vertical baseline
+# Near the left edge, on the usual baseline
 @position doorway 0.1
 
-# Character at a podium (centered, slightly forward)
+# Centered, a bit higher
 @position podium 0.5 0.75
 ```
 
@@ -398,7 +403,7 @@ hero: The view from up here is breathtaking.
 hero: I should head inside.
 ```
 
-Named custom positions work everywhere predefined positions (`center`, `left`, etc.) are accepted — in `[show]`, `[move]`, and `[char ... move/at]` commands.
+Custom positions work in `[show]`, `[move]`, `[showpreset]`, `[movepreset]` and `@displaypreset`. `[char]` commands don't know them and do nothing with such a name; use `at x,y` there.
 
 If you need multiple sprites at the same visual position, prefer display slots (`slot=<id>`) over duplicate `@position` declarations with identical coordinates.
 
@@ -414,9 +419,10 @@ Declares a named jump target in the script.
 @label <name>
 ```
 
-- Label name pattern: `^[A-Za-z_][A-Za-z0-9_.:-]*$`
-- Duplicate labels in the same script are parse errors.
-- Labels are used by `[jump]`, choices (`-> target`), and `[if ... goto ...]`.
+- Names start with a letter or `_`, followed by letters, digits, `_`, `.`, `:` or `-`. Case matters.
+- A label can only exist once in a script with all its includes.
+- Labels are used by `[jump]`, `[gosub]`, choices (`-> target`), and `[if ... goto ...]`. They may stand before or after the line that uses them.
+- `[goto hub:return_point]` looks for a script called `hub`. Use `[jump]` for a label with a colon.
 
 **Legacy form (still accepted):**
 
@@ -444,7 +450,7 @@ narrator: Back at the hub.
 
 ## `@var`
 
-Declares and initializes a variable at parse time.
+Sets a variable when the story reaches this line, exactly like `[set]`.
 
 ```text
 @var key = value
@@ -452,8 +458,9 @@ Declares and initializes a variable at parse time.
 @var flagOnly
 ```
 
-- Emits an equivalent `[set key value]` command at the position it appears.
-- `@var flagOnly` (no value) defaults to `true`, making it a boolean flag.
+- Put spaces around the `=`. `@var score=0` creates a variable called `score=0`.
+- `@var flagOnly` (no value) sets it to `true`.
+- A jump back above the line sets the variable again, and `[load]` into a script runs its `@var` lines too. Use `@var` only for values that should start over there.
 
 **Examples:**
 
@@ -491,7 +498,7 @@ Defines a compile-time macro for text substitution.
 @define KEY "quoted value"
 ```
 
-- Substitutes `${KEY}` tokens in **all subsequent script lines** during parsing.
+- Replaces `${KEY}` in the lines after it, including those of later includes. It doesn't change `@define` and `@include` lines, or the lines inside Java blocks.
 - This is parser-time text replacement (not runtime interpolation).
 - A `${name}` that no `@define` declares is left alone, so runtime variables keep working.
 - Useful for build-level constants like version strings, character name overrides, or path prefixes.
@@ -534,8 +541,9 @@ Includes another VNS file's content at the current position.
 ```
 
 - Requires an include resolver (provided by runtime and editor).
-- Path is resolved relative to the current source file.
-- Include cycles are detected and rejected with a parse error.
+- The path is looked up relative to the folder of the current script first, then from the scripts folder.
+- A script that includes itself, directly or through others, is an error.
+- Labels, macros and positions are shared with the included script, so include a file with labels only once.
 - Useful for shared character declarations, common labels, or reusable dialogue segments.
 
 **Examples:**
@@ -624,15 +632,17 @@ narrator: The cave is dimly lit.
 narrator: Back to normal lighting.
 ```
 
+The path is looked up like that of an `@include`: relative to the script's folder first, then from the scripts folder and the project folder. A missing file is an error when the script is loaded.
+
 ### Stage Preset File Format
 
-Stage preset files are Java `.properties` content with a `.stagepreset` extension. They are exported from Scene Lighting Studio and typically start with VNS handoff metadata:
+Create these files with the [Scene Lighting Studio](../../../editor/sidebars/right/sidebar-image-tint-tool.md) instead of writing them by hand. They are properties files that start with the lines for the script:
 
 ```properties
 # JVN Stage Preset
 # @stagepreset sunset_park config/stage/sunset_park.stagepreset
 # [stage sunset_park]
-jvn.stagePreset.schema=2
+jvn.stagePreset.schema=3
 jvn.stagePreset.id=sunset_park
 jvn.stagePreset.file=sunset_park.stagepreset
 jvn.stagePreset.vnsDeclaration=@stagepreset sunset_park config/stage/sunset_park.stagepreset
@@ -642,26 +652,27 @@ jvn.stagePreset.occluderCount=1
 jvn.stagePreset.responseZoneCount=4
 ```
 
-The loader accepts the ID and source path from the directive. If either is blank in an editor handoff context, it can fall back to `jvn.stagePreset.id` and `jvn.stagePreset.file`.
+The ID in the directive counts, not the one in the file. The other keys hold the color grade of the background (`bg...`) and numbered lists of lights (`light.0...`), shadow casters (`occluder.0...`) and tint zones (`zone.0...`). Values that can't be read are replaced with defaults and reported in the log.
 
-Stage preset files contain:
+---
 
-- **Background grade** — `bgTintColor`, `bgTintStrength`, `bgSaturation`, `bgContrast`, `bgOverlayColor`, `bgOverlayOpacity`
-- **Lights** — `lights` count, then `light.<i>.name`, `light.<i>.shape` (radial/polygon/cone/strip/window/bounce), `light.<i>.layer` (background/character/foreground), `light.<i>.color`, `light.<i>.intensity`, `light.<i>.radius`, `light.<i>.softness`, `light.<i>.silhouette`, `light.<i>.position`, `light.<i>.source`, `light.<i>.group`, `light.<i>.muted`, `light.<i>.locked`, `light.<i>.solo`, `light.<i>.polygon`
-- **Occluders** — `occluders` count, then `occluder.<i>.name`, `occluder.<i>.opacity`, `occluder.<i>.softness`, `occluder.<i>.enabled`, `occluder.<i>.polygon`
-- **Response zones** — `zones` count, then `zone.<i>.name`, `zone.<i>.bounds`, `zone.<i>.surface`, `zone.<i>.depthBias`, `zone.<i>.responseScale`, `zone.<i>.rotation`, `zone.<i>.polygon`
+## `@external`, `@jimport`, `@bind`
 
-Stage preset files are typically created using the **Scene Lighting Studio** editor sidebar, not hand-authored.
+| Directive | Purpose |
+|---|---|
+| `@external <provider> [payload]` | Calls an interop provider when the story reaches the line, such as `@external jes_timeline hero_entrance`. Everything up to the end of the line belongs to the payload. See [Interop & Integration](../integration/vns-interop.md). |
+| `@jimport <path>` | Adds a Java import to the Java blocks after it. See [Commands](vns-commands.md#jimport-custom-java-imports). |
+| `@bind <type>:<name>` | Makes a story variable available in the Java blocks after it. See [Commands](vns-commands.md#bind-variable-bridge). |
 
 ---
 
 ## Directive Ordering Rules
 
 1. `@scenario` must come before any content (if used).
-2. `@define` and `@include` are processed before other directives on each line.
-3. `@character`, `@background`, `@charimg`, `@charlayer`, `@chargroup`, `@charpreset`, `@displaypreset`, `@position`, `@stagepreset` can appear in any order relative to content, but references are resolved when read: declare `@charlayer` before `@chargroup`/`@charpreset`, declare a group before another group or preset uses `$groupId`, and declare `@displaypreset` before `[showpreset]`, `[movepreset]`, or `[hidepreset]` uses it.
-4. `@var` can appear anywhere — it emits a set command at that position.
-5. `@label` must be unique within the script (including included files).
+2. `@define` affects only the lines after it.
+3. `@background`, `@charimg` and `@stagepreset` may stand anywhere in the script.
+4. These must come before the line that uses them: `@character` before the character's dialogue, `@position` before `[show]` and `[move]`, `@charlayer` before `@chargroup` and `@charpreset`, a group before another group or preset uses `$groupId`, and `@displaypreset` before `[showpreset]`, `[movepreset]` or `[hidepreset]`.
+5. `@var` takes effect where it stands.
 
 **Recommended ordering:**
 

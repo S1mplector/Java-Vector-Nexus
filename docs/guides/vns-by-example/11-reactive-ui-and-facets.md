@@ -16,7 +16,7 @@ The player can inspect a companion card at any time. A normal `show` displays th
 config/
 └── facets/
     └── companion_card.facet
-game/
+scripts/
 └── story/
     └── companion-demo.vns
 ```
@@ -36,10 +36,7 @@ x=0.18
 y=0.14
 width=0.64
 height=0.58
-modal=true
 dim=true
-dismiss=false
-call=true
 returnKey=screen.return.companion_card
 
 nodes=content,portrait,name,relationship_label,relationship,warning
@@ -105,13 +102,15 @@ button.leave.action=return
 button.leave.target=leave
 ```
 
-The `nodes` list controls paint order. The group comes first, followed by its children. Node coordinates are normalized to their parent: `0.0` is the near edge and `1.0` is the far edge.
+The `nodes` list controls paint order. The group comes first, followed by its children. Node coordinates are fractions of their parent: `0.0` is the left or top edge and `1.0` is the right or bottom edge.
+
+The file leaves out `modal`, `dismiss` and `call`. That way, the command decides: `[screen call]` blocks the story behind the card, and `[screen show]` doesn't.
 
 ---
 
 ## 2. Drive It from VNS
 
-Create `game/story/companion-demo.vns`:
+Create `scripts/story/companion-demo.vns`:
 
 ```vns
 @scenario companion_demo
@@ -154,6 +153,8 @@ mc: Let me check our plan.
 
 [end]
 ```
+
+Run the script. The card appears while Mara speaks the first line, disappears when you advance, and opens again. This time the story waits until you choose **Invite** or **Close**. Change `relationship_ratio` to `0.3` and run it again: the warning appears, and **Invite** is disabled.
 
 The file ID is the filename without `.facet`. Therefore `[screen call companion_card]` discovers `config/facets/companion_card.facet` automatically.
 

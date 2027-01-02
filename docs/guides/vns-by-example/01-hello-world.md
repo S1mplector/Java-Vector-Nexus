@@ -1,8 +1,6 @@
 # VNS By Example — Hello World
 
-VNS (Visual Novel Script) is a domain-specific language for creating visual novels. It's designed to be simple and easy to learn, while still being powerful enough to create complex stories.
-
-Below is the simplest possible VNS script: a narrator speaks, and the story ends.
+VNS (Visual Novel Script) is the language JVN stories are written in. In this chapter you write a script in which a narrator speaks three lines, and you run it.
 
 **Difficulty:** Beginner
 **Time:** 5 minutes
@@ -25,11 +23,24 @@ narrator: Press the screen or hit Enter to advance.
 
 ## Run It
 
+You need a project. If you don't have one, create a **Writing Project** as described in [Getting Started](../getting-started.md#step-3-create-a-new-project).
+
+1. Open `scripts/story/prologue.vns` in the editor.
+2. Replace its contents with the script above and save.
+3. Press **Run** next to the project name in the Project Explorer.
+4. Choose **Start New Game** on the title screen.
+
+You now see a dialogue box with the speaker name "Narrator". Press Enter or click to advance. After the third line, the word "End" appears in the middle of the screen. Press Esc for the pause menu, or close the window.
+
+You can also start the game from a terminal in the JVN folder. `--assets` takes the full path of your project:
+
 ```bash
-./gradlew :runtime:run --args='scripts/hello.vns'
+./jvnw runtime --args='--assets /path/to/MyProject --script scripts/story/prologue.vns'
 ```
 
-You should see a dialogue box with the Narrator speaking three lines, then the scenario ends.
+If the game doesn't start, look at the **VNS Diagnostics** panel. It lists each line that the parser can't read.
+
+Every example in this course can be tried in the same file. The images and sounds in the examples are placeholders: use files from your own `assets/` folder instead.
 
 ---
 
@@ -37,19 +48,18 @@ You should see a dialogue box with the Narrator speaking three lines, then the s
 
 ### `@scenario` — Script Declaration
 
-Every VNS file must begin with a `@scenario` directive. This is the most primitive of the directives. 
+Start each script with a `@scenario` directive. It names the script.
 
 ```vns
 @scenario hello
 ```
 
-- The name is used internally for identification, save data, and arc navigation
-- It should be a short, unique identifier (lowercase, no spaces)
-- One `@scenario` per file
+- Use a short name without spaces that no other script has
+- A script can have only one `@scenario`, and it must come before the other content. Without one, the script is called `untitled`
 
 ### `@character` — Character Declaration
 
-Before a character can speak, they must be declared:
+Declare each character before the first line they speak:
 
 ```vns
 @character narrator "Narrator"
@@ -58,7 +68,7 @@ Before a character can speak, they must be declared:
 | Part | Description |
 |------|-------------|
 | `narrator` | Internal ID used in dialogue lines |
-| `"Narrator"` | Display name shown in the name plate |
+| `"Narrator"` | Display name shown in the name box. The quotes are required |
 
 You can declare multiple characters:
 
@@ -77,7 +87,8 @@ Labels mark positions in the script that can be jumped to:
 ```
 
 - Labels are referenced by `[jump]`, `[goto]`, `[if ... goto]`, and other flow commands
-- The first label in a script is where playback begins by default
+- A new game begins at the top of the script, not at a particular label. `start` is only the usual name for the first one
+- Each label name can be used once per script
 - Names should be lowercase with underscores: `chapter1_start`, `good_ending`, etc.
 
 ### Dialogue Lines
@@ -90,10 +101,10 @@ hero: I have something to say.
 friend: Me too!
 ```
 
-- The character ID must match a declared `@character`
+- The ID before the colon should match a declared `@character`. If it doesn't, the ID itself is shown as the name
 - The text after the colon is displayed in the dialogue box
 - Each line waits for the player to advance (click, tap, or Enter)
-- Lines without a colon are treated as narrator/continuation text
+- Every line needs a speaker. Text without a colon is an error: `Unrecognized syntax`
 
 ### `[end]` — End the Story
 
@@ -101,7 +112,7 @@ friend: Me too!
 [end]
 ```
 
-Terminates the scenario. The runtime returns to the main menu or exits, depending on configuration.
+Ends the story. The screen shows "End" until the player leaves. To return to the title screen instead, use `[mainmenu]`.
 
 ---
 
@@ -111,8 +122,8 @@ VNS has two syntax forms:
 
 | Form | Syntax | When It Runs |
 |------|--------|--------------|
-| **Directives** | `@keyword args` | At parse time — declares metadata |
-| **Commands** | `[command args]` | At runtime — performs actions |
+| **Directives** | `@keyword args` | When the script is loaded. They declare characters, images and labels |
+| **Commands** | `[command args]` | When the story reaches the line |
 
 Examples:
 - `@character hero "Yuki"` — **directive** (declares a character at parse time)
@@ -124,7 +135,7 @@ Examples:
 
 ## Comments
 
-Lines starting with `#` are comments (ignored by the parser):
+Lines that start with `#` are comments, which the parser ignores:
 
 ```vns
 # This is a comment
@@ -133,9 +144,11 @@ Lines starting with `#` are comments (ignored by the parser):
 
 # Introduction
 @label start
-narrator: Hello!   # inline comments also work
+narrator: Hello!
 [end]
 ```
+
+Give a comment its own line. After a dialogue line, `# ...` is shown to the player as part of the text. After a command, it is an error.
 
 ---
 
@@ -196,13 +209,13 @@ narrator: And this is the end.
 
 ## Key Takeaways
 
-1. Every VNS file starts with `@scenario name`
+1. Start a script with `@scenario name`
 2. Characters are declared with `@character id "Display Name"`
 3. Dialogue uses `characterId: text` syntax
 4. `@label name` marks jump targets
 5. `[end]` terminates the scenario
-6. Directives (`@`) run at parse time; commands (`[]`) run at runtime
-7. Comments start with `#`
+6. Directives start with `@`, commands are in `[ ]`
+7. Comments start with `#` and have a line of their own
 
 ---
 

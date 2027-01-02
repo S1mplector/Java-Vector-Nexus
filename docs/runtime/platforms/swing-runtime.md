@@ -1,16 +1,19 @@
 # Swing Desktop Runtime
 
 **Module:** `modules/swing/`  
-**Status:** Supported secondary desktop renderer
+**Status:** Secondary desktop renderer for 2D scenes; can't show menus or stories
 
 Swing is an alternate AWT/Swing window and `Blitter2D` path for JVN's Java 21
-desktop runtime. It is useful for compatibility testing and `Scene2D` content.
-JavaFX remains the primary and most complete runtime.
+desktop runtime. It draws JES scenes and other `Scene2D` content.
 
-Run a project with Swing:
+> [!WARNING]
+> Swing can't draw the main menu, stories, overlays or the phone. A game that starts normally only shows "JVN Swing - No
+> compatible scene loaded". Use JavaFX, the default, for visual novels.
+
+Open a JES scene with Swing:
 
 ```bash
-./jvnw runtime -- --assets /path/to/game --ui swing
+./jvnw runtime --assets /path/to/game --jes scripts/arcade.jes --ui swing
 ```
 
 ## Implemented Surface
@@ -25,9 +28,8 @@ Run a project with Swing:
 ## Constraints
 
 - Swing uses the repository's Java 21 toolchain; it is not a Java 8 build.
-- The Swing registry is smaller than JavaFX's runtime renderer registry. In
-  particular, JavaFX remains the supported path for the complete VN/menu/phone
-  presentation stack.
+- Scenes of a JES game that start a story with `startVns` can't show it.
+- `renderWidth` and `renderHeight` of the project aren't used. The canvas has the window's `width` and `height`.
 - Desktop packaging is shared with the normal runtime. There is no separate
   `swing-runtime` module or Swing-specific distribution task.
 - Test actual game flows before choosing Swing for a release.

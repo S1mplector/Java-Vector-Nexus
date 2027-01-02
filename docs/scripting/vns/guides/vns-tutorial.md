@@ -200,10 +200,10 @@ narrator: The town square. Three paths lead in different directions.
 @label hub
 narrator: Where do you want to go?
 
-> Visit the library [if !has_map] -> library
-> Explore the garden [if !has_key] -> garden
-> Talk to the old man [if !talked_to_old_man] -> old_man_scene
-> Go to the tower [if has_key && has_map] -> tower_entrance
+> Visit the library -> library [if !has_map]
+> Explore the garden -> garden [if !has_key]
+> Talk to the old man -> old_man_scene [if !talked_to_old_man]
+> Go to the tower -> tower_entrance [if has_key && has_map]
 > Look around -> look_around
 
 # ─── Library ───

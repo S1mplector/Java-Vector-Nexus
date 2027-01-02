@@ -226,8 +226,7 @@ narrator: Welcome, ${playerName}.
 hero: Let's begin.
 
 > Play minigame -> minigame
-> Skip ahead [if debug] -> ending
-
+> Skip ahead -> ending [if debug]
 @label minigame
 [jes push game/minigames/aim.jes label after_game with stage=1]
 

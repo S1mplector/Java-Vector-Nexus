@@ -1,465 +1,374 @@
 # Interop Guide
 
-Interop is how VNS scripts, JES scenes, and Java code coordinate behavior at runtime.
+Interop is how stories (VNS), scenes (JES), menus and Java code work together in a running game. This page lists every
+command provider and what it does.
 
-Primary classes:
-- `modules/core/src/main/java/com/jvn/core/vn/DefaultVnInterop.java`
-- `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java`
+- `modules/core/src/main/java/com/jvn/core/vn/DefaultVnInterop.java` has the providers that always exist.
+- `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java` adds those that need a running game.
+
+For the syntax of story commands, see the [VNS Commands Reference](../../scripting/vns/language/vns-commands.md).
 
 ## Command Routing Model
 
-When VNS parser sees `[call <provider> <payload>]` (or shorthand forms like `[jes ...]`), it emits a `VnExternalCommand`.
+`[call <provider> <payload>]` sends a command to a provider. This long form works for every provider on this page. Most
+commands also have a short form, such as `[set score 5]` for `[call var set score 5]`.
 
-At runtime:
+When the story reaches the command, the provider receives the payload and returns one of three results:
 
-1. `VnScene` reaches that node.
-2. active `VnInterop` receives provider + payload.
-3. interop returns `advance` or `stay` depending on whether control flow already moved.
+| Result | What the story does |
+| --- | --- |
+| `advance` | Goes on with the next step at once |
+| `stay` | Goes on at the position to which the command has moved it, for example after a jump |
+| `block` | Stops until something else moves it on |
+
+A provider name that doesn't exist shows the command as a HUD message, and the story goes on.
+
+> [!NOTE]
+> Write comments on a line of their own. Text after a command on the same line is a syntax error.
 
 ## Default Providers (`DefaultVnInterop`)
 
 ### `hud`
 
-- Shows a temporary HUD message for 2 seconds.
-- Example: `[hud Saved!]`
+Shows a message for 2 seconds: `[hud Saved!]`
 
 ### `java`
 
-- Reflection call to a **public static** method.
-- Syntax: `[java fully.qualified.Class#method arg1 arg2 ...]`
-- **Security restriction**: only classes under `com.jvn.*` are allowed.
-- Argument coercion: `true`/`false` → boolean, numeric → int/double, quoted strings preserve spaces, everything else → string.
-- Return value is shown as a HUD message.
+Calls a **public static** method and shows what it returns as a HUD message.
 
 ```vns
-[java com.jvn.game.GameUtils#addScore 100]
-[java com.jvn.game.Debug#logEvent "chapter start"]
+[java com.jvn.mygame.GameUtils#addScore 100]
+[java com.jvn.mygame.Debug#logEvent "chapter start"]
 ```
+
+- The class must be in `com.jvn` or a package below it. Other classes are refused with an error.
+- `true` and `false` become booleans and numbers become int or double. Everything else is text. Use quotes for text with spaces.
+
+Java blocks inside a script (`[java]`, `[init java]`, `$`) are described in
+[VNS Interop & Integration](../../scripting/vns/integration/vns-interop.md). They need a full JDK when the game runs.
 
 ### `var`
 
-State variable operations:
+| Command | Effect |
+|-----------|--------|
+| `[set key value]` | Sets a variable to a number, a boolean or a text |
+| `[inc key 2]`, `[dec key 2]` | Adds or subtracts; 1 if no number is given |
+| `[mul key 2]`, `[div key 2]` | Multiplies or divides. Dividing by 0 logs a warning and keeps the value. |
+| `[flag key]`, `[unflag key]` | Sets `true` or `false` |
+| `[toggle key]` | Switches between `true` and `false` |
+| `[clear key]` | Removes the variable |
 
-| Operation | Syntax | Description |
-|-----------|--------|-------------|
-| `set` | `[set key value]` | Set variable to value (auto-typed: int/double/boolean/string) |
-| `inc` | `[inc key [delta]]` | Increment by delta (default 1). Auto-converts to int if result is whole |
-| `dec` | `[dec key [delta]]` | Decrement by delta (default 1) |
-| `mul` | `[mul key factor]` | Multiply by factor |
-| `div` | `[div key divisor]` | Divide by divisor (division by zero is silently ignored) |
-| `flag` | `[flag key]` | Set variable to `true` |
-| `unflag` | `[unflag key]` | Set variable to `false` |
-| `toggle` | `[toggle key]` | Flip boolean between `true` and `false` |
-| `clear` | `[clear key]` | Remove variable entirely |
+### `eval`
+
+Calculates an expression: `[eval total = price * 3 + tax]`
+
+### `persistent`
+
+Values shared by all saves of the game, in `persistent.json`. `[persistent set ending_a true]` accepts `set`, `inc`, `dec`,
+`flag`, `unflag`, `toggle`, `clear`, `load`, `store`, `reload` and `reset`.
 
 ### `cond`
 
-- Conditional jump logic using `VnConditionEvaluator`.
-- Two accepted forms:
-  - `[cond if <expr> goto <label>]`
-  - `[cond <expr> goto <label>]` (bare form, `if` optional)
-- Returns `stay` if jump occurs, `advance` otherwise.
+Jumps if a condition is true: `[if score > 3 goto good_end]`
+
+A condition that can't be read, or a label that doesn't exist, never stops the story. It goes on with the next step.
 
 ### `settings`
 
-Live settings changes, applied immediately:
+Changes the player's settings at once:
 
 ```vns
-[settings textspeed 20]               # text reveal speed (ms/char)
-[settings autodelay 1500]              # auto-advance delay (ms)
-[settings volume bgm 0.5]              # BGM volume (0.0–1.0)
-[settings volume sfx 0.6]              # SFX volume
-[settings volume voice 0.8]            # Voice volume
-[settings display_width 1280]          # screen width (320–7680)
-[settings display_height 720]          # screen height (180–4320)
-[settings auto_fit_resolution true]    # auto-fit to player's screen
+[textspeed 20]
+[autodelay 1500]
+[volume bgm 0.5]
+[volume sfx 0.6]
+[volume voice 0.8]
 ```
 
-Volume changes are applied immediately to all currently playing tracks on that channel. Display settings take effect at the next frame or when the settings scene exits. See [Display & Resolution Settings](../systems/display-settings-guide.md) for implementation details.
+Text speed is in milliseconds per character, and the delay in milliseconds. Volumes go from 0 to 1. The short forms
+stand for `[call settings textspeed 20]` and so on. `[settings]` without a payload opens the settings menu and accepts no
+arguments. Other settings can't be changed from a story.
 
 ### `save`
 
-- `[save]` — quick save; shows "Saved" or "Save failed" HUD message.
-- `[save auto]` — autosave into the rotating autosave slots, leaving the quick save alone; shows the same messages.
-- `[save quickload]` — quick load; shows "Loaded" or "No quick save" HUD message.
+| Command | Effect |
+| --- | --- |
+| `[save]` | Quick save |
+| `[quickload]` | Loads the quick save |
+| `[call save auto]` | Saves to the next autosave slot and leaves the quick save alone |
+
+A HUD message tells whether it worked, and otherwise why not.
 
 ### `mode`
 
-Runtime mode control for skip, auto-play, and dialogue presentation:
+Skip mode, auto-play and the form of the dialogue:
 
 ```vns
-[mode skip]              # toggle skip mode
-[mode skip on]           # enable (also accepts: true, 1)
-[mode skip off]          # disable (also accepts: false, 0)
-[mode auto]              # toggle auto-play
-[mode auto on]           # enable auto-play (disables skip)
-[mode dialogue standard] # standard ADV textbox
-[mode dialogue nvl]      # NVL stacked dialogue panel
-[mode dialogue bubble]   # speech-bubble dialogue
-[mode nvl on]            # enable NVL mode
-[mode nvl off]           # return to standard textbox
-[mode bubble on]         # enable bubble mode
-[mode bubble off]        # return to standard textbox
-```
-
-Enabling skip disables auto-play, and vice versa.
-
-Dialogue presentation modes are stored in `ui.dialogueMode`. `standard` is the default ADV textbox, which is useful at the top of standalone scripts or tutorials that should not inherit NVL/bubble state from a previous scene. `dialogue`, `presentation`, and `say` are equivalent selectors:
-
-```vns
+[mode skip]
+[mode skip on]
+[mode auto off]
+[mode dialogue nvl]
+[mode dialogue bubble]
 [mode dialogue standard]
-[mode presentation standard]
-[mode say standard]
 ```
 
-Supported dialogue mode tokens:
+- `skip` and `auto` accept `on`, `off` and `toggle`, which is the default. Switching one on switches the other off.
+- `dialogue` accepts `standard`, `nvl` and `bubble`. `[mode presentation …]` and `[mode say …]` mean the same. `normal`, `say` and
+  `adv` stand for `standard`, as does any unknown name.
+- `[mode nvl on]` and `[mode bubble on]` switch a form on, and `off` returns to the standard textbox.
 
-- `standard`, `normal`, `say`, `adv` -> standard textbox
-- `nvl` -> NVL stacked dialogue
-- `bubble` -> speech-bubble dialogue
+The form stays active until it is changed, also in the next script. Begin scripts that need the normal textbox with
+`[mode dialogue standard]`.
 
-Boolean subcommands accept `on`, `off`, `true`, `false`, `1`, and `0`; `nvl` and `bubble` also accept `toggle`.
+`standard` still uses the textbox images from `config/ui/dialogue.layout`. These variables turn parts of the project's design
+off:
 
-`[mode dialogue standard]` selects the standard ADV presentation, but it still uses the project's configured textbox asset if `textBoxAsset` is set in `config/ui/dialogue.layout`. To force the built-in filled textbox at runtime, set the textbox asset mode before dialogue starts:
-
-```vns
-[mode dialogue standard]
-[set ui.dialogueUi default]
-[set ui.textBoxAsset default]
-```
-
-`ui.dialogueUi=default` disables custom dialogue skin behavior for standard dialogue: custom textbox/namebox images, custom textbox action buttons, custom dialogue/name text colors and fonts, and custom dialogue clipping. This is the broad override used by tutorial scripts and detached previews.
-
-`ui.textBoxAsset` values `default`, `builtin`, `solid`, `fill`, `none`, `off`, `false`, `0`, and `no` only disable custom textbox and narration textbox images. Any other value leaves the configured assets enabled. The boolean alias `ui.textBoxAssetEnabled` can also be set directly:
-
-```vns
-[set ui.textBoxAssetEnabled false]
-```
-
-Custom textbox action buttons can be disabled without changing text styling:
-
-```vns
-[set ui.textBoxButtons off]
-```
+| Command | Effect |
+| --- | --- |
+| `[set ui.dialogueUi default]` | No custom images, buttons, fonts, colors or clipping for standard dialogue |
+| `[set ui.textBoxAsset default]` | Only the textbox images are turned off. `builtin`, `solid`, `fill`, `none`, `off`, `false`, `0` and `no` work too. |
+| `[set ui.textBoxButtons off]` | Only the custom textbox buttons are turned off |
 
 ### `ui`
 
-UI visibility and audio visualizer controls:
+`[ui]` hides or shows the interface. `[ui hide]`, `[ui show]` and `[ui toggle]` are explicit forms.
+
+`[ui viz …]` or `[ui visualizer …]` controls the audio visualizer:
 
 ```vns
-[ui]                     # toggle UI hidden
-[ui hide]                # hide UI (alias: on)
-[ui show]                # show UI (alias: off)
-[ui toggle]              # toggle
+[ui viz on bars=32]
+[ui viz set color=#7de2ff glow=off]
+[ui viz off]
 ```
 
-**Audio visualizer** subcommand (`visualizer` or `viz` alias):
+`on`, `off` and `toggle` switch it. `set` changes options without switching it. `reset` restores the default options, and `status`
+shows the current ones as a HUD message.
 
-```vns
-[ui visualizer]               # toggle visualizer
-[ui viz on]                   # show (also: show, true, 1, yes)
-[ui viz off]                  # hide (also: hide, false, 0, no)
-[ui viz on bars=32]           # show with 32 bars
-[ui viz on bars 64]           # alternative syntax
-[ui viz on 48]                # bare number also accepted
-[ui viz set color=#7de2ff]    # configure without toggling
-[ui viz bars=24 glow=off]     # config-only shorthand
-[ui viz set style=minimal]    # styles: dynamic, minimal
-[ui viz set z=-15]            # render behind center/right sprites
-[ui viz status]               # HUD summary: on/off, bars, style, spectrum status
-[ui viz reset]                # clear stored visualizer tuning, keep enabled state
-```
+| Option | Values | Default |
+| --- | --- | --- |
+| `bars` | 8 to 96 | 48 |
+| `color`, `accent` | CSS color or `auto` | `auto` |
+| `alpha` | 0.1 to 1 | 0.86 |
+| `glow` | `on`, `off` | `on` |
+| `style` | `dynamic`, `minimal` | `dynamic` |
+| `height` | 0.2 to 1, part of the space above the textbox | 0.84 |
+| `z` or `z-index` | Order among the characters | -100 |
 
-Supported visualizer options:
-
-- `bars=<int>`: clamp to `8..96` (default `48`)
-- `color=<css-color|auto>`: base color, `auto` enables animated hue cycling
-- `accent=<css-color|auto>`: highlight/peak color
-- `alpha=<0.1..1.0>`: overall overlay opacity
-- `glow=<on|off>`: soft glow and beat flash
-- `style=<dynamic|minimal>`: animated Simp3-style bars vs reduced styling
-- `height=<0.2..1.0>`: fraction of the space above the textbox used by the visualizer
-- `z=<int>` / `z-index=<int>`: layer order relative to character sprites (default `-100`)
-
-The visualizer state is stored in:
-
-- `ui.audioVisualizer`
-- `ui.audioVisualizerBars`
-- `ui.audioVisualizerColor`
-- `ui.audioVisualizerAccent`
-- `ui.audioVisualizerAlpha`
-- `ui.audioVisualizerGlow`
-- `ui.audioVisualizerStyle`
-- `ui.audioVisualizerHeight`
-- `ui.audioVisualizerZ`
+The options are kept in variables such as `ui.audioVisualizerBars`, so they are part of saves.
 
 ### `history`
 
-History overlay controls:
-
-```vns
-[history]                # toggle overlay
-[history show]           # show overlay
-[history hide]           # hide overlay
-[history toggle]         # toggle
-[history scroll 5]       # scroll by N lines (positive = down)
-[history clear]          # reset scroll position
-```
+`[history]` shows or hides the dialogue log. `show`, `hide` and `toggle` do the same explicitly. `[history scroll 5]` scrolls by 5 lines,
+and `[history clear]` scrolls back to the newest line.
 
 ### `audio`
 
-Advanced audio control with aliases:
-
-| Command | Aliases | Description |
-|---------|---------|-------------|
-| `pause` | — | Pause BGM |
-| `resume` | — | Resume BGM |
-| `pause_all` | `pauseall` | Pause all audio channels |
-| `resume_all` | `resumeall` | Resume all audio channels |
-| `bgm_stop` | `stop_bgm` | Stop BGM |
-| `sfx_stop` | `stop_sfx` | Stop all SFX |
-| `voice_stop` | `stop_voice` | Stop all voice |
-| `stop_all` | `all_stop`, `audio_stop_all` | Stop all audio |
-| `seek` | — | Seek BGM to position in seconds |
-| `crossfade` | — | Crossfade to new track |
-
-**Crossfade syntax:**
+| Payload | Effect |
+|---------|--------|
+| `pause`, `resume` | Music only. `pause all` and `resume all` also affect sounds and voices. |
+| `stop bgm`, `stop sfx`, `stop voice`, `stop all` | Stops a channel or everything |
+| `volume bgm 0.5` | Sets the volume of `bgm`, `sfx` or `voice` |
+| `seek 12.5` | Jumps to this second of the music |
+| `crossfade <track> <ms> [loop]` | Changes the music gradually. It loops unless `false` is given. |
 
 ```vns
-[audio crossfade assets/audio/bgm/calm.ogg 2000]         # crossfade, loop=true (default)
-[audio crossfade assets/audio/bgm/calm.ogg 2000 false]   # crossfade, no loop
-[audio crossfade assets/audio/bgm/calm.ogg 2000 on]      # explicit loop
+[audio crossfade assets/audio/bgm/calm.ogg 2000]
+[audio crossfade assets/audio/bgm/calm.ogg 2000 false]
 ```
+
+`music` can be written for `bgm` and `sound` for `sfx`. For playing files, see
+[VNS Audio Commands](../../scripting/vns/presentation/vns-audio.md).
 
 ### `screen`
 
-Visual screen effects with configurable parameters:
+| Command | Effect |
+| --- | --- |
+| `[screen shake 12 500]` | Shakes with strength 12 for 500 ms. Defaults: 8 and 300 ms |
+| `[screen flash 0.8 200 1.0 0.0 0.0]` | Flashes with strength 0.8 for 200 ms in red. Defaults: 0.7, 180 ms and white. Colors go from 0 to 1. |
+| `[screen show status]` | Opens an overlay screen or Facet, and the story goes on |
+| `[screen call status]` | Opens it and waits until it is closed |
+| `[screen hide status]` | Closes it. Without a name, the topmost one is closed. |
+| `[screen clear]` | Ends shake and flash, and closes all overlay screens |
 
-```vns
-[screen shake]                           # default: intensity=8, duration=300ms
-[screen shake 12 500]                    # custom intensity and duration
-[screen flash]                           # default: strength=0.7, duration=180ms, white
-[screen flash 1.0 400]                   # custom strength and duration (white)
-[screen flash 0.8 200 1.0 0.0 0.0]      # red flash (R G B as 0.0–1.0)
-[screen clear]                           # cancel all active shake and flash effects
-```
-
-| Parameter | Shake default | Flash default |
-|-----------|--------------|---------------|
-| Intensity/Strength | `8.0` | `0.7` |
-| Duration (ms) | `300` | `180` |
-| Color (R,G,B) | n/a | `1.0, 1.0, 1.0` (white) |
+See [Reactive Overlay Screens](../../scripting/ui/menus/reactive-screens.md).
 
 ### `char`
 
-Character choreography helper provider. `[character]` is accepted as an alias for `[char]`.
+Moves and changes a character. `[character …]` means the same.
 
-**Subcommands:**
+| Command | Effect |
+|---------|--------|
+| `[char hero show center happy]` | Shows the character. `at 0.3,0.5` can stand in place of a position name. |
+| `[char hero move right smile ease_out_quad 500]` | Slides to a position. Expression, easing and duration are optional. |
+| `[char hero expression angry]` | Changes the expression at once. `dur=180` fades to it. Short form: `expr` |
+| `[char hero hide]` | Hides the character |
+| `[char hero at left]` | Sets the position at which the character appears next |
+| `[char hero global on]` | The character keeps its position between `[show]` commands and slides instead of entering again. See [Global Position Mode](../../scripting/vns/presentation/vns-characters.md#global-position-mode). |
+| `[char hero bubble left]` | Prefers a side for speech bubbles; `auto` forgets it |
+| `[char hero bubble_offset 10 -20]` | Moves the speech bubble |
 
-| Subcommand | Aliases | Description |
-|------------|---------|-------------|
-| `global` | `global_position` | Enable/disable persistent position mode |
-| `at` | `position`, `pos` | Set the character's anchor position |
-| `move` | — | Animated slide to a new position (with optional expression, easing, duration) |
-| `show` | — | Show character at a position with an expression |
-| `expression` | `expr` | Change expression without moving; swaps instantly unless given a duration |
-| `hide` | — | Animated exit |
+`show`, `move`, `expression`, `at` and `hide` accept `slot=<name>` for [display slots](../../scripting/vns/presentation/vns-display-slots.md).
 
-**Move with easing and duration:**
+### `eye_focus`
 
-```vns
-[char hero move right smile ease_out_quad 500]
-```
+Lets a character look at another one. The short form is `[lookat …]`; see the
+[VNS Commands Reference](../../scripting/vns/language/vns-commands.md).
 
-**Expression transition:**
+### `stage`
 
-```vns
-[char hero expression angry]          # instant swap
-[char hero expression neutral dur=120] # opt-in crossfade
-[char hero expr surprised dur=180 easing=ease_out_quad]
-```
-
-Expression transitions only affect the rendered sprite blend. The character
-keeps its current slot, layer order, global/detached position, and timeline
-offsets while the old expression fades into the new one.
-
-**Show subcommand:**
-
-```vns
-[char hero show center happy]
-[char hero show at 0.3,0.5 neutral]
-```
-
-**Global mode** gives the character persistent position memory. When enabled, `[move]` and `[show]` produce smooth slide tweens instead of entrance animations. See [Character Motion](../../scripting/vns/presentation/vns-characters.md#global-position-mode) for details.
-
-Example:
-
-```vns
-[char hero global on]
-[char hero at center]
-[char hero move right smile]
-[char hero expr surprised]
-[char hero hide]
-```
+`[stage night]` switches on a [stage preset](../../scripting/vns/language/vns-directives.md), and `[stage clear]` switches it off.
 
 ### `jes_timeline` / `jes_timeline_inline`
 
-- `jes_timeline`: plays named timeline from `TimelineRegistry`
-- `jes_timeline_inline`: plays inline timeline payload generated from VNS `timeline { ... }` blocks
-- supports entity transform keyframes, camera keyframes, and timeline audio cues
+`[jes_timeline hero_intro_pan]` plays an animation that was registered under this name. A `timeline { … }` block in the
+script plays the animation written in it. By default, the story goes on while the animation plays. See
+[Puppeteer Animation Timelines](../../scripting/timeline/animation/timeline-animation.md).
+
+In a story, a timeline moves characters, their layers and groups, plays audio cues and carries out event cues. Camera
+keyframes need a JES scene. They have no effect in a story.
 
 ## Runtime-Only Providers (`RuntimeVnInterop`)
 
-These providers are only available when running through the full runtime (not in editor preview or tests).
+These need the running game. The editor preview supports `phone` and `vns`, but shows the other commands only as a HUD
+message. Run the game to try them.
 
 ### `jes`
 
-JES scene management:
-
-| Subcommand | Syntax | Description |
-|------------|--------|-------------|
-| `push` | `[jes push <script> [label L] [with k=v ...]]` | Push JES scene onto stack |
-| `replace` | `[jes replace <script> [label L] [with k=v ...]]` | Replace current scene with JES |
-| `pop` | `[jes pop]` | Pop the top JES scene |
-| `call` | `[jes call <name> k=v ...]` | Invoke a registered call handler on the top JES scene |
-
-**Launch properties** (`with k=v`) are passed to the JES scene. If any `init` call handler is registered, it receives these props automatically on load.
+| Command | Effect |
+|---------|--------|
+| `[jes push <script> [label L] [with k=v …]]` | Opens a scene on top of the story |
+| `[jes replace <script> [label L] [with k=v …]]` | Opens a scene in place of the story |
+| `[jes pop]` | Closes the topmost scene |
+| `[jes call <name> k=v …]` | Runs a call handler of the scene, if a JES scene is on top |
 
 ```vns
-[jes push game/minigames/puzzle.jes label after_puzzle with difficulty=hard lives=3]
-[jes replace game/scenes/overworld.jes with chapter=2]
-[jes call spawnEnemy type=skeleton count=3]
+[jes push scripts/minigames/puzzle.jes label after_puzzle with difficulty=hard lives=3]
 ```
+
+`label` is where the story goes on when the scene returns. The values after `with` go to the scene's `init` handler, if it
+has one.
+
+> [!IMPORTANT]
+> The story doesn't wait at `[jes push]`. It carries out the following commands until one that waits, such as a dialogue
+> line, while the scene is already open. Put what depends on the result after the return label.
 
 ### `menu`
 
-Opens built-in or custom menu scenes:
-
 ```vns
-[menu settings]                  # push settings screen
-[menu save]                      # push save screen
-[menu load demo.vns]             # push load screen (defaultScript for new game fallback)
-[menu main demo.vns]             # push main menu
-[menu extras]                    # push custom menu by ID (loads as MainMenuScene with custom ID)
-[menu gallery scripts/gallery.vns]  # custom menu with override script
+[menu settings]
+[menu save]
+[menu load]
+[menu main]
+[menu extras]
 ```
 
-Unknown menu IDs are treated as custom registered menu screens. The optional second token overrides the default script used for `run_script` / `new_game` actions.
+Any other name opens your own menu with this id. After `load`, `main` or your own id, a script can follow. Items such as
+**New Game** then start it instead of the current script.
+
+### `phone`
+
+Opens and changes the phone. See [Phone Commands](../../scripting/vns/integration/vns-interop.md#phone-commands).
 
 ### `vns`
 
-VNS script flow transitions:
+Opens another story or jumps to a label:
 
-```vns
-[vns push scripts/story/chapter2.vns]             # push new VN scene
-[vns push scripts/story/chapter2.vns label act2]   # push and jump to label
-[vns replace scripts/story/chapter3.vns]           # replace current VN scene
-[vns goto chapter_end]                              # jump to label in current scene
-[vns goto Chapter3:start]                           # cross-script jump (Arc:label)
-```
+| Command | Effect |
+| --- | --- |
+| `[call vns push story/side.vns label start]` | Plays another script on top of this one |
+| `[load story/chapter2.vns]`, `[load story/chapter2.vns label act2]` | Replaces this script by another one |
+| `[goto chapter_end]` | Jumps to a label in this script |
+| `[goto Chapter3:start]` | Jumps to a label in another script |
 
-**Cross-script `goto`**: `[vns goto Arc:label]` replaces the current scene with a new VN scene loaded from `Arc.vns` and jumps to `label`. If the arc name contains `.`, it's used as-is; otherwise `.vns` is appended.
+There is no `[vns …]` short form.
 
-Settings (text speed, volumes, skip behavior) are automatically carried to new VN scenes.
+In `Chapter3:start`, the first part is looked up as an arc in the project's Story Map. If there is no such arc, `.vns` is
+appended, unless the name contains a dot.
+
+Variables, settings, music and the audio backend carry over to the new script.
+
+### `plugin`
+
+`[plugin <command> arguments…]` runs a command added by a [plugin](../../plugins/extension-points.md#script-commands). An unknown
+command is logged, and the story goes on.
 
 ---
 
 ## JES ↔ VNS Bridge
 
-When runtime loads JES from VNS, it attaches bridge call handlers:
-
 ### JES → VN (call handlers)
 
-| Call Name | Props | Description |
+A scene opened with `[jes push]` or `[jes replace]` can use these calls:
+
+| Call | Properties | Effect |
 |-----------|-------|-------------|
-| `"return"` | `{ label: "L", score: 42, ... }` | Pop JES, copy props to VN variables, jump to label |
-| `"vns"` | (same as return) | Alias for `"return"` |
-| `"hud"` | `{ msg: "text" }` | Show HUD message (1.5s) |
-| `"pop"` | `{}` | Pop JES scene without returning data |
+| `"return"` or `"vns"` | `label` or `goto`, and any others | Closes the scene and returns to the story |
+| `"hud"` | `msg` | Shows a HUD message for 1.5 seconds |
+| `"pop"` | | Closes the scene without returning values |
 
-**Return behavior:**
-1. Pops the JES scene from the stack
-2. Copies all props (except `label`/`goto`) into VN variables
-3. Jumps to return label — explicit `label`/`goto` prop overrides the default label from the `push` call
+`return` works in this order:
 
-### VN → JES (call invocation)
-
-```vns
-[jes call <handlerName> key1=value1 key2=value2]
-```
-
-Invokes a registered call handler on the top JES scene.
+1. The properties other than `label` and `goto` become story variables.
+2. The scene closes.
+3. The story jumps to `label`, or to the label given with `[jes push]`. Without either, it goes on where it was.
 
 ### JES → VNS Scene Launch (JesVnBridge)
 
-JES can also launch VN scenes directly via the bridge:
+A scene can also start a story, for example for a conversation in a game world:
 
 ```jes
-call "startVns" { script: "scripts/story/dialogue.vns" label: "npc_chat" replace: false popOnExit: true }
+call "startVns" { script: "story/dialogue.vns" label: "npc_chat" }
 ```
 
-| Prop | Default | Description |
+| Property | Default | Description |
 |------|---------|-------------|
-| `script` / `name` | `"demo.vns"` | VNS script to load |
-| `label` | none | Starting label |
-| `replace` | `false` | Replace vs push |
-| `popOnExit` | `true` (`false` with `replace: true`) | Pop the VN scene when its script reaches the end |
+| `script` or `name` | The story below the scene, or else the game's first script | Story to play |
+| `label` | The beginning | Where to start |
+| `replace` | `false` | Closes the scene instead of keeping it below the story |
+| `popOnExit` | `true`, or `false` with `replace: true` | Closes the story when its script ends |
 
-When the VN scene exits, the JES scene is unpaused and receives a `"vnsEnded"` call with `{ script, label }`.
+The scene is paused meanwhile. When the story closes, the scene goes on and receives the call `"vnsEnded"` with `script` and
+`label`.
+
+In a game that starts with a scene (`--jes` or `type=jes`), `"vns"` means the same as `"startVns"`, and `"return"`, `"hud"` and
+`"pop"` don't exist, because there is no story to return to.
 
 ### VN Character Proxy for Timelines
 
-When a Puppeteer timeline runs in a VN context (no JES scene), character entities are bridged via `VnCharacterProxyEntity`. Timeline `x`/`y` values are interpreted as **pixel offsets** from the character's natural slot position, not absolute coordinates.
+A timeline that runs in a story finds characters by their id. Its `x` and `y` values are **offsets in pixels** from the
+character's place on stage, not positions.
 
 ## Data Type Conventions
 
-Common token parsing rules:
-- `true` / `false` -> boolean
-- numeric tokens -> integer or double
-- other tokens -> string
-- quoted strings preserve spaces for tokenized providers
+- `true` and `false` become booleans.
+- Numbers become integers or decimal numbers.
+- Everything else is text. Quotes keep spaces together: `"chapter start"`.
 
 ## Practical Patterns
 
 ### Pattern: launch minigame, return score
 
 ```vns
-[jes push game/minigames/aim.jes label after_game with stage=2]
+[jes push scripts/minigames/aim.jes label after_game with stage=2]
 
 @label after_game
-Narrator: Final score was ${score}.
+Narrator: Your final score was ${score}.
 ```
 
-Inside JES:
+Inside the scene, for example in a key binding or at the end of a timeline:
 
 ```jes
-call "return" { label: "after_game" score: 987 }
-```
-
-### Pattern: central Java utility call
-
-```vns
-[java com.example.GameDebug#logEvent chapter_start]
+call "return" { score: 987 }
 ```
 
 ### Pattern: reusable Puppeteer timeline from VNS
 
 ```vns
-[call jes_timeline hero_intro_pan]
-```
-
-### Pattern: one-off inline timeline near story text
-
-```vns
-timeline {
-  cameraMove 0ms 0 0 1.0
-  cameraMove 400ms 0 0 0.92
-  playAudio "assets/audio/sfx/whoosh.ogg"
-}
+[jes_timeline hero_intro_pan]
 ```
 
 ## Safety Notes
 
-- Java interop is reflection-based and should be treated as trusted-script functionality.
-- Prefer stable wrapper utility methods instead of exposing deep internals directly.
-- Keep provider payload formats explicit in team scripting conventions.
+- Java in scripts runs with all rights of the player's account. The `com.jvn` rule is no sandbox. Only run scripts that you
+  trust.
+- Prefer a few small static methods for stories over calling engine classes directly.

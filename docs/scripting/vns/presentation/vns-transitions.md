@@ -323,11 +323,16 @@ The visualizer renders frequency bars over the scene. It sets internal variables
 The backlog/history overlay for reviewing past dialogue.
 
 ```vns
-[history show]        # open overlay
-[history hide]        # close overlay
-[history toggle]      # toggle
-[history scroll 10]   # scroll back 10 lines
-[history clear]       # reset scroll position
+# open overlay
+[history show]
+# close overlay
+[history hide]
+# toggle
+[history toggle]
+# scroll back 10 lines
+[history scroll 10]
+# reset scroll position
+[history clear]
 ```
 
 ---

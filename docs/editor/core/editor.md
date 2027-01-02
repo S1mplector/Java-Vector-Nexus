@@ -1,27 +1,12 @@
 # Editor
 
-The JVN Editor is the main authoring environment for VN scripts, menu/config assets, timeline flow, and runtime launch.
+The JVN Editor is where you write scripts, arrange layouts, prepare images and animations, and run and package your game. This page
+explains the window, the editors for each kind of file, and the shortcuts.
 
-## Who This Is For
-
-Use this page if you are getting comfortable with the editor itself: panels, tabs, project run behavior, and where different tools live.
-
-## What You Will Learn
-
-This page explains:
-
-- the main editor layout
-- what each major area is responsible for
-- how files open into different tool tabs
-- how project run and build from the editor work
-
-## Read This Next
-
-- Need the full docs map: [Documentation Index](../../INDEX.md)
-- Need the editor docs hub: [JVN Editor Docs](../README.md)
-- Need a beginner route through JVN: [Choose Your Path in JVN](../../guides/choose-your-path.md)
-- Need editor or launcher preferences: [Editor And Launcher Settings](settings.md)
-- Need sidebar tool coverage: [Sidebar Utilities Overview](../sidebars/overview/sidebar-utilities.md)
+- All preferences: [Editor And Launcher Settings](settings.md)
+- All side panels: [Sidebar Utilities Overview](../sidebars/overview/sidebar-utilities.md)
+- All pages about the editor: [JVN Editor Docs](../README.md)
+- New to JVN: [Choose Your Path in JVN](../../guides/choose-your-path.md)
 
 Launch command:
 
@@ -31,86 +16,51 @@ Launch command:
 
 ## Layout Overview
 
-### Startup progress
+### Startup
 
-The editor and launcher show a glossy green loading bar with the current startup task.
-Environment checks run in the background. Preferences, editor plugins, window construction,
-and first-frame layout then run in order before the splash closes. The bar tracks completed
-milestones, not elapsed time; slower steps can hold it in place. The splash adds no waiting of its
-own, so messages for fast steps pass quickly. Window construction uses the JavaFX UI thread, so the
-animation may pause during an individual expensive initialization step.
+The editor shows a loading screen while it checks the environment and builds its window. If a check fails, you can read the details and
+choose **Retry**. If building the window fails, the screen explains how to start again. After an update, the release notes open once.
 
-Preflight failures keep diagnostics and a **Retry** action visible. If window initialization
-fails after services have started, the splash offers **Quit** and explains that a relaunch is
-required, avoiding duplicate partially initialized services. Release notes open only after
-successful startup.
-
-### Startup welcome dashboard
-
-- The center area opens with a `Welcome` tab by default.
-- Shows:
-  - JVN logo + editor version
-  - recent projects (with one-click open)
-  - workspace/project health checks (Java, Gradle wrapper, Git, missing project files)
-- Quick actions:
-  - `New Project`
-  - `Open Project`
-  - `Refresh Health`
+Then the **Workspace** tab opens, with buttons to create, open and run a project. Press `Cmd/Ctrl+Shift+H` to return to it.
 
 ### Top bar
 
-- Menus: `File`, `Edit`, `View`, `Navigate`, `Run`, `Build`, `Tools`, `Version Control`, `Window`, `Help`
-- Main actions: `Open`, `Save`, `Undo`, `Redo`, `Apply Code`, `Fullscreen`
-- Status + performance strip (CPU/GPU/RAM/FPS)
-- In Engine Hub Developer Mode, a collapsed `Logs` panel appears under the top bar for crude log-file viewing.
-- In Engine Hub Developer Mode, a `DevTools` menu appears in the menu bar for runtime diagnostics, log refresh, manual GC, and next-launch editor heap settings.
-- `Cmd/Ctrl+,` opens Editor Settings.
+The menus are `JVN`, `File`, `Edit`, `View`, `Navigate`, `Project`, `Text`, `VNS`, `Assets`, `Diagnostics`, `Run`, `Build`, `Tools`,
+`Version Control`, `Window` and `Help`. Many commands are in several of them, so you can look where you expect them.
+
+Below are the version and the [performance display](#performance-history). If the Engine Hub runs in Developer Mode, there is also a
+**DevTools** menu, and a **Logs** panel below the top bar.
+
+### Status bar
+
+The bar at the bottom shows the project, the file and unsaved changes. Click a field for related commands. Choose what it shows in
+[Editor Settings](settings.md).
 
 ### Left panel: Project Explorer
 
-- Project tree with filter box
-- Root-level **Run** button for full project runtime launch
-- Root-level **Build** button for the game build/publish popup
-- Context menu actions:
-  - open
-  - reveal in file manager
-  - new JES/VNS/Java/folder
-  - rename
-  - delete
+Shows the files of the project, with **Run** and **Build** at the top. Right-click a file or folder to open, create, rename or delete.
+See [Project Explorer](../sidebars/left/sidebar-project-explorer.md).
 
 ### Center panel: Tabbed editors
 
-Files open into typed tabs via `FileEditorTab` dispatch:
+Each kind of file opens in an editor of its own:
 
-- VNS (`.vns`) -> VNS code editor + VN preview
-- JES (`.jes`) -> JES code editor + viewport preview
-- Timeline (`.timeline`) -> timeline graph + timeline code editor
-- Menu/theme/layout config -> text-first Layout Studio with diagnostics and runtime launch
-- General text/code formats -> text editor
-
-For VNS tabs, diagnostics are routed to the side diagnostics panel to preserve vertical editor space.
+| File | Opens as |
+|---|---|
+| `.vns` | Script editor. The story preview opens in a separate window |
+| `.jes` | Scene editor with a preview beside the code |
+| `.java` | Java editor |
+| `.timeline`, `.storymap` | [Story Map](../sidebars/left/sidebar-story-timeline.md) with a code view |
+| `.menu`, `.style` and layouts in `config/menu/` or `config/ui/` | [Layout Studio](../sidebars/right/sidebar-layout-launcher.md), in its own window |
+| `.theme` | Code editor for theme files |
+| Other text files | Text editor |
 
 ### Side panels (+ chooser system)
 
-- Left defaults to `Project` tab.
-- Right starts empty; use `+` to open a panel chooser.
-- Common addable panels include:
-  - `Project`
-  - `Timeline`
-  - `VNS Diagnostics`
-  - `Label Flow`
-  - `Assets`
-  - `Version Control`
-  - `Inspector`
-  - `Puppeteer Launcher`
-  - `Storyboard Overlay`
-  - `Layered Image Visualizer`
-  - `Image Attributes Tool`
-  - `Scene Lighting Studio`
-  - `Layout Launcher`
-  - `Text Editor`
+The left side starts with the **Project** tab, and the right side is empty. Click the **+** tab on either side to add a panel. In this list
+you can also open a panel in a window of its own.
 
-For the complete panel map, use [Sidebar Utilities Overview](../sidebars/overview/sidebar-utilities.md).
+See [Sidebar Utilities Overview](../sidebars/overview/sidebar-utilities.md) for all panels.
 
 ## Project Run Behavior
 
@@ -131,15 +81,12 @@ Follow the [Build workspace walkthrough](build-workspace.md) to produce a test b
 
 ## Tool Access Patterns
 
-The editor now exposes most tooling through more than one route so teams can keep a stable workflow even when the sidebar layout changes:
+There are several ways to the same panel:
 
-- **Sidebar chooser (`+`)** for persistent left/right panel placement
-- **View -> Panels** for panel-first navigation
-- **Navigate** for quick jumps to the same tools
-- **Tools** for task-oriented grouping
-- **Window -> Open Tool Window** for floating utility windows such as Storyboard Overlay
-
-This matters for workflow-critical utilities such as **Build & Publish...**, **Storyboard Overlay**, **Version Control**, **Puppeteer Launcher**, and **Scene Lighting Studio**, because they can be reopened from the menu system even when their sidebar tab is closed.
+- the **+** tab of a sidebar, to keep a panel there
+- **View → Panels** and **Navigate**, to go to a panel
+- **Tools**, sorted by task
+- **Window → Open Tool Window**, to open a panel in its own window
 
 ## Supported Editing Modes
 
@@ -158,55 +105,41 @@ list manually in either script editor. Use the arrow keys to choose a row,
 `Tab` or `Enter` to insert it and `Esc` to dismiss the list. You can complete
 a word from the middle without duplicating its ending or a closing bracket.
 
-- syntax highlighting
-- strict parser diagnostics (same parser as runtime)
-- compact VNS tool strip with dedicated actions for:
-  - run from the nearest `@label` above the caret (`F5`)
-  - run from the project entry point (`Shift+F5`)
-  - open the label/symbol navigator (`Cmd/Ctrl+Shift+O`)
-  - open the VNS snippet picker (`Cmd/Ctrl+J`)
-  - find text in the current script (`Cmd/Ctrl+F`)
-  - search all editor actions in the command palette (`Cmd/Ctrl+Shift+P`)
-  - toggle line wrapping (`Cmd/Ctrl+Shift+W`)
-  - compare the current buffer with the saved version (`Cmd/Ctrl+Shift+D`)
-  - open the diagnostics panel
-  - open the runtime preview in a separate window
-  - open the standard `?` help panel for these controls
-- native Aero command artwork shared with Build Project and Run Project, grouped
-  44 × 42 hit targets, glass-and-metal hover chrome, accessible action names, and
-  distinct silhouettes for each run, navigation, authoring, review, and preview action
-- all text authoring stays in the main tabbed editor; the legacy Text Editor
-  workspace and standalone text window are no longer exposed
-- lint for:
-  - undefined labels
-  - missing assets/background ids
-  - unreachable labels/blocks
-- quick fixes via context menu on diagnostics:
-  - create missing label
-  - replace label with existing one
-  - replace missing asset path from discovered assets
-  - remove unreachable block
-- side-panel integrations:
-  - `VNS Diagnostics` panel with filter + click-to-jump lines
-  - `Label Flow` graph panel for label/jump/choice flow
-- persisted VNS authoring defaults in **Editor Settings** for long-line wrapping and minimap
-  visibility; changes apply to open VNS tabs immediately
-- minimap hover tooltips give context per marker kind: label markers show the label
-  name and line; dialogue/text lines show the nearest speaker above them; timeline
-  bands show the line range, duration, track count, and action count (parsed from
-  that block's own text, cached per script snapshot so hovering stays cheap on large
-  scripts)
-- folded `timeline { ... }` blocks are remembered per script and restored when the
-  script is reopened, so a large pasted animation stays collapsed instead of
-  reappearing expanded every time; state is keyed by each block's position among
-  the script's timeline blocks plus a hash of its header line, so it survives edits
-  that shift line numbers and is dropped (not misapplied to another block) if the
-  block itself changed or moved; stored in
-  `<project>/config/editor/timeline-folds.properties`
+The buttons above the script:
 
-The VNS strip is action-only: it does not repeat explanatory preview text. Hover
-an icon for its short description or use the `?` control for the complete key
-map.
+| Button | Shortcut | What it does |
+|---|---|---|
+| **Run from current label** | | Starts at the nearest `@label` at or above the cursor |
+| **Run from cursor** | `F5` | Starts at the first command at or after the cursor |
+| **Run from script entry** | `Shift+F5` | Starts the project from the beginning |
+| **Go to symbol** | `Cmd/Ctrl+Shift+O` | Finds a `@label` |
+| **Insert snippet** | `Cmd/Ctrl+J` | Inserts a command or declaration |
+| **Find in script** | `Cmd/Ctrl+F` | Opens the search bar |
+| **Command palette** | `Cmd/Ctrl+Shift+P` | Lists all commands of the script editor |
+| **Word wrap** | `Cmd/Ctrl+Shift+W` | Wraps long lines |
+| **Compare with saved** | `Cmd/Ctrl+Shift+D` | Shows what changed since the file was saved or loaded |
+| **Open VNS diagnostics** | | Opens the [diagnostics panel](../sidebars/right/sidebar-vns-diagnostics.md) |
+| **Open runtime preview** | | Opens the story preview in its own window |
+
+To animate characters at the cursor, press `Cmd/Ctrl+Shift+A`. See the
+[Puppeteer Editor Guide](../puppeteer/puppeteer-editor-guide.md#launching-puppeteer). The **VNS debugger** below the script stops at breakpoints
+and shows variables. See [Preview debugger](../../scripting/vns/guides/vns-debugging.md#preview-debugger).
+
+The editor checks the script with the parser of the game, so it reports the same errors:
+
+- undefined labels
+- missing images and backgrounds
+- labels and blocks that are never reached
+
+Right-click a problem for a quick fix, such as creating the missing label, choosing an existing label or file, or removing a block that is
+never reached.
+
+More that helps in long scripts:
+
+- Word wrap and the minimap can be switched on for all scripts in **Editor Settings**.
+- Point at the minimap to see which label, speaker or timeline is there.
+- `timeline { ... }` blocks can be folded, and pasted ones are folded for you. They stay folded when you open the script again. This is
+  stored in `config/editor/timeline-folds.properties`.
 
 ### JES editor
 
@@ -222,59 +155,22 @@ Type an opening brace to insert its partner. Press `Enter` between the two
 braces to open an indented line. Selecting text before typing an opening
 delimiter wraps the selection in that pair.
 
-- syntax highlighting
-- parser lint diagnostics
-- live apply into preview viewport
+The buttons above the preview show only the preview, only the code, or both. The **Snap** menu moves the preview to another side or into its
+own window. Press `Cmd/Ctrl+Enter` to apply the code to the preview.
 
 ### Timeline editor
 
-- graph editing + text DSL editing
-- arc/link validation against script existence and labels
-- drag-and-drop `.vns` files to create arcs quickly
-- cluster filtering/collapse and auto layout
-
-### Menu flow editor
-
-- dedicated graph for menu-to-menu navigation wiring across `config/menu/menus/*.menu`
-- visual wiring support for:
-  - `OPEN_MENU` (click source item, then click target menu node)
-  - `MAIN_MENU`
-  - `BACK`
-- inline item action/target editing per selected menu screen
-- validation for:
-  - missing `OPEN_MENU` targets
-  - unknown menu targets
-  - missing standard targets (`main`, `load`, `save`, `settings`) when referenced
-  - duplicate/empty item ids
-  - unreachable menus from `main`
-- save one screen or save all modified screens
+Shows the arcs of a story as a graph, with the text beside it. See [Story Map](../sidebars/left/sidebar-story-timeline.md).
 
 ### Layout configuration authoring
 
-These open in dedicated external **Layout Studio** windows with:
-
-- DSL-aware source editing and line diagnostics
-- complete, commented source templates
-- direct Save / Reload / Save and Run Runtime
-- asset utilities (browse/import/copy/apply path helpers)
-
-The supported sources are `config/ui/dialogue.layout`, `config/menu/menus/*.menu`,
-`config/menu/layouts/*.layout`, and `config/menu/styles/*.style`. They are ordinary properties files
-consumed directly by the runtime. Layout Studio does not maintain a parallel form model or preview
-renderer; use Save and Run Runtime for authoritative rendering and interaction checks.
+Dialogue boxes, menus and their styles open in a separate **Layout Studio** window, with a visual design view and the source code. See
+[Layout Launcher](../sidebars/right/sidebar-layout-launcher.md).
 
 ## New Project Wizard
 
-The wizard creates a layered VN project scaffold with:
-
-- `config/settings`, `config/story`, `config/ui`, `config/menu/...`
-- `scripts/story`, `scripts/common`, `scripts/system`
-- structured `assets/` subfolders for backgrounds/characters/audio/ui/fonts
-- `jvn.project` manifest with entry script and config paths
-- optional Git repository + initial commit
-
-See full wizard documentation:
-- [New Project Wizard](../../project-setup/onboarding/new-project-wizard.md)
+Choose **File → Open → New Project...**. The wizard creates a project with folders, settings, menus, a first script and, if you like, a
+Git repository. See [New Project Wizard](../../project-setup/onboarding/new-project-wizard.md).
 
 ## Save conflicts and recovery
 
@@ -288,18 +184,71 @@ To recover text, choose **File → Save → Open Recovery Draft…**. Select the
 
 ## Keyboard Shortcuts
 
-- `Cmd/Ctrl+O` -> Open Project
-- `Cmd/Ctrl+Shift+O` -> Open JES file
-- `Cmd/Ctrl+Alt+O` -> Open VNS file
-- `Cmd/Ctrl+S` -> Save
-- `Cmd/Ctrl+Shift+S` -> Save As
-- `Cmd/Ctrl+W` -> Close Tab
-- `Cmd/Ctrl+Enter` -> Apply Code
-- `F11` -> Toggle editor fullscreen (for split preview+editor tabs)
-- `Cmd/Ctrl+Z` -> Undo
-- `Cmd/Ctrl+Shift+Z` -> Redo
-- `Cmd/Ctrl+Shift+G` -> Open/select Version Control
-- `Cmd/Ctrl+Shift+H` -> Open/select Welcome tab
+### Files and window
+
+| Key | Action |
+|---|---|
+| `Cmd/Ctrl+O` | Open a project |
+| `Cmd/Ctrl+Shift+O` | Open a JES file. In a script: go to a label |
+| `Cmd/Ctrl+Alt+O` | Open a VNS file |
+| `Cmd/Ctrl+Shift+Alt+O` | Open a text file |
+| `Cmd/Ctrl+S` | Save |
+| `Cmd/Ctrl+Shift+S` | Save as |
+| `Cmd/Ctrl+Alt+S` | Save all open tabs |
+| `Cmd/Ctrl+W` | Close the tab |
+| `Cmd/Ctrl+Shift+W` | Close all tabs. In a script: switch word wrap on or off |
+| `Cmd/Ctrl+Z` / `Cmd/Ctrl+Shift+Z` | Undo / redo |
+| `Cmd/Ctrl+,` | Editor Settings |
+| `Cmd/Ctrl+Shift+H` | Go to the Workspace tab |
+| `Cmd/Ctrl+Shift+G` | Go to Version Control |
+| `Cmd/Ctrl+Shift+A` | Open Puppeteer |
+| `F11` | Fill the editor window with the current tab |
+| `Cmd/Ctrl+Q` | Exit |
+
+### Running and previewing
+
+| Key | Action |
+|---|---|
+| `F5` | Run the script from the cursor |
+| `Shift+F5` | Run the project from the beginning |
+| `Cmd/Ctrl+Enter` | Apply the code to the preview |
+| `F9` | Set or remove a breakpoint on the current line of a script |
+
+### Editing scripts
+
+| Key | Action |
+|---|---|
+| `Cmd/Ctrl+Space` | Suggest completions |
+| `Cmd/Ctrl+F` | Find |
+| `Cmd/Ctrl+H` | Find and replace |
+| `Cmd/Ctrl+G` | Go to a line |
+| `Cmd/Ctrl+Shift+Down` / `Cmd/Ctrl+Shift+Up` | Go to the next / previous line of dialogue |
+| `Cmd/Ctrl+Shift+P` | Command palette |
+| `Cmd/Ctrl+J` | Insert a snippet |
+| `Cmd/Ctrl+/` | Turn lines into comments or back |
+| `Cmd/Ctrl+D` | Duplicate the line |
+| `Cmd/Ctrl+Shift+K` | Delete the line |
+| `Alt+Up` / `Alt+Down` | Move the line |
+| `Tab` / `Shift+Tab` | Indent the selected lines more / less |
+| `Cmd/Ctrl+F2` / `F2` | Set a bookmark / go to the next one |
+| `Cmd/Ctrl+Shift+[` / `Cmd/Ctrl+Shift+]` | Fold the timeline at the cursor / unfold all |
+| `Cmd/Ctrl+\` | Show the script twice, side by side |
+| `Cmd/Ctrl+=` / `Cmd/Ctrl+-` | Larger / smaller text |
+| `Cmd/Ctrl+Shift+D` | Compare with the saved version |
+
+### In the story preview
+
+| Key | Action |
+|---|---|
+| `Space` or `Enter` | Continue |
+| `1` to `9` | Choose an option |
+| `A` | Switch auto play on or off |
+| `Ctrl` or `Cmd` | Switch skipping on or off |
+| `H` | Hide or show the interface |
+| `B` | Show the history |
+| `F5` / `F9` | Save / load within the preview |
+| `Shift+R` | Save the script and reload the preview |
+| `Esc` | Close a menu |
 
 ## VNS Preview Virtual Viewport
 
@@ -315,7 +264,7 @@ The VNS preview renders at the **game's target resolution** (read from `jvn.proj
 
 ### Why this matters
 
-- **Puppeteer timelines** use absolute pixel coordinates (e.g., `x: 739, y: 140`) authored for the game resolution. Without the virtual viewport, these coordinates go off-screen in the smaller editor preview.
+- **Timelines** move characters by pixels of the game resolution, so they would go too far in a smaller preview.
 - **Custom character positions** use screen fractions that resolve to game-resolution pixels. The preview must render at that resolution for correct placement.
 - **Dialogue and UI layouts** are resolution-dependent. The preview now shows the correct textbox proportions and choice button positions.
 
@@ -333,15 +282,6 @@ This is automatically configured by the New Project Wizard based on the selected
 Source: `modules/editor/src/main/java/com/jvn/editor/ui/VnPreviewView.java`, `modules/editor/src/main/java/com/jvn/editor/ui/ProjectViewportSpec.java`
 
 ---
-
-## Recommended Team Workflow
-
-1. Keep story logic in VNS with clear label naming.
-2. Keep UI tuning in config files edited through visual tools when practical.
-3. Use timeline graph for arc-level narrative structure.
-4. Run from project tree root button frequently for full end-to-end checks.
-5. Keep source control clean with the Version Control panel (`Cmd/Ctrl+Shift+G`).
-6. Use the public documentation website or repository [Documentation Index](../../INDEX.md) for reference.
 
 ## Performance history
 

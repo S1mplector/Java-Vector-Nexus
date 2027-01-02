@@ -379,19 +379,27 @@ hero: That entrance is done now.
 ### Opening Menu Scenes
 
 ```vns
-[menu settings]     # open settings
-[menu save]         # open save screen
-[menu load]         # open load screen
-[menu main]         # return to main menu
-[menu extras]       # open custom menu by ID
+# open settings
+[menu settings]
+# open save screen
+[menu save]
+# open load screen
+[menu load]
+# return to main menu
+[menu main]
+# open custom menu by ID
+[menu extras]
 ```
 
 ### Shorthand Commands
 
 ```vns
-[settings]                          # open settings
-[mainmenu]                          # return to main menu
-[mainmenu scripts/story/start.vns]  # main menu with script override
+# open settings
+[settings]
+# return to main menu
+[mainmenu]
+# main menu with script override
+[mainmenu scripts/story/start.vns]
 ```
 
 ---
@@ -485,13 +493,20 @@ Legacy aliases `app.bubbleIncomingImage` and `app.bubbleOutgoingImage` are still
 ### Opening the Phone
 
 ```vns
-[phone open]                  # open the home view (thread list or app grid)
-[phone open home]             # explicit home open
-[phone open chat mc_lily]     # open directly to a thread
-[phone open call lily_video]  # open directly to a call surface
-[phone chat mc_lily]          # shorthand for opening a thread
-[phone call lily_video]       # shorthand for opening a call surface
-[phone close]                 # request close if a phone overlay is active
+# open the home view (thread list or app grid)
+[phone open]
+# explicit home open
+[phone open home]
+# open directly to a thread
+[phone open chat mc_lily]
+# open directly to a call surface
+[phone open call lily_video]
+# shorthand for opening a thread
+[phone chat mc_lily]
+# shorthand for opening a call surface
+[phone call lily_video]
+# request close if a phone overlay is active
+[phone close]
 ```
 
 ### Seeding Contacts, Threads, Apps, and Calls

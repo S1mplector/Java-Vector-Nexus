@@ -27,27 +27,24 @@ In Safe Mode the editor starts with the default preferences. Changes to the them
 
 Open **Editor Settings** from:
 
-- `Edit -> Editor Settings`
-- `Panels -> Settings -> Editor Settings`
-- `Navigate -> Editor Settings`
-- `Tools -> Editor Settings`
-- `Window -> Editor Settings`
-- the Workspace Hub settings action
 - `Cmd/Ctrl+,`
+- **Edit → Document → Editor Settings**
+- **Settings** in the Workspace tab
 
-The editor settings panel can open as a tab or as its own window.
+To open them in a window of their own, choose **Window → Open Tool Window → Editor Settings**.
 
 ### Launcher
 
 Open **Launcher Settings** from:
 
 - launcher **Settings**
-- `Edit -> Settings...`
+- **Edit → Settings...**
 - `Cmd/Ctrl+,`
 
 ## Finding A Setting
 
-Both settings windows include a **Filter settings...** field. Type one or more words to narrow the visible sections. Each word must match the section's title, description, or setting keywords.
+Type one or more words into **Filter settings...**. Each word must match the title, description or keywords of a section. In Editor
+Settings, you can also choose a section from the list beside the field.
 
 ## Editor Settings
 
@@ -55,8 +52,8 @@ Both settings windows include a **Filter settings...** field. Type one or more w
 
 | Setting | What It Does | Default |
 |---------|--------------|---------|
-| Editor Theme | Switches the editor between dark and light theme. | Dark |
-| Code Text Size | Changes the code editor font size. | 13 |
+| Editor theme | Switches the editor between dark and light theme. | Dark |
+| Code text size | Text size of the code editors, from 10 to 28. | 13 |
 
 ### VNS Authoring
 
@@ -64,7 +61,7 @@ Both settings windows include a **Filter settings...** field. Type one or more w
 |---------|--------------|---------|
 | Wrap long VNS lines by default | Enables line wrapping in every open VNS tab and for VNS tabs opened later. | Off |
 | Show the VNS script minimap | Shows the script overview and its diagnostic/timeline markers beside VNS source. | On |
-| Large timeline block hint | Sets the parsed keyframe/cue count above which an inline `timeline { }` block gets a lightweight "large timeline block" hint (gutter tint + squiggle, not a warning) suggesting you fold the block or open it in Puppeteer. Roughly 2 keyframes are counted per authored action with a duration, 1 for an instant change — not a literal line count. | 40 |
+| Large timeline block hint | Marks an inline `timeline { }` block with more keyframes and cues than this, and suggests folding it or opening it in Puppeteer. An action with a duration usually counts as 2 keyframes. From 10 to 400. | 40 |
 
 Saving either preference applies it to open VNS tabs immediately. The VNS toolbar's line-wrap
 button (`Cmd/Ctrl+Shift+W`) can still change wrapping temporarily for the current editor session.
@@ -73,7 +70,8 @@ button (`Cmd/Ctrl+Shift+W`) can still change wrapping temporarily for the curren
 
 | Setting | What It Does | Default |
 |---------|--------------|---------|
-| Max FPS | Caps editor preview/render timing. `0` follows the display rate. | 0 |
+| Maximum FPS | Limits how often previews are drawn, up to 240. `0` follows the display. | 0 |
+| Graphics mode | **Automatic (recommended)**, **Prefer GPU acceleration** or **Software compatibility**. The last one doesn't use the graphics card. Applies after a restart. | Automatic |
 | Show runtime performance HUD when launching projects | Adds runtime performance HUD output when launching VN projects from the editor. | On |
 | Save dirty files before project runs | Saves modified editor tabs before running the project. | On |
 | Confirm before running a project from the editor | Shows a confirmation dialog before editor project launch. | Off |
@@ -83,15 +81,20 @@ button (`Cmd/Ctrl+Shift+W`) can still change wrapping temporarily for the curren
 
 | Setting | What It Does | Default |
 |---------|--------------|---------|
-| Show Workspace Hub tab on startup | Opens the Workspace Hub when the editor starts. | On |
-| Load sidebar extensions only when opened | Defers sidebar tool construction until needed to reduce startup memory work. | On |
+| Show Workspace Hub tab on startup | Opens the Workspace tab when the editor starts. | On |
+| Load sidebar extensions only when opened | Loads a panel when you open it, which saves memory. | On |
+
+### Status Bar
+
+Choose which fields the bar at the bottom shows, such as the Git branch, cursor line, save state, encoding or memory. **Show all** selects
+every field and **Compact** only the essential ones. Some fields appear only when there is something to show.
 
 ### File Opening
 
 | Setting | What It Does | Default |
 |---------|--------------|---------|
-| Default Text Editor | Chooses JVN Editor, the system default app, or a custom command for opening files externally. | JVN Editor |
-| Custom Command | Command template used when Default Text Editor is set to Custom Command. | Empty |
+| Default text editor | Opens text files from the Project Explorer in the JVN Editor, the system default app, or with a custom command. | JVN Editor |
+| Custom command | The command for the last choice. | Empty |
 
 Custom command templates support:
 
@@ -106,14 +109,14 @@ Example:
 code --reuse-window {file}
 ```
 
-### Default Sidebar Panels
+### Sidebar Panels
 
-Each editable sidebar tool can be configured with:
+For each panel, choose:
 
-- **Default Placement**: `LEFT`, `RIGHT`, or `HIDDEN`
-- **Show In Chooser**: whether the tool appears in the `+` panel chooser
+- where it opens: left, right or hidden
+- **Show in chooser**: whether the **+** tab of the sidebars offers it
 
-These settings change future editor layouts and chooser behavior. The pinned Project tab remains protected by the editor.
+The **Project** panel can't be closed in the editor.
 
 ## Launcher Settings
 

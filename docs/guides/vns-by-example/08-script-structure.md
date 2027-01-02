@@ -4,7 +4,7 @@ Organize large visual novels with subroutines, includes, multi-file projects, an
 
 **Difficulty:** Advanced
 **Time:** 20 minutes
-**Concepts:** `[gosub]`/`[return]`, `[call]`/`[return]`, `@include`, `[goto Arc:label]`, `[load]`, multi-file project layout
+**Concepts:** `[gosub]`/`[return]`, `@include`, story arcs, `[goto Arc:label]`, `[load]`, multi-file project layout
 
 ---
 
@@ -21,14 +21,14 @@ narrator: A new day begins.
 
 hero: I should check in with everyone.
 
-> Talk to Sakura
+[menu]
+> Talk to Sakura -> continue
   [gosub sakura_chat]
   hero: That was nice.
-  [jump continue]
-> Visit the library
+> Visit the library -> continue
   [gosub library_visit]
   hero: Time well spent.
-  [jump continue]
+[/menu]
 
 @label continue
 narrator: The day moved on.
@@ -62,6 +62,7 @@ Subroutines let you write reusable script sections that can be "called" and "ret
 ```vns
 [gosub shared_cutscene]
 narrator: Back from the cutscene.
+[end]
 
 @label shared_cutscene
 narrator: This is a reusable cutscene.
@@ -73,6 +74,8 @@ narrator: This is a reusable cutscene.
 1. `[gosub label]` pushes the current position onto the **call stack** and jumps to the label
 2. The subroutine runs normally
 3. `[return]` pops the call stack and resumes at the line after the `[gosub]`
+
+Put subroutines after the end of the story, behind an `[end]`, `[jump]` or `[goto]`. Otherwise the story runs into them. A `[return]` without a `[gosub]` does nothing, and the story continues with the next line.
 
 ### `[gosub]` vs `[jump]`
 
@@ -87,6 +90,7 @@ Subroutines can call other subroutines:
 
 ```vns
 [gosub routine_a]
+[end]
 
 @label routine_a
 narrator: In routine A.
@@ -109,24 +113,23 @@ The call stack handles nesting automatically.
 
 ## Includes (`@include`)
 
-Pull shared declarations from other files:
+`@include` inserts another file at this place, as if you had pasted its text:
 
 ```vns
 @include common/characters.vns
 @include common/backgrounds.vns
 ```
 
+JVN looks for the file next to the including script first, and then in the project's scripts. A path that begins with `/` starts at the `scripts/` folder. So in a Writing Project, every script can use `@include /definitions/characters.vns`.
+
 ### What Gets Included
 
-Includes process **directives** from the target file:
+Everything: declarations, variables, labels, dialogue and commands.
 
-- `@character` declarations
-- `@charimg` / `@charlayer` / `@chargroup` / `@charpreset` declarations
-- `@background` declarations
-- `@position` declarations
-- `@var` directives
-
-Includes do **not** bring in labels, dialogue, or commands from the included file. They are purely for shared metadata.
+- Include files with declarations at the top of the script
+- Include files with labels and dialogue at the end, behind an `[end]`, `[jump]` or `[goto]`. At the top, their dialogue would play first
+- An included file must not have a `@scenario` line, because a script can have only one
+- Labels share one namespace. A label that exists in both files is an error
 
 ### Include File Example
 
@@ -188,32 +191,30 @@ Jump to a label in a different script:
 [goto Epilogue:conclusion]
 ```
 
-The arc name must match the `@scenario` name in the target file.
+The name before the colon is an **arc**. Arcs are listed in `config/story/story.storymap`, where each one has a script and a label to begin with:
+
+```text
+arc "Chapter1" script "scripts/story/chapter1.vns" entry "start" cluster "Main" at 40,80
+arc "Chapter2" script "scripts/story/chapter2.vns" entry "start" cluster "Main" at 320,80
+
+link Chapter1:ending -> Chapter2:start
+```
+
+You don't have to type these lines. Open the **Story Map** in the editor and drag the `.vns` files onto it. [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md) describes the panel.
+
+If the game shows `vns goto Chapter2:start failed`, the arc is missing from the Story Map or its name is spelled differently.
 
 #### `[load path]`
 
-Load a script directly by file path:
+Load a script by its path and play it from the top. This needs no arc:
 
 ```vns
 [load scripts/story/chapter2.vns]
 ```
 
-### `@scenario` Names as Arc Identifiers
+### Arc Names and `@scenario` Names
 
-Each file's `@scenario` name is its **arc identifier**:
-
-```vns
-# File: chapter1.vns
-@scenario Chapter1
-
-# File: chapter2.vns
-@scenario Chapter2
-```
-
-Then in chapter1.vns:
-```vns
-[goto Chapter2:start]
-```
+`[goto]` uses the arc name from the Story Map, not the `@scenario` name inside the file. Give both the same name, so that you don't have to remember which is which.
 
 ---
 
@@ -223,22 +224,22 @@ Then in chapter1.vns:
 
 Keep reusable events in one file and call them via subroutines:
 
-```vns
-# common/shared_scenes.vns (not directly loadable — included content only)
-# These labels are in the including script's namespace after @include
+`common/shared_scenes.vns`:
 
+```vns
 @label common_save_prompt
 narrator: Would you like to save?
+[menu]
 > Yes
   [save]
-  [hud Saved!]
-  [return]
 > No
-  [return]
+[/menu]
+[return]
 ```
 
+`chapter1.vns` includes it at the end, behind the `[goto]`:
+
 ```vns
-# chapter1.vns
 @scenario Chapter1
 @include common/characters.vns
 
@@ -246,7 +247,12 @@ narrator: Would you like to save?
 narrator: A good stopping point.
 [gosub common_save_prompt]
 narrator: Continuing...
+[goto Chapter2:start]
+
+@include common/shared_scenes.vns
 ```
+
+`[save]` makes a quick save and shows "Saved", or an error if it failed.
 
 ### Chapter Transitions
 
@@ -270,6 +276,8 @@ narrator: Continuing...
 # prologue.vns
 @scenario Prologue
 @var route = ""
+@var affinity_sakura = 0
+@var affinity_takeshi = 0
 
 @label route_decision
 [if affinity_sakura > affinity_takeshi]
@@ -304,17 +312,16 @@ A central script that the player returns to:
 [show hero center neutral]
 narrator: Where to next?
 
+[menu]
 > North Gate → Forest
   [goto ForestChapter:start]
 > East Road → Mountains
   [goto MountainChapter:start]
-> Tavern
+> Tavern -> start
   [gosub tavern_scene]
-  [jump start]
-> Save Game
+> Save Game -> start
   [save]
-  [hud Saved!]
-  [jump start]
+[/menu]
 
 @label tavern_scene
 [bg tavern]
@@ -331,24 +338,43 @@ barkeep: Same old, same old.
 
 ## Variables Across Files
 
-Variables set with `[set]`, `[inc]`, `[flag]`, etc. **persist** when navigating between scripts via `[goto Arc:label]` or `[load]`. The variable map is part of the runtime state.
+Variables set with `[set]`, `[inc]`, `[flag]`, etc. **persist** when navigating between scripts via `[goto Arc:label]` or `[load]`.
+
+At the end of `chapter1.vns`:
 
 ```vns
-# chapter1.vns
 [set chapter1_complete true]
 [inc total_score 100]
 [goto Chapter2:start]
+```
 
-# chapter2.vns
+In `chapter2.vns`:
+
+```vns
+@label start
 [if chapter1_complete]
   narrator: You completed chapter 1!
   narrator: Your total score is ${total_score}.
 [endif]
 ```
 
+> [!IMPORTANT]
+> `[goto Chapter2:start]` begins at the label. Lines above it in `chapter2.vns`, such as `@var` and `[bgm ...]`, don't run. Give variables their first value in the first script of the game, or below the label. Declarations such as `@character` and `@background` always work.
+
 ---
 
 ## Full Example: Multi-Route Game
+
+This example has a prologue and three routes. `route_takeshi.vns` and `common_route.vns` look like `route_sakura.vns` with their own text.
+
+### `config/story/story.storymap`
+
+```text
+arc "Prologue" script "scripts/story/prologue.vns" entry "start" cluster "Main" at 40,80
+arc "SakuraRoute" script "scripts/story/route_sakura.vns" entry "start" cluster "Routes" at 320,40
+arc "TakeshiRoute" script "scripts/story/route_takeshi.vns" entry "start" cluster "Routes" at 320,160
+arc "Common" script "scripts/story/common_route.vns" entry "start" cluster "Routes" at 320,280
+```
 
 ### `common/characters.vns`
 
@@ -386,24 +412,24 @@ narrator: The first day of the semester.
 @label lunch
 hero: Who should I eat lunch with?
 
-> Sakura
+[menu]
+> Sakura -> afternoon
   [inc affinity_s]
   [gosub lunch_sakura]
-  [jump afternoon]
-> Takeshi
+> Takeshi -> afternoon
   [inc affinity_t]
   [gosub lunch_takeshi]
-  [jump afternoon]
+[/menu]
 
 @label afternoon
 hero: After school, who should I walk with?
 
-> Sakura
+[menu]
+> Sakura -> route_split
   [inc affinity_s]
-  [jump route_split]
-> Takeshi
+> Takeshi -> route_split
   [inc affinity_t]
-  [jump route_split]
+[/menu]
 
 @label route_split
 [if affinity_s > affinity_t goto goto_sakura]
@@ -454,13 +480,13 @@ narrator: Sakura's route begins.
 ## Key Takeaways
 
 1. `[gosub label]` + `[return]` creates reusable subroutines with a call stack
-2. `@include path` pulls shared declarations (characters, backgrounds, positions)
-3. `[goto Arc:label]` navigates between script files by arc name
+2. `@include path` inserts another file, with its declarations, labels and dialogue
+3. `[goto Arc:label]` goes to another script; the arc must be in the Story Map
 4. `[load path]` loads a script by file path
 5. Variables persist across file navigation
 6. Organize large projects with `common/` for shared declarations and per-route files
 7. Use subroutines for repeating scenes (save prompts, shared cutscenes)
-8. Each `@scenario name` is the arc identifier used in `[goto]`
+8. Lines above a label don't run when the story enters the script at that label
 
 ---
 

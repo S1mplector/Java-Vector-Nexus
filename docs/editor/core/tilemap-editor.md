@@ -4,11 +4,15 @@ Visual tile-painting tool for editing JES tilemap layers. Lets you select maps a
 
 Source: `modules/editor/src/main/java/com/jvn/editor/ui/TilemapEditorView.java`
 
+> [!NOTE]
+> The current editor has no command that opens this view. The class remains in the source, and this page describes
+> how it behaves when code embeds it. To change a map, edit the CSV file of its layer.
+
 ---
 
 ## Overview
 
-The Tilemap Editor opens when a `.jes` file containing `map` declarations is loaded for visual editing. It parses the JES AST to discover all maps, layers, and tilesets, then renders an interactive grid for tile placement.
+The view reads the first scene of a `.jes` file, lists its maps and layers, and shows the chosen layer as a grid that you can paint on.
 
 ---
 

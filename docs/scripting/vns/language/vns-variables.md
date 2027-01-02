@@ -1,6 +1,6 @@
 # VNS Variables & Conditions
 
-Complete reference for the variable system, conditional logic, and expression evaluation in VNS.
+How to set variables, show them in text, and use them in conditions.
 
 Condition evaluator: `modules/core/src/main/java/com/jvn/core/vn/VnConditionEvaluator.java`
 
@@ -10,7 +10,7 @@ Condition evaluator: `modules/core/src/main/java/com/jvn/core/vn/VnConditionEval
 
 ### `[set key value]`
 
-Assigns a value to a variable in the runtime variable map.
+Gives a variable a value. Names are case sensitive.
 
 ```vns
 [set score 0]
@@ -21,20 +21,30 @@ Assigns a value to a variable in the runtime variable map.
 [set gold 500]
 ```
 
-Value types are inferred:
-- `true` / `false` → boolean
-- Numeric tokens → integer or double
-- Everything else → string
+The value decides the type: `true` and `false` are booleans, `42` and `1.5` are numbers, and everything else is text. `"42"` in quotes is a number too. The value isn't calculated; use `[eval]` for that.
 
-### `@var` directive (parse-time shorthand)
+### `@var` directive
 
-Equivalent to `[set]` but declared as a directive:
+`@var` does the same as `[set]` when the story reaches it. Without a value, it sets the variable to `true`.
 
 ```vns
 @var score = 0
 @var player_name = Alice
-@var seen_intro         # defaults to true (boolean flag)
+@var seen_intro
 ```
+
+Put spaces around the `=`. See [Directives](vns-directives.md#var).
+
+### `[eval key = expression]`
+
+Calculates a value. The expression may use the same operators as a [condition](#condition-expression-syntax).
+
+```vns
+[eval damage = attack * 2 - defense]
+[eval full_name = first_name + " " + last_name]
+```
+
+Calculated numbers have decimals: if `damage` is 7, `${damage}` shows `7.0`. Show it with `{damage, number}`, or use `[inc]`, `[dec]`, `[mul]` and `[div]`, which keep whole numbers whole.
 
 ---
 
@@ -42,24 +52,22 @@ Equivalent to `[set]` but declared as a directive:
 
 ### `[inc key [delta]]`
 
-Increments a numeric variable. Default delta is 1.
+Adds to a number. Without an amount, it adds 1.
 
 ```vns
-[inc score]         # score += 1
-[inc score 10]      # score += 10
-[inc gold 50]       # gold += 50
+[inc score]
+[inc gold 50]
 ```
 
-If the variable doesn't exist or isn't numeric, it's treated as 0 before incrementing.
+A variable that isn't set or isn't a number counts as 0. The amount must be a number, not the name of a variable; use `[eval gold = gold + reward]` to add a variable.
 
 ### `[dec key [delta]]`
 
-Decrements a numeric variable. Default delta is 1.
+Subtracts from a number. Without an amount, it subtracts 1.
 
 ```vns
-[dec lives]         # lives -= 1
-[dec gold 30]       # gold -= 30
-[dec energy 5]      # energy -= 5
+[dec lives]
+[dec gold 30]
 ```
 
 ### `[flag key]`
@@ -83,7 +91,7 @@ Sets a variable to `false`.
 
 ### `[clear key]`
 
-Removes a variable entirely from the map.
+Removes a variable, as if it had never been set.
 
 ```vns
 [clear temp_data]
@@ -92,28 +100,27 @@ Removes a variable entirely from the map.
 
 ### `[mul key factor]`
 
-Multiplies a numeric variable by a factor.
+Multiplies a number.
 
 ```vns
-[mul score 2]       # score *= 2
-[mul gold 1.5]      # gold *= 1.5
+[mul score 2]
+[mul gold 1.5]
 ```
 
 ### `[div key divisor]`
 
-Divides a numeric variable by a divisor. Division by zero is silently ignored.
+Divides a number. With a divisor of 0, the variable keeps its value and a warning is logged.
 
 ```vns
-[div gold 2]        # gold /= 2
-[div score 3]       # score /= 3
+[div gold 2]
 ```
 
 ### `[toggle key]`
 
-Flips a boolean variable between `true` and `false`.
+Changes `true` to `false` and anything else, such as a variable that isn't set, to `true`.
 
 ```vns
-[toggle door_locked]  # true → false, false → true
+[toggle door_locked]
 [toggle debug_mode]
 ```
 
@@ -127,92 +134,15 @@ Use `${variableName}` in dialogue, choice text, and HUD messages to display vari
 narrator: Welcome, ${player_name}. Your score is ${score}.
 narrator: You have ${gold} gold coins and ${lives} lives remaining.
 
-> Buy potion (${potion_cost} gold) [if gold >= potion_cost] -> buy
+> Buy potion (${potion_cost} gold) -> buy [if gold >= potion_cost]
 > Leave shop -> exit
 
 [hud Score: ${score} | Combo: ${combo}]
 ```
 
-### Behavior
+A variable that isn't set shows nothing. Names in `${...}` may contain letters, digits, `_`, `.` and `-`.
 
-- Missing variables resolve to **empty string** (no error, no crash).
-- Interpolation is **single-pass** — no nested `${}` evaluation.
-- Use `${...}` form specifically to avoid collisions with text-effect tags like `{shake}`.
-
----
-
-## Advanced Text Formatting (ICU-Style)
-
-VNS includes ICU-inspired formatting for plurals, gender/case selection, and number formatting.
-
-Formatter: `modules/core/src/main/java/com/jvn/core/vn/VnTextFormatter.java`
-
-### Plurals
-
-```text
-{variableName, plural, one{# item} other{# items}}
-```
-
-The `#` token is replaced with the actual count.
-
-```vns
-[set apple_count 1]
-narrator: You picked up {apple_count, plural, one{# apple} other{# apples}}.
-# Output: "You picked up 1 apple."
-
-[set apple_count 5]
-narrator: You picked up {apple_count, plural, one{# apple} other{# apples}}.
-# Output: "You picked up 5 apples."
-```
-
-Supported plural categories: `zero`, `one`, `two`, `few`, `many`, `other`
-Exact match: `=N` syntax:
-
-```vns
-narrator: {lives, plural, =0{No lives left!} one{# life remaining} other{# lives remaining}}
-```
-
-### Select (gender/case)
-
-```text
-{variableName, select, male{He} female{She} other{They}}
-```
-
-```vns
-[set pronoun "male"]
-narrator: {pronoun, select, male{He} female{She} other{They}} walked into the room.
-# Output: "He walked into the room."
-
-[set pronoun "female"]
-narrator: {pronoun, select, male{He} female{She} other{They}} walked into the room.
-# Output: "She walked into the room."
-```
-
-### Number formatting
-
-```text
-{variableName, number}
-```
-
-Formats a number cleanly (removes unnecessary decimals):
-
-```vns
-[set distance 1234.5]
-narrator: The destination is {distance, number} leagues away.
-# Output: "The destination is 1234.50 leagues away."
-
-[set count 42.0]
-narrator: You collected {count, number} items.
-# Output: "You collected 42 items." (integer display for whole numbers)
-```
-
-### Combining with `${}`
-
-ICU formatting and simple interpolation can coexist in the same line:
-
-```vns
-narrator: ${player_name} found {gem_count, plural, one{# gem} other{# gems}} worth ${gold_value} gold.
-```
+To choose between singular and plural, pick a text by value, or show a number without decimals, see [Text Formatting & ICU](vns-text-formatting.md).
 
 ---
 
@@ -220,7 +150,7 @@ narrator: ${player_name} found {gem_count, plural, one{# gem} other{# gems}} wor
 
 ### Block conditionals
 
-```vns
+```text
 [if <condition>]
   # lines executed when condition is true
 [elif <condition>]
@@ -265,7 +195,7 @@ narrator: ${player_name} found {gem_count, plural, one{# gem} other{# gems}} wor
 
 For simple "if this, go there" logic:
 
-```vns
+```text
 [if <condition> goto <label>]
 ```
 
@@ -297,9 +227,9 @@ This is equivalent to:
 | Logical | `&&`, `\|\|`, `!`, `and`, `or`, `not` |
 | Grouping | `(`, `)` |
 
-**Precedence** (highest to lowest): unary `-`/`!` → `*`/`/`/`%` → `+`/`-` → comparison → `&&` → `||`
+**Precedence** (highest to lowest): unary `-`, `!`, `not` → `*`, `/`, `%` → `+`, `-` → `<`, `>`, `<=`, `>=` → `==`, `!=` → `&&`, `and` → `||`, `or`
 
-Arithmetic works on numeric variables and literals. `+` also concatenates strings when either operand is a string.
+In arithmetic, everything that isn't a number counts as 0. `+` joins texts if one side is a text. Dividing by 0 makes the whole condition invalid, which counts as false; protect it as in `n != 0 && 10 / n > 2`, whose right side isn't calculated when `n` is 0.
 
 ### Literals
 
@@ -307,17 +237,24 @@ Arithmetic works on numeric variables and literals. `+` also concatenates string
 |------|---------|
 | Numbers | `0`, `42`, `-5`, `3.14` |
 | Booleans | `true`, `false` |
-| Strings | `"mage"`, `"hello world"` |
+| Strings | `"mage"`, `'hello world'` |
 
 ### Identifiers
 
-Bare identifiers are resolved from the VN variable map:
+A word without quotes is the name of a variable. Names may contain `.` and `-`, so write a subtraction with spaces: `gold - cost`, not `gold-cost`. Text needs quotes: `route == a` compares with a variable called `a`.
 
-- `score` → looks up `variables["score"]`
-- `flags.ready` → looks up `variables["flags.ready"]`
-- `has_key` → looks up `variables["has_key"]`
+### Variables that aren't set
 
-A missing variable evaluates as falsy (false/0/empty).
+| Use | Result |
+|---|---|
+| `has_key`, `!has_key` | Counts as false |
+| `gold + 5` | Counts as 0 |
+| `gold >= 5` | The condition is false, and a warning is logged |
+| `route == "a"`, `met_bob == false`, `score == 0` | Not equal to anything, so these are false |
+
+Give variables a start value with `@var` or `[set]` before you compare them. Write `!met_bob` instead of `met_bob == false`.
+
+`==` also treats the number `1` and the text `"1"` as equal. `<` and `>` compare as text if one side is a text, so `"10"` comes before `9`.
 
 ### Examples
 
@@ -371,7 +308,7 @@ Conditions are validated at **parse time** — malformed expressions produce par
 - Choice condition suffixes (`[if ...]`)
 - `[if ... goto ...]` expressions
 
-This means typos in condition expressions are caught by the editor lint and parser, not at runtime.
+Only the syntax is checked. A misspelled variable name isn't an error: it counts as a variable that isn't set.
 
 ---
 
@@ -384,13 +321,13 @@ This means typos in condition expressions are caught by the editor lint and pars
 [set ui.characterBaselineY 1.42]
 ```
 
-These override `characterHeightFactor` / `characterBaselineY` from `dialogue.layout` while the scene runs.
+These replace `characterHeightFactor` (`0.1` through `3`) and `characterBaselineY` (`-0.5` through `2`) from `dialogue.layout` until you `[clear]` them.
 
 ### Best practices
 
 - Use descriptive variable names: `chapter1_complete` not `c1`.
 - Use `flag`/`unflag`/`toggle` for booleans, `set`/`inc`/`dec`/`mul`/`div` for numbers.
-- Avoid spaces in variable names.
+- Names can't contain spaces. Use letters, digits, `_` and `.`, and start with a letter, so that conditions can read them.
 - Prefix related variables: `quest_1_started`, `quest_1_complete`.
 
 ---
@@ -442,8 +379,8 @@ narrator: The conversation moves on.
 @label shop
 narrator: The merchant greets you.
 
-> Buy health potion (20g) [if gold >= 20] -> buy_potion
-> Buy sword (80g) [if gold >= 80 && !has_sword] -> buy_sword
+> Buy health potion (20g) -> buy_potion [if gold >= 20]
+> Buy sword (80g) -> buy_sword [if gold >= 80 && !has_sword]
 > Leave -> exit_shop
 
 @label buy_potion
@@ -491,40 +428,44 @@ narrator: Evening falls.
 
 ## Persistent Variables
 
-Persistent variables survive across playthroughs and save slots. They are stored in a separate `VnPersistentStore` and automatically mirrored into the session variable map under the `persistent.` prefix.
+Persistent variables belong to the game, not to a save: they keep their values when the player starts over or loads an older save. Each change is written to disk at once. Scripts can read them as `persistent.<key>`.
 
 ### Operations
 
 ```vns
-[persistent set endings_seen 1]        # set a persistent value
-[persistent inc endings_seen]          # increment (+1 default)
-[persistent inc endings_seen 5]        # increment by delta
-[persistent dec endings_seen]          # decrement (-1 default)
-[persistent flag true_route_unlocked]  # set to true
-[persistent unflag true_route_unlocked] # set to false
-[persistent toggle new_game_plus]      # flip boolean value
-[persistent clear endings_seen]        # remove a key entirely
+[persistent set endings_seen 1]
+[persistent inc endings_seen]
+[persistent inc endings_seen 5]
+[persistent dec endings_seen]
+[persistent flag true_route_unlocked]
+[persistent unflag true_route_unlocked]
+[persistent toggle new_game_plus]
+[persistent clear endings_seen]
 ```
 
-### Cross-Store Operations
+These work like the commands for story variables.
+
+### Copying Between Story And Persistent Variables
 
 ```vns
-[persistent load endings_seen]          # copy persistent.endings_seen → session variable "endings_seen"
-[persistent load endings_seen my_var]   # copy persistent.endings_seen → session variable "my_var"
-[persistent store endings_seen]         # copy session variable "endings_seen" → persistent store
-[persistent store endings_seen my_var]  # copy session variable "my_var" → persistent store key "endings_seen"
+# from the persistent value to the story variable of the same name, or to my_var
+[persistent load endings_seen]
+[persistent load endings_seen my_var]
+# from the story variable of the same name, or from my_var, to the persistent value
+[persistent store endings_seen]
+[persistent store endings_seen my_var]
 ```
 
-### Store Management
+### Reloading And Deleting
 
 ```vns
-[persistent reload]   # reload all persistent data from disk
-[persistent reset]    # clear all persistent data
+# read the file again
+[persistent reload]
+# delete all persistent values of the game
+[persistent reset]
 ```
 
 ### Reading Persistent Values in Conditions
-
-Persistent values are mirrored into the session variable map as `persistent.<key>`:
 
 ```vns
 [if persistent.endings_seen >= 3 goto true_route]
@@ -532,6 +473,8 @@ Persistent values are mirrored into the session variable map as `persistent.<key
   narrator: Welcome back, traveler.
 [endif]
 ```
+
+To change a persistent value, use `[persistent ...]`. `[set persistent.endings_seen 5]` changes only the copy in the story.
 
 ### Use Cases
 
@@ -544,15 +487,7 @@ Persistent values are mirrored into the session variable map as `persistent.<key
 
 ## Variables in Save Data
 
-All session variables are serialized when saving and restored when loading. This includes:
-
-- All `[set]` / `[inc]` / `[dec]` / `[mul]` / `[div]` values
-- All `[flag]` / `[unflag]` / `[toggle]` booleans
-- String, numeric, and boolean types
-
-Variable state is also captured by the rollback system for in-session undo/redo.
-
-Persistent variables (`[persistent ...]`) are stored separately and are **not** tied to individual save slots — they persist globally across all saves.
+Saves contain all story variables, and loading brings them back. Rollback also restores them. Persistent variables are kept in a file of their own and change with neither.
 
 ---
 

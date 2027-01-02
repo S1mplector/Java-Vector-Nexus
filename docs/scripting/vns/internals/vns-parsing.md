@@ -148,7 +148,7 @@ The parser does not process text effects — they're stored as raw text in the d
 ```vns
 > Go to the park -> park_scene
 > Stay home -> home_scene
-> Ask for directions [if !knows_way] -> ask_directions
+> Ask for directions -> ask_directions [if !knows_way]
 ```
 
 Choices are buffered line-by-line. When a non-choice line is encountered, the buffer is flushed as a single choice node. Each choice can have:

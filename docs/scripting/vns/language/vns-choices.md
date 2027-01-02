@@ -1,6 +1,6 @@
 # VNS Choices & Branching
 
-Choices are how players influence story flow. VNS supports multi-line choices, inline choices, conditional choices, and several branching patterns.
+Choices let the player decide how the story goes on. Write them as `>` lines, as a `[menu]` block that keeps each choice with the lines it runs, or as a short inline `[choice]`.
 
 ---
 
@@ -12,7 +12,11 @@ Each choice line starts with `>`. Consecutive choice lines are grouped into a si
 > Choice text
 > Choice text -> targetLabel
 > Choice text -> targetLabel [if condition]
+> Choice text [if condition]
 ```
+
+> [!WARNING]
+> The condition must be the last thing on the line. In `> Buy [if gold >= 20] -> shop`, the brackets are shown to the player as part of the text and the choice is always available.
 
 **Basic example:**
 
@@ -38,7 +42,7 @@ narrator: You set up camp for the night.
 
 ### Choices Without Targets
 
-Choices without `-> label` simply continue to the next line after the choice node:
+Choices without `-> label` go on with the next line after the choices:
 
 ```vns
 narrator: What's your favorite color?
@@ -83,6 +87,8 @@ Inline choices also support condition suffixes:
 ```vns
 [choice Continue->next [if flags.ready] | Exit->end]
 ```
+
+`|` separates the choices, so an inline condition can't contain `||`. Write `or` instead.
 
 ---
 
@@ -142,19 +148,7 @@ The player can only pick choices whose conditions are true, or that have no cond
 
 ### Condition syntax reference
 
-Conditions use the same expression language as `[if]` blocks:
-
-```text
-flags.ready
-score >= 10 && lives > 0
-not seen_intro
-(playerClass == "mage" and mana >= 20) or debug
-has_key
-!locked_door
-inventory_count > 0
-```
-
-See [Variables & Conditions](vns-variables.md) for the full condition reference.
+Conditions are the same as in `[if]` blocks. See [Variables & Conditions](vns-variables.md#condition-expression-syntax).
 
 ---
 
@@ -316,9 +310,9 @@ narrator: Better luck next time.
 [end]
 ```
 
-### Pattern 5: Timed/Limited Choices
+### Pattern 5: Limited Attempts
 
-Use variables to track attempt counts:
+Count the attempts in a variable:
 
 ```vns
 @var attempts = 3
@@ -392,10 +386,10 @@ narrator: The deal is struck.
 
 ## Choice Parsing Details
 
-- Multi-line choices (`> ...`) are **buffered** until a non-choice line appears, then flushed as one choice node.
-- Inline choices (`[choice ... | ...]`) are parsed and emitted immediately.
-- Both support optional `-> target` and optional trailing `[if condition]`.
-- Choice text supports `${variable}` interpolation at runtime.
+- `>` lines belong together until another command, label or dialogue line follows. Empty lines and comments between them don't separate them.
+- A target that isn't a label in the script or its includes is an error when the script is loaded.
+- Choice text may contain `${variable}` and the other [text formats](vns-text-formatting.md).
+- Skipping stops at a choice unless the player has turned on skipping after choices. Auto-play always ends there.
 
 ---
 

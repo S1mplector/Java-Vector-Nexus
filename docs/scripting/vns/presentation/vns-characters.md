@@ -157,10 +157,14 @@ Layers are drawn bottom-to-top (left-to-right in the declaration).
 ### Basic show
 
 ```vns
-[show hero center]           # default expression (neutral)
-[show hero center happy]     # specific expression
-[show hero left angry]       # different position
-[show hero center @happy]    # explicit preset reference
+# default expression (neutral)
+[show hero center]
+# specific expression
+[show hero center happy]
+# different position
+[show hero left angry]
+# explicit preset reference
+[show hero center @happy]
 [show hero center @happy+$glasses]
 [show hero center $base+$eyes_happy+$mouth_smile]
 ```
@@ -221,7 +225,8 @@ By default, a visible character is keyed by its position. Showing another charac
 
 ```vns
 [show body center neutral]
-[show head center neutral]     # replaces body
+# replaces body
+[show head center neutral]
 ```
 
 Use `slot=` when multiple sprites should share the same visual position:
@@ -299,10 +304,14 @@ Then use them anywhere a position is accepted:
 For one-off placements, skip the declaration and specify coordinates inline:
 
 ```vns
-[show hero at 0.3,0.5]                # x=0.3, y=0.5
-[show hero at 0.3,0.5 happy]          # with expression
-[show hero at 0.3,0.5,10]             # with layer order (z=10)
-[show hero at 0.3,0.5,10 happy]       # with both
+# x=0.3, y=0.5
+[show hero at 0.3,0.5]
+# with expression
+[show hero at 0.3,0.5 happy]
+# with layer order (z=10)
+[show hero at 0.3,0.5,10]
+# with both
+[show hero at 0.3,0.5,10 happy]
 ```
 
 Inline positions also work with `[move]`:
@@ -400,9 +409,12 @@ By default, characters are in **slot mode**: each `[show]` or `[move]` creates a
 #### Enabling / disabling
 
 ```vns
-[char hero global on]              # enable global position mode
-[char hero global_position on]     # alias
-[char hero global off]             # disable (revert to slot mode)
+# enable global position mode
+[char hero global on]
+# alias
+[char hero global_position on]
+# disable (revert to slot mode)
+[char hero global off]
 ```
 
 #### Behavior comparison
@@ -537,8 +549,10 @@ For advanced choreography beyond basic show/hide, use the `[char]` (or `[charact
 
 ```vns
 [char hero at center]
-[char hero pos left]               # alias
-[char hero position right]         # alias
+# alias
+[char hero pos left]
+# alias
+[char hero position right]
 ```
 
 When global mode is enabled, setting the anchor position also updates the character's visual position on screen. Without global mode, it only stores the position for later reference.
@@ -548,7 +562,8 @@ When global mode is enabled, setting the anchor position also updates the charac
 ```vns
 [char hero show center happy]
 [char hero show center @happy+$glasses]
-[char hero show at 0.3,0.5 neutral]   # with inline position
+# with inline position
+[char hero show at 0.3,0.5 neutral]
 ```
 
 Shows the character at a position with an expression. Useful in global mode to place the character without a separate `[show]` command.
@@ -556,10 +571,14 @@ Shows the character at a position with an expression. Useful in global mode to p
 ### Animated movement
 
 ```vns
-[char hero move right]                          # move to right, keep current expression
-[char hero move right smile]                    # move to right, switch to smile
-[char hero move far_left neutral]               # move to far left
-[char hero move center happy ease_out_quad 500] # with easing and duration
+# move to right, keep current expression
+[char hero move right]
+# move to right, switch to smile
+[char hero move right smile]
+# move to far left
+[char hero move far_left neutral]
+# with easing and duration
+[char hero move center happy ease_out_quad 500]
 [char hero move center @formal+$shared.bow ease_out_back 500]
 ```
 
@@ -569,7 +588,8 @@ Movement is animated with a slide tween. If an expression is specified, it fades
 
 ```vns
 [char hero expression angry]
-[char hero expr surprised]          # shorthand alias
+# shorthand alias
+[char hero expr surprised]
 ```
 
 Changes expression without moving position.

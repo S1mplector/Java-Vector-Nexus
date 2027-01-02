@@ -20,6 +20,19 @@ Open **Run → Gradle Launch Options** to change the next launch. The Fast Launc
 
 The editor and standalone launcher share `~/.jvn-editor/runtime-gradle.properties`. Changing a setting affects the next launch. A reused Gradle daemon may remain after the game stops.
 
+## Keyboard Shortcuts
+
+| Key | Action |
+|---|---|
+| `Cmd/Ctrl+F` | Search the output |
+| `Cmd/Ctrl+Home` / `Cmd/Ctrl+End` | Go to the start / end of the output |
+| `Cmd/Ctrl+Shift+C` | Copy all output |
+| `Cmd/Ctrl+S` | Save the log |
+| `Cmd/Ctrl+K` | Clear the output |
+| `Cmd/Ctrl+R` | Run again |
+| `Cmd/Ctrl+.` | Stop |
+| `Cmd/Ctrl+W` | Close the window |
+
 ## UI Layout
 
 <!-- AUTO-RUN_CONSOLE-SCREENSHOTS:START -->

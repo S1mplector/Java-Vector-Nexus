@@ -1,310 +1,184 @@
 # Menu Styles
 
-Complete reference for menu style files — item colors, fonts, text effects, button skins, title/hints styling, and backgrounds.
-
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuStyleSpec.java`
-Loader: `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileLoader.java`
-
----
-
-## Overview
-
-A menu style controls the **visual appearance** of menu items — colors, fonts, shadows, button images, title/hints presentation, and screen backgrounds. Styles are separate from layouts (geometry) so you can mix and match freely.
-
----
-
-## File Location
-
-```text
-config/menu/styles/default.style
-config/menu/styles/neon.style
-config/menu/styles/dark.style
-```
-
-Also recognized:
-
-```text
-config/menu/styles/default.properties
-config/menu/default.style
-```
-
----
-
-## Item Text Colors
+A `.style` file sets the colors, fonts, images and background of a menu. Positions belong to
+[menu layouts](../layout/structure/menu-layouts.md).
 
 ```properties
-itemColor=#CCCCCC
-itemSelectedColor=#FFD700
-itemHoverColor=#FFE066
-itemDisabledColor=#808080
+# config/menu/styles/default.style
+itemColor=#DCE6F8
+itemSelectedColor=#FFE8A3
+itemFontFamily=assets/fonts/Lora-Regular.ttf
+itemFontSize=28
+titleColor=#F2F7FF
+titleFontSize=56
+backgroundAsset=assets/backgrounds/title.png
 ```
+
+A menu uses the style named by `defaultItemStyle` for its title, hints, background and items. A single item can have
+another one:
+
+```properties
+# In the .menu file
+item.quit.style=danger
+```
+
+The ID is the file name without its extension. [Menu Registry](../layout/structure/menu-registry.md#file-search-paths)
+lists the folders that are searched.
+
+> [!IMPORTANT]
+> Menu colors are `#RRGGBB`, `#AARRGGBB`, `rgb(r,g,b)` or `rgba(r,g,b,a)`. In eight digits, the **opacity comes first**,
+> unlike in `dialogue.layout`: half-transparent black is `#80000000`. The short form `#RGB` and color names such as
+> `white` aren't accepted.
+
+## Items
+
+| Property | Built-in `default` | Description |
+|----------|---|-------------|
+| `itemColor` | `#C8D6EC` | Text color |
+| `itemSelectedColor` | `#FFDFA0` | Text color of the selected item |
+| `itemDisabledColor` | `#5C6B84` | Text color of items that can't be selected, including headings and text |
+| `itemHoverColor` | `#E4EEFF` | Accepted, but currently has no effect, because an item under the mouse is selected |
+| `itemFontFamily` | `SansSerif` | Name of an installed font, or path of a font file |
+| `itemFontWeight` | `SEMI_BOLD` | `THIN`, `EXTRA_LIGHT`, `LIGHT`, `NORMAL`, `MEDIUM`, `SEMI_BOLD`, `BOLD`, `EXTRA_BOLD` or `BLACK` |
+| `itemFontSize` | 26 | Font size. The player's text size setting scales it. |
+| `itemOpacity` | 1 | Opacity of the text (0–1) |
+| `itemShadowColor` | invisible | Color of the text's shadow |
+| `itemShadowOffsetX`, `itemShadowOffsetY` | 1.5 | Distance of the shadow in pixels |
+
+### Item Prefixes
+
+A prefix is text in front of a label, such as an arrow at the selected item.
+
+| Property | Built-in `default` | For |
+|----------|---|-------------|
+| `itemPrefix` | none | Normal items |
+| `itemSelectedPrefix` | `▸` | The selected item |
+| `itemDisabledPrefix` | `itemPrefix` | Items that can't be selected |
+
+Spaces at the start and end are removed. Write a space that should stay as `\u00a0`:
+
+```properties
+itemSelectedPrefix=▸\u00a0
+```
+
+An empty value doesn't remove a prefix. The engine then uses that of the main menu or `>`. To show none, for example
+because your images already mark the selected item, use a space:
+
+```properties
+itemSelectedPrefix=\u00a0
+```
+
+## Button Images
 
 | Property | Description |
 |----------|-------------|
-| `itemColor` | Normal item text color |
-| `itemSelectedColor` | Selected/focused item text color |
-| `itemHoverColor` | Hovered item text color |
-| `itemDisabledColor` | Disabled item text color |
+| `buttonAsset` | Image behind an item, stretched to its size |
+| `buttonSelectedAsset` | Image behind the selected item |
+| `buttonHoverAsset` | Used for the selected item if there is no `buttonSelectedAsset` |
+| `buttonDisabledAsset` | Image behind items that can't be selected; `buttonAsset` if it is missing |
+| `buttonTextPaddingX` | Distance between the label and the side of the button in pixels (built-in: 24) |
+| `buttonTextPaddingY` | Moves the label down in pixels, or up if negative (built-in: 2) |
 
-Colors use hex format: `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (with alpha).
+Without an image, the engine draws a rounded box. Single items can have their own images, see
+[Menu Screens](menu-screens.md#item-images).
 
----
+## Title and Hints
 
-## Item Prefixes
+| Property | Built-in `default` | Description |
+|----------|---|-------------|
+| `titleColor` | `#EEF4FF` | Color of the title |
+| `titleFontFamily` | `SansSerif` | Font of the title and subtitle |
+| `titleFontWeight` | `BOLD` | Font weight |
+| `titleFontSize` | 48 | Font size |
+| `titleShadowColor` | invisible | Color of the title's shadow, which is 2 pixels away |
+| `hintsColor` | `#8898B8` | Color of the hints and the subtitle |
+| `hintsFontFamily` | `SansSerif` | Font of the hints |
+| `hintsFontWeight` | `NORMAL` | Font weight |
+| `hintsFontSize` | 15 | Font size |
 
-Optional text prefixes prepended to item labels for visual cues:
-
-```properties
-itemPrefix=  
-itemSelectedPrefix=> 
-itemDisabledPrefix=- 
-```
-
-| Property | Description |
-|----------|-------------|
-| `itemPrefix` | Prefix for normal items (e.g., two spaces for indent) |
-| `itemSelectedPrefix` | Prefix for selected item (e.g., `"> "`) |
-| `itemDisabledPrefix` | Prefix for disabled items (e.g., `"- "`) |
-
-Set a prefix key to an explicit blank value to clear an inherited prefix:
-
-```properties
-itemSelectedPrefix=
-```
-
-This is useful for art-driven menus where selected or hovered button artwork
-already communicates focus and a text arrow would be duplicated.
-
----
-
-## Item Font
-
-```properties
-itemFontFamily=Arial
-itemFontWeight=BOLD
-itemFontSize=20
-```
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `itemFontFamily` | — | Font family name |
-| `itemFontWeight` | — | Font weight: `NORMAL`, `BOLD` |
-| `itemFontSize` | — | Font size in pixels |
-
----
-
-## Item Text Effects
-
-```properties
-itemShadowColor=#00000088
-itemShadowOffsetX=2
-itemShadowOffsetY=2
-itemOpacity=1.0
-```
-
-| Property | Description |
-|----------|-------------|
-| `itemShadowColor` | Drop shadow color (with alpha) |
-| `itemShadowOffsetX` | Shadow horizontal offset (pixels) |
-| `itemShadowOffsetY` | Shadow vertical offset (pixels) |
-| `itemOpacity` | Item opacity (0–1) |
-
----
-
-## Button Skins
-
-Image assets for button backgrounds in each state:
-
-```properties
-buttonAsset=assets/ui/menu/button.png
-buttonSelectedAsset=assets/ui/menu/button_selected.png
-buttonHoverAsset=assets/ui/menu/button_hover.png
-buttonDisabledAsset=assets/ui/menu/button_disabled.png
-buttonTextPaddingX=18
-buttonTextPaddingY=0
-```
-
-| Property | Description |
-|----------|-------------|
-| `buttonAsset` | Normal state background image |
-| `buttonSelectedAsset` | Selected state background image |
-| `buttonHoverAsset` | Hovered state background image |
-| `buttonDisabledAsset` | Disabled state background image |
-| `buttonTextPaddingX` | Horizontal text padding inside button (pixels) |
-| `buttonTextPaddingY` | Vertical text padding inside button (pixels) |
-
-When button assets are provided, they are drawn as the item background. Text is rendered on top with the configured padding.
-
----
-
-## Title Styling
-
-```properties
-titleColor=#FFFFFF
-titleFontFamily=Georgia
-titleFontWeight=BOLD
-titleFontSize=36
-titleShadowColor=#000000
-```
-
-| Property | Description |
-|----------|-------------|
-| `titleColor` | Title text color |
-| `titleFontFamily` | Title font family |
-| `titleFontWeight` | Title font weight |
-| `titleFontSize` | Title font size (pixels) |
-| `titleShadowColor` | Title drop shadow color |
-
----
-
-## Hints Styling
-
-```properties
-hintsColor=#AAAAAA
-hintsFontFamily=Arial
-hintsFontWeight=NORMAL
-hintsFontSize=14
-```
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `hintsColor` | — | Hints text color |
-| `hintsFontFamily` | — | Hints font family |
-| `hintsFontWeight` | `NORMAL` | Hints font weight: `NORMAL`, `BOLD`, `SEMI_BOLD` |
-| `hintsFontSize` | — | Hints font size (pixels) |
-
----
+The size of the subtitle follows from the other two.
 
 ## Background
 
-```properties
-backgroundAsset=assets/ui/menu/bg.png
-backgroundColor=#1A1A2E
-backgroundOpacity=0.9
-```
+| Property | Built-in `default` | Description |
+|----------|---|-------------|
+| `backgroundAsset` | — | Image, stretched to the screen |
+| `backgroundColor` | `#060D1A` | Color if there is no image |
+| `backgroundOpacity` | 1 | Opacity of the image or color (0–1) |
 
-| Property | Description |
-|----------|-------------|
-| `backgroundAsset` | Background image asset path |
-| `backgroundColor` | Fallback background color (hex) |
-| `backgroundOpacity` | Background opacity (0–1) |
+The first of these that exists is used:
 
----
+1. `backgroundAsset` of the menu, over the style's `backgroundColor`
+2. `backgroundAsset` of the style
+3. `backgroundColor` of the style, which always has a value
+
+Set the title picture in the style or the menu. `backgroundImage` in
+[`menu.theme`](../../../project-setup/content/title-screen.md) shows in the title menu only together with a
+`backgroundImageOpacity` below 1 or a `backgroundBlurRadius`.
+
+Two cases are different:
+
+- **The styles `submenu`, `slot` and `settings`** look like frosted glass. Their `backgroundAsset` is blurred and tinted.
+  Without one, the background of `menu.theme` takes its place, and `backgroundColor` is ignored. For a plain background,
+  use a style with another ID, for example one that contains `extends=submenu`.
+- **Menus over a running story**, such as pause and history, show the story behind them. Style `menu.theme` with the
+  `gameplay…` keys instead.
+
+## Built-in Styles
+
+| Style | Used by | Item font | Title size |
+|---|---|---|---|
+| `default` | `main`, `pause` | 26, `SEMI_BOLD` | 48 |
+| `submenu` | `extras`, `credits`, `confirm_exit`, `help` | 22, `NORMAL` | 36 |
+| `slot` | `save`, `load` | 20, `SEMI_BOLD` | 36 |
+| `settings` | `settings` | 20, `SEMI_BOLD` | 40 |
+| `history` | `history` | 18, `NORMAL` | 34 |
+
+A file with one of these names changes only the values it contains. A new style starts with the values of the built-in
+`default`, unless it uses `extends`.
 
 ## Inheritance
-
-Styles support `extends` to inherit from a parent style:
 
 ```properties
 # config/menu/styles/neon_soft.style
 extends=neon
 itemSelectedColor=#8CFF66
-titleColor=#66FF99
 ```
 
-Only explicitly set properties override the parent. Circular inheritance is detected and reported.
+See [Menu Inheritance](../layout/structure/menu-inheritance.md).
 
----
-
-## Complete Example: Dark Theme
-
-```properties
-# config/menu/styles/dark.style
-
-# Items
-itemColor=#B0B0C0
-itemSelectedColor=#FFD700
-itemHoverColor=#FFE066
-itemDisabledColor=#505060
-itemPrefix=    
-itemSelectedPrefix=  ▸ 
-itemFontFamily=Segoe UI
-itemFontWeight=NORMAL
-itemFontSize=22
-itemShadowColor=#000000AA
-itemShadowOffsetX=1
-itemShadowOffsetY=1
-itemOpacity=1.0
-
-# Button skins
-buttonAsset=assets/ui/menu/dark_btn.png
-buttonSelectedAsset=assets/ui/menu/dark_btn_sel.png
-buttonHoverAsset=assets/ui/menu/dark_btn_hover.png
-buttonDisabledAsset=assets/ui/menu/dark_btn_disabled.png
-buttonTextPaddingX=24
-buttonTextPaddingY=4
-
-# Title
-titleColor=#FFFFFF
-titleFontFamily=Georgia
-titleFontWeight=BOLD
-titleFontSize=40
-titleShadowColor=#000000CC
-
-# Hints
-hintsColor=#707080
-hintsFontFamily=Segoe UI
-hintsFontSize=14
-
-# Background
-backgroundAsset=assets/ui/menu/dark_bg.png
-backgroundColor=#0A0A18
-backgroundOpacity=1.0
-```
-
-## Complete Example: Neon Theme
+## Complete Example
 
 ```properties
 # config/menu/styles/neon.style
 
 itemColor=#00CCFF
 itemSelectedColor=#FF00FF
-itemHoverColor=#FF66FF
 itemDisabledColor=#336666
-itemSelectedPrefix=>> 
+itemSelectedPrefix=»\u00a0
 itemFontFamily=Courier New
 itemFontWeight=BOLD
 itemFontSize=20
-itemShadowColor=#FF00FF44
+itemShadowColor=#44FF00FF
 itemShadowOffsetX=0
 itemShadowOffsetY=2
 
 titleColor=#00FFCC
 titleFontFamily=Courier New
-titleFontWeight=BOLD
 titleFontSize=42
-titleShadowColor=#00FFCC44
+titleShadowColor=#4400FFCC
 
-hintsColor=#006666
+hintsColor=#339999
 hintsFontFamily=Courier New
 hintsFontSize=13
 
 backgroundColor=#000000
-backgroundOpacity=1.0
 ```
-
----
-
-## Per-Item Style Override
-
-Individual items can reference a different style via `item.<id>.style`:
-
-```properties
-# In the .menu file
-item.quit.style=danger
-
-# config/menu/styles/danger.style
-extends=default
-itemColor=#FF4444
-itemSelectedColor=#FF0000
-```
-
----
 
 ## Related Docs
 
 - [Menu Profiles Overview](menu-profiles.md)
 - [Menu Screens](menu-screens.md)
-- [Menu Layouts](../layout/structure/menu-layouts.md)
-- [Button Layouts](../layout/structure/menu-button-layouts.md)
-- [Dialogue Layout & Style](../layout/components/dialogue-layout.md)
+- [Colors and Theming](../layout/styling/colors-theming.md)
+- [Fonts and Typography](../layout/styling/fonts-typography.md)
+- [Assets and Backgrounds](../layout/styling/assets-backgrounds.md)

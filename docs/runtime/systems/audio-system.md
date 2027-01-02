@@ -44,7 +44,7 @@ audio.setMuted(false); // restores the configured gains
 ```java
 audio.playBgm("assets/audio/bgm/theme.ogg", true);
 audio.playSfx("assets/audio/sfx/confirm.wav");
-audio.playVoice("assets/audio/voice/intro.ogg");
+audio.playVoice("assets/audio/voices/intro.ogg");
 
 audio.pauseBgm();
 audio.seekBgmSeconds(12.5);
@@ -143,7 +143,7 @@ Use project-relative identifiers and keep audio under `assets/audio`:
 assets/audio/
 ├── bgm/
 ├── sfx/
-└── voice/
+└── voices/
 ```
 
 Resolution checks the configured project, conventional asset locations, and classpath resources. Packaged classpath audio is extracted to temporary files when a backend requires a filesystem path; the Simp3 adapter deletes those files when closed.
@@ -153,7 +153,7 @@ Resolution checks the configured project, conventional asset locations, and clas
 ```vns
 [bgm assets/audio/bgm/theme.ogg loop=true vol=0.7]
 [sfx assets/audio/sfx/confirm.wav]
-[voice assets/audio/voice/intro.ogg]
+[voice assets/audio/voices/intro.ogg]
 [bgm_crossfade assets/audio/bgm/night.ogg 1500 true]
 [bgm_fadeout 800]
 [volume bgm 0.5]

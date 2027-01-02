@@ -55,12 +55,9 @@ The four states communicate availability and focus independently. Do not rely on
 @label question
 narrator: Which route should we take?
 
-> Enter the station
-  [jump station]
-> Follow the maintenance tunnel [if clues >= 2]
-  [jump tunnel]
-> Wait for Iris
-  [jump wait]
+> Enter the station -> station
+> Follow the maintenance tunnel -> tunnel [if clues >= 2]
+> Wait for Iris -> wait
 ```
 
 Test both sides of every condition. A disabled choice must remain readable enough to explain that an option exists while looking clearly unavailable.

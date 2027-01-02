@@ -41,7 +41,7 @@ Implementation:
 | Feature | Best use | Stored form |
 |---|---|---|
 | Puppeteer preset | Quickly generate a known keyframe pattern in the editor | Editor operation/preset |
-| `.clip` | Copy or share a selected keyframe range | Puppeteer clip data |
+| Clip | Use the keyframes of a track again on another entity | `.properties` file in `config/puppeteer/clips/` |
 | Motif | Reuse parameterized source-level timeline actions | `motif` definition and `use` call |
 | Named timeline | Register and play a complete animation sequence | `.jes` timeline/registry entry |
 
@@ -486,7 +486,7 @@ Keep the motif-authored source as the canonical reusable version when preserving
 
 ### Clips remain useful
 
-Use `.clip` files when you want to move selected keyframes between editor projects. Use motifs when you want readable, parameterized source calls. They complement rather than replace one another.
+Use [clips](puppeteer-editor-guide.md#animation-clips) when you want to apply the keyframes of a track to another entity in the editor. Use motifs when you want readable, parameterized source calls. They complement rather than replace one another.
 
 ---
 
@@ -496,14 +496,16 @@ Motif expansion happens anywhere the relevant source reaches `TimelineDataParser
 
 ### Inline timeline used by VNS
 
-```jes
-motif nod(target, duration=100) {
-  rotate "${target}" { deg: -4 dur: ${duration} easing: ease_out }
-  wait ${duration}
-  rotate "${target}" { deg: 0 dur: ${duration} easing: ease_in }
-}
+In a `.vns` file, put the definition inside the `timeline` block. The story only passes the contents of the block to the timeline parser:
 
+```vns
 timeline {
+  motif nod(target, duration=100) {
+    rotate "${target}" { deg: -4 dur: ${duration} easing: ease_out }
+    wait ${duration}
+    rotate "${target}" { deg: 0 dur: ${duration} easing: ease_in }
+  }
+
   use nod(target="hero", duration=120)
 }
 ```

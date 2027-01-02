@@ -1,6 +1,8 @@
 # Puppeteer — JES Timeline DSL Reference
 
-Complete reference for the JES timeline code that Puppeteer generates and exports. Covers the `timeline { }` block syntax, all action types, generic property channels, event cues, easing values, parallel blocks, wait commands, audio cues, camera actions, reusable Puppeteer Motifs, editor metadata comments, and how to use exported code in VNS scripts and JES scenes.
+This page describes the code that Puppeteer writes and reads: the `timeline { }` block, its actions, easing, cues and the comments
+that keep Puppeteer's own data. To write timelines by hand, start with
+[Hand-Coding Timelines](../../scripting/timeline/animation/timeline-hand-coding.md).
 
 Installed plugins may add qualified easing IDs with validated named numeric parameters, such as `studio.elastic-pop(overshoot: 1.4)`. See [Animation Easing Extensions](../../plugins/animation-extensions.md) for registration, grammar, discovery, and lifecycle behavior.
 
@@ -11,15 +13,17 @@ Runtime: `modules/core/src/main/java/com/jvn/core/animation/TimelineRunner.java`
 
 ## Overview
 
-Puppeteer exports animations as JES **timeline blocks** — a structured DSL that describes keyframe-interpolated property changes over time. The exported code can be:
+A timeline block describes how properties change over time. It can be:
 
-1. **Copied** to clipboard and pasted into `.jes` scene files
-2. **Registered** to the `TimelineRegistry` for VNS interop via `[call jes_timeline <name>]`
-3. **Embedded inline** in VNS scripts via `timeline { ... }` blocks
+1. **written into a VNS script** as `timeline { ... }`, which is what **Apply to Script** does,
+2. **saved** as `scripts/timelines/<name>.jes` and played with `[call jes_timeline <name>]`,
+3. **pasted** into a `.jes` scene and given a name.
 
 ### JES Parser Compatibility
 
-The full JES scene parser accepts Puppeteer timeline exports directly. `duration` is normalized to `dur`; `angle`/`rotation` normalize to `deg`; `x`/`y` and `scale_x`/`scale_y` normalize to `sx`/`sy`; event shortcuts such as `expression`, `show`, `hide`, `replace`, and `scene` become timeline event cues; and `depth`, `property`, custom easing literals, and `interp` are all shared with runtime timeline parsing.
+The JES scene parser accepts exported timelines. It plays them differently, though: in a JES scene, actions outside a `parallel` block run one after another. In a story, actions without a `wait` between them start together.
+
+ `duration` is normalized to `dur`; `angle`/`rotation` normalize to `deg`; `x`/`y` and `scale_x`/`scale_y` normalize to `sx`/`sy`; event shortcuts such as `expression`, `show`, `hide`, `replace`, and `scene` become timeline event cues; and `depth`, `property`, custom easing literals, and `interp` are all shared with runtime timeline parsing.
 
 The editor diagnostics, JES parser, and timeline parser share the same action schema for generated timeline blocks, so hand-authored JES and Puppeteer output stay aligned.
 
@@ -37,11 +41,11 @@ timeline {
 }
 ```
 
-Actions are emitted in chronological order. When multiple actions start at the same time, they are wrapped in a `parallel` block.
+Actions are written in order of time. Those that start at the same time are in a `parallel` block. `//` and `#` start comments.
 
 ### Named Export
 
-When using `exportNamed()`, a header comment is prepended:
+Registered timelines and exported files begin with a comment that says how to play them:
 
 ```jes
 // Timeline: hero_entrance
@@ -52,7 +56,10 @@ timeline {
 }
 ```
 
-Named exports include editor metadata in comments that the runtime ignores. The `precision=full` attribute
+If the timeline was registered as blocking, the command ends with `wait`.
+
+Further comments hold what the timeline itself can't express, such as groups, keyframes of members, anchors and constraints. The game
+ignores them. **Apply to Script** and **Copy Editable Timeline Block** put them inside the block. The `precision=full` attribute
 on the project comment means Puppeteer kept the original keyframe and rig values. When you reopen the
 animation, Puppeteer compares the timeline body with the movement calculated from those values. This
 preserves fine edits to the code while keeping untouched characters attached to their groups. Older
@@ -110,8 +117,8 @@ Animates an entity's X and/or Y position.
 
 ```jes
 move "hero" {
-  x: 320.00
-  y: 396.00
+  x: 320
+  y: 396
   dur: 500
   easing: ease_out_cubic
 }
@@ -119,8 +126,8 @@ move "hero" {
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `x` | number | Target X position (pixels) |
-| `y` | number | Target Y position (pixels) |
+| `x` | number | Target X in pixels. In a story, this is the distance from where the story placed the character |
+| `y` | number | Target Y in pixels, as for `x` |
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name (see [Easing Reference](#easing-reference)) |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
@@ -163,6 +170,43 @@ scale "button" {
 |----------|------|-------------|
 | `sx` | number | Target horizontal scale (1.0 = normal) |
 | `sy` | number | Target vertical scale (1.0 = normal) |
+| `dur` | number | Duration in milliseconds |
+| `easing` | string | Easing curve name |
+| `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
+
+### `mirror` — Horizontal Flip
+
+Turns an entity around like a card.
+
+```jes
+mirror "hero" {
+  mirrorX: 1
+  dur: 420
+  easing: ease_in_out_cubic
+}
+```
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `mirrorX` | number | `0` = normal, `1` = mirrored |
+| `dur` | number | Duration in milliseconds |
+| `easing` | string | Easing curve name |
+| `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
+
+### `brightness` — Brightness Animation
+
+Makes an entity darker or brighter. `exposure` is another name for it.
+
+```jes
+brightness "hero" {
+  value: 0.6
+  dur: 300
+}
+```
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `value` | number | `0` = black, `1` = normal, above `1` = brighter |
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name |
 | `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
@@ -238,7 +282,7 @@ visible "hint_arrow" {
 |----------|------|-------------|
 | `value` | boolean/number | `true`/`1` = visible, `false`/`0` = hidden |
 
-Unlike `fade` (which controls opacity over time), `visible` is a binary toggle — the entity is either rendered or not. A value of `0.5` is treated as visible (threshold > 0). Use `fade` for smooth opacity transitions. The `visible` key is also accepted as an alias for `value`.
+Use `fade` for a gradual change. The `visible` key is accepted instead of `value`.
 
 ### `cameraMove` — Camera Pan
 
@@ -308,8 +352,8 @@ Fires an instant event cue at the current timeline position. Events carry a type
 
 ```jes
 event "expression" {
-  target: hero
-  value: angry
+  target: "hero"
+  value: "angry"
 }
 ```
 
@@ -318,6 +362,9 @@ event "expression" {
 | (any key) | string | Arbitrary payload entries — all values are strings |
 
 Event actions have no `dur` or `easing` — they fire instantly at their timestamp, like `playAudio`. The Puppeteer editor emits these from `EditorEventCue` entries. At runtime they are delivered through `SceneAccessor.onEventCue(...)`, and the default runtime interop maps built-in cue types onto JES scene sprites or VN scene character/background state.
+
+Cues that change the stage have short forms: `expression "hero" { value: "angry" }`, `show "hero" { ... }`, `hide "hero" { }`,
+`replace "hero" { ... }` and `scene { ... }`. Puppeteer writes these if the cue has a target.
 
 ### Supported Built-In Event Cue Payloads
 
@@ -334,8 +381,8 @@ Puppeteer recognizes several event types specially when exporting and previewing
 
 On the runtime side:
 
-- JES scene playback uses `path` to swap `Sprite2D` images directly for `expression`, `replace`, and `scene`
-- VN playback uses `target`, `expression`/`value`, `position`, and `id` to call the VN character/background state APIs
+- JES scene playback uses `path` to change the image of the sprite named as the target
+- VN playback uses `target`, `expression`/`value`, `position`, and `id`, and ignores `path`
 - unknown event types are still emitted and delivered, but only do something if the active `SceneAccessor` interprets them
 
 ---
@@ -344,17 +391,17 @@ On the runtime side:
 
 ### `wait` — Time Gap
 
-Inserts a pause between action groups. Emitted when there is a gap of more than 0.5ms between consecutive action start times.
+Moves the time on. In a story, this is the only statement that does. The export also writes a `wait` at the end if the timeline goes on after its last action starts.
 
 ```jes
 timeline {
-  move "hero" { x: 100, dur: 300 }
+  move "hero" { x: 100 dur: 300 }
   wait 500
-  fade "hero" { alpha: 0, dur: 200 }
+  fade "hero" { alpha: 0 dur: 200 }
 }
 ```
 
-The `wait` value is in milliseconds.
+The value is in milliseconds. Here the fade starts at 500 ms, 200 ms after the movement has ended.
 
 ### `parallel` — Simultaneous Actions
 
@@ -363,13 +410,18 @@ When multiple actions start at the same time, they are wrapped in a `parallel` b
 ```jes
 timeline {
   parallel {
-    move "hero" { x: 500, y: 300, dur: 400, easing: ease_out_cubic }
-    fade "hero" { alpha: 1, dur: 200, easing: ease_out_quad }
+    move "hero" { x: 500 y: 300 dur: 400 easing: ease_out_cubic }
+    fade "hero" { alpha: 1 dur: 200 easing: ease_out_quad }
   }
 }
 ```
 
-All actions inside `parallel` begin at the same time.
+All actions inside `parallel` begin at the same time. In a story they would do so without it, but a JES scene needs it.
+
+### `[group]` and `[character]` — Structure of Groups
+
+Applied and registered code can have lines such as `[group hero_head]`, `[character hero_eyes]` and their closing forms around actions.
+They show which group an action belongs to and don't change the playback. Turn them off with **Export Nested Groups** in the **Scene** tab.
 
 ---
 
@@ -389,6 +441,12 @@ All runtime easing values plus custom and parameterized curve functions:
 | Quart In | `ease_in_quart` | Very strong acceleration (t⁴) |
 | Quart Out | `ease_out_quart` | Very strong deceleration |
 | Quart In-Out | `ease_in_out_quart` | Smooth quartic |
+| Quint In | `ease_in_quint` | Extreme acceleration (t⁵) |
+| Quint Out | `ease_out_quint` | Extreme deceleration |
+| Quint In-Out | `ease_in_out_quint` | Smooth quintic |
+| Circ In | `ease_in_circ` | Follows a quarter circle, slow start |
+| Circ Out | `ease_out_circ` | Follows a quarter circle, slow end |
+| Circ In-Out | `ease_in_out_circ` | Smooth circular |
 | Expo In | `ease_in_expo` | Exponential acceleration |
 | Expo Out | `ease_out_expo` | Exponential deceleration |
 | Expo In-Out | `ease_in_out_expo` | Smooth exponential |
@@ -410,6 +468,7 @@ All runtime easing values plus custom and parameterized curve functions:
 | UI Soft In | `ui_soft_in` | Named gentle UI preset |
 | Camera Glide | `camera_glide` | Named camera settle preset |
 | Custom | `cubic_bezier(cx1, cy1, cx2, cy2)` | CSS-style cubic Bézier |
+| Curve | `curve(x1, y1, x2, y2, ...)` | Curve through any number of handles, in pairs of x and y |
 
 ### Custom Cubic Bézier
 
@@ -468,10 +527,10 @@ All timed actions support an optional `interp` key that controls how the value t
 | Mode | DSL Value | Description |
 |------|-----------|-------------|
 | Tween | `tween` | Smooth interpolation using the easing curve (default, omitted in output) |
-| Hold | `hold` | Holds the previous keyframe value until the destination time, then snaps |
-| Step | `step` | Alias for `hold` — instant snap at the destination keyframe |
+| Hold | `hold` | Keeps the old value until the end of the duration, then changes |
+| Step | `step` | Changes at the beginning of the duration |
 
-Additional accepted aliases: `step_start`, `instant`, `jump` (all treated as step-start behavior); `step_end`, `constant` (step-end behavior).
+`step_end`, `step_hold` and `constant` mean the same as `hold`. `step_start`, `instant` and `jump` mean the same as `step`.
 
 ### Interpolation Omission Rule
 
@@ -485,55 +544,48 @@ move "hero" {
 }
 ```
 
-When `interp` is `hold` or `step`, the easing value has no visible effect since there is no gradual transition — the value snaps at the target time.
+With `hold` and `step`, the easing has no effect.
 
 ---
 
 ## Export Modes
 
+| Mode | Where Puppeteer uses it | Method of `CodeExporter` |
+|---|---|---|
+| Standard | Code panel, **Copy Exported Code** | `export(project)` |
+| Editable | **Apply to Script**, **Copy Editable Timeline Block** | `exportEditableInline(project, nested)` |
+| Named | **Save & Register**, **Export Reusable Timeline File…** | `exportNamed(project, name, nested, blocking)` |
+| Compact | Code panel with **Compact Code Preview** | `exportCompact(project)` |
+
+`exportIncremental(project)` and `exportAudioCues(project)` exist for Java code. The window doesn't use them.
+
 ### Standard Export
 
-`CodeExporter.export(project)` — full timeline with all events, sorted chronologically. Simultaneous events are wrapped in `parallel` blocks, gaps emit `wait` statements.
+Only the timeline, without comments. Puppeteer can read it again, but groups and anchors are lost.
 
-### Named Export
+### Editable and Named Export
 
-`CodeExporter.exportNamed(project, name)` — same as standard but with a comment header and editor metadata when the project has reusable context such as scene snapshots, groups, rigging, eye-focus profiles, or a Scene Lighting Studio stage preset:
+Both add comments with the scene, stage, groups, keyframes, constraints, anchors and eye-focus rigs. The editable form has them inside the block, so
+that they stay with it in a script. The named form is a complete file. The comments contain URL-encoded `key=value` pairs.
 
-```jes
-// Timeline: hero_entrance
-// Usage in VNS: @external jes_timeline hero_entrance
-// Puppeteer stage metadata. Runtime parsers ignore these comments.
-// @jvn-puppeteer-stage id=sunset_park source=config%2Fstage%2Fsunset_park.stagepreset bg=park_day subject=hero lights=3 occluders=1 zones=4
-// @jvn-puppeteer-eye-focus character=john expression=neutral source=eyes sourceX=0.5 sourceY=0.26 deadZone=0.12 maxNudge=3 strength=1 layer1=eyes_01 layer2=eyes_02 layer3=eyes_03 layer4=eyes_04 layer5=eyes_05 layer6=eyes_06 layer7=eyes_07 layer8=eyes_08 layer9=eyes_09
+### How movements are written
 
-timeline {
-  ...
-}
-```
-
-The metadata is URL-encoded key/value text so paths, tags, group state, anchors, constraints, original local keyframes, and eye-focus mappings survive round-trip import safely. It is not part of the runtime timeline DSL.
-
-### Group-Annotated Export
-
-`CodeExporter.exportWithGroups(project)` — same as standard but includes `// Group: <name>` comments for entity group structure.
-
-Puppeteer group tracks are editor metadata, not separate JES runtime nodes. During standard export and runtime registration, group X/Y, pivot, rotation, scale, depth, and alpha are baked into the affected child entity tracks. Child-part keyframes remain local before the parent group transform is applied, so layered character presets can move as one rig while individual parts still animate independently.
-
-When X and Y, or both scale or pivot axes, have different easing or keyframe times, the export writes a separate action for each axis so that the game plays the same movement as the preview.
-
-Where one easing can't describe the combined movement, for example of a group and one of its members, the export divides that stretch into short linear actions.
-
-In Puppeteer a keyed position is that of the pivot, but in a story `move` shifts the picture and `pivot` only sets the point it turns around. When a track has keyframes for both, the export converts the positions, and Puppeteer converts them back when it opens the code.
-
-For VN character layers, exports also seed snapshot pivots when a layer has pivot-sensitive transforms such as mirror, scale, or rotation. This keeps pasted VNS timelines visually aligned with the Puppeteer preview. Orbit-anchored rotation exports the orbit anchor as a `pivot` command instead of exporting the preview arc as X/Y movement.
+- **Groups, constraints and orbit anchors** are calculated into the entities they move. Where one easing can't describe the
+  combined movement, it is divided into short linear actions.
+- **X and Y**, and both axes of scale and pivot, share an action if their times and easings match. Otherwise each axis gets its own.
+- **Position and pivot:** in Puppeteer a keyed position is that of the pivot. In a story, `move` shifts the picture and `pivot` only sets the
+  point it turns around. If a track has keyframes for both, the export converts the positions, and Puppeteer converts them back.
+- **Starting pivots** are written for layers that are scaled, mirrored or turned, so that a story uses the same point as the preview.
+- **An entity that turns around an anchor** inside its picture gets `pivot` and `rotate`. If the anchor is outside, it gets its path as
+  `move`.
 
 ### Incremental Export
 
-`CodeExporter.exportIncremental(project)` — only emits events where property values have *changed* from their initial snapshot. Useful for animations that build on an existing scene state (e.g., launched from a VNS cursor position).
+Writes only actions whose values differ from the scene at the start.
 
 ### Audio-Only Export
 
-`CodeExporter.exportAudioCues(project)` — exports only audio cue events in a descriptive format:
+A readable list of the audio cues. It isn't timeline code:
 
 ```text
 at 0ms: play music "assets/audio/bgm/theme.ogg" volume 0.8
@@ -542,7 +594,7 @@ at 1500ms: play sound "assets/audio/sfx/impact.wav"
 
 ### Compact Export
 
-`CodeExporter.exportCompact(project)` — single-line-per-action format for minimal file size. Ideal for embedding short timelines:
+One line for each action:
 
 ```jes
 timeline {
@@ -554,19 +606,13 @@ timeline {
 }
 ```
 
-Key differences from standard export:
-- All properties on a single line inside `{ }`
-- No spaces after colons
-- No `parallel` grouping — each action on its own line
-- `linear` easing still omitted (same as standard)
-
-The parser handles compact format identically to multi-line format.
+It has no `parallel` blocks, so use it for stories and not in JES scenes.
 
 ---
 
 ## Generic `property` Actions
 
-Puppeteer now exports advanced channels that do not fit the legacy `move` / `rotate` / `scale` / `fade` buckets through a generic `property` action:
+Properties without an action of their own use `property`:
 
 ```jes
 property "hero" {
@@ -578,7 +624,7 @@ property "hero" {
 ```
 
 ```jes
-property "__camera__" {
+property {
   key: "dof.strength"
   value: 6
   dur: 400
@@ -591,17 +637,17 @@ property "__camera__" {
 | `value` | number | Target numeric value |
 | `dur` | number | Duration in milliseconds |
 | `easing` | string | Easing curve name |
+| `interp` | string | Interpolation mode (see [Interpolation Modes](#interpolation-modes)) |
 
-`property` actions are how Puppeteer exports:
+Without a target, `property` changes the camera. Puppeteer uses this action for:
 
-- entity depth and visibility (`z`, `visible`)
 - matrix channels such as `matrix.mxx` / `matrix.tx`
 - entity blur via `effect.blur`
 - color matrix channels `color.m00` through `color.m34`
 - camera DOF channels `dof.focus`, `dof.strength`, `dof.maxBlur`
 - arbitrary registered or freeform numeric channels
 
-The parser and runtime treat these keys uniformly through the custom-property path, with built-in engine registries intercepting known keys.
+Brightness has its own action, `brightness`.
 
 ---
 
@@ -618,6 +664,7 @@ The exporter maps Puppeteer's `PropertyType` enum to JES action types and proper
 | `ROTATION` | `rotate` | `deg` | 0 |
 | `SCALE_X` | `scale` | `sx` | 1.0 |
 | `SCALE_Y` | `scale` | `sy` | 1.0 |
+| `MIRROR_X` | `mirror` | `mirrorX` | 0 |
 | `ALPHA` | `fade` | `alpha` | 1.0 |
 | `Z` | `depth` | `z` | 0 |
 | `VISIBILITY` | `visible` | `value` | 1.0 |
@@ -628,6 +675,7 @@ The exporter maps Puppeteer's `PropertyType` enum to JES action types and proper
 | `MATRIX_TX` | `property` | `matrix.tx` | 0 |
 | `MATRIX_TY` | `property` | `matrix.ty` | 0 |
 | `BLUR` | `property` | `effect.blur` | 0 |
+| `BRIGHTNESS` | `brightness` | `value` | 1.0 |
 | `CAMERA_X` | `cameraMove` | `x` | 0 |
 | `CAMERA_Y` | `cameraMove` | `y` | 0 |
 | `CAMERA_ZOOM` | `cameraZoom` | `zoom` | 1.0 |
@@ -643,51 +691,43 @@ The full color matrix and any custom numeric channels are exported as `property`
 
 ### In VNS Scripts — Registry
 
-After registering a timeline in Puppeteer:
-
-- Puppeteer verifies the timeline against runtime registration rules first
-- blocking issues stop registration
-- warnings can be reviewed and continued intentionally
-- successful registration writes `scripts/timelines/<name>.jes` and registers the timeline in-editor
+Play a file from `scripts/timelines/` by its name. The story goes on at once, unless you add `wait`:
 
 ```vns
-# Call a registered timeline by name
 [call jes_timeline hero_entrance]
+hero: I'm already talking while I arrive.
 
-# The timeline runs asynchronously — VNS continues on the next node
-# Use [wait] if you need to block until the animation completes
-[wait 600]
-hero: Did you see that?
+[call jes_timeline hero_exit wait]
+narrator: And gone.
 ```
 
 ### In VNS Scripts — Inline
 
-Paste the exported code directly into a VNS script:
+Write the code directly into the script. The story waits for the end, unless you write `async` before the brace:
 
 ```vns
-narrator: Watch this!
-
 timeline {
   parallel {
     move "hero" {
       x: 500
-      y: 300
       dur: 400
       easing: ease_out_cubic
     }
     fade "hero" {
       alpha: 1
       dur: 200
-      easing: ease_out_quad
     }
   }
 }
-
 hero: I'm here!
+
+timeline async {
+  move "hero" { x: 0 dur: 400 }
+}
+hero: And now I'm walking back.
 ```
 
-Inline `timeline { }` blocks are parsed and executed by the VNS interop system (`jes_timeline_inline`).
-The inline parser accepts Puppeteer-generated aliases such as `deg`, `sx`, `sy`, `duration`, `angle`, `rotation`, `scale_x`, and `scale_y`, so current exports can be pasted without hand-converting rotate or scale keys.
+See [VNS Interop](../../scripting/vns/integration/vns-interop.md) for more options.
 
 ### In JES Scene Files
 
@@ -700,6 +740,8 @@ scene "CutsceneIntro" {
       image: "sprites/hero.png"
       x: 200
       y: 400
+      w: 128
+      h: 256
     }
   }
 
@@ -730,61 +772,9 @@ scene "CutsceneIntro" {
 
 ## Runtime Execution
 
-### TimelineData
-
-Puppeteer converts its `AnimationProject` to a `TimelineData` object via `toTimelineData(name)`. This is the runtime representation:
-
-| Component | Description |
-|-----------|-------------|
-| `Track` | Per-entity keyframe data |
-| `Property` | X, Y, PIVOT_X, PIVOT_Y, ROTATION, SCALE_X, SCALE_Y, ALPHA, CAMERA_X, CAMERA_Y, CAMERA_ZOOM, Z, VISIBILITY |
-| `Keyframe` | (timeMs, value, easing) tuples |
-| `customKeyframes` | Named numeric channels such as matrix, blur, color matrix, DOF, or freeform keys |
-| `AudioCue` | (timeMs, file, channel, volume, loop, fadeDuration) |
-
-### TimelineRunner
-
-The `TimelineRunner` applies `TimelineData` keyframes to entities via a `SceneAccessor`:
-
-1. Each frame, `update(deltaMs)` advances the internal clock
-2. For each track and property, the runner interpolates between the surrounding keyframes
-3. The interpolated value is written to the entity via `SceneAccessor.setProperty(entityName, property, value)` or `SceneAccessor.applyCustomProperty(target, key, value)`
-4. Audio cues are triggered when the playhead passes their timestamp
-5. Event cues are delivered via `SceneAccessor.onEventCue(type, payload)`
-6. When the timeline ends, the runner marks itself as finished and is removed from `VnState.activeTimelines`
-
-### SceneAccessor
-
-The `SceneAccessor` interface decouples the runner from the scene implementation:
-
-```java
-public interface SceneAccessor {
-    double getProperty(String entityName, TimelineData.Property property);
-    void setProperty(String entityName, TimelineData.Property property, double value);
-    void applyCustomProperty(String target, String propertyKey, double value);
-    void onEventCue(String type, Map<String, String> payload);
-}
-```
-
-This allows the same `TimelineData` to animate entities in both JES scenes (`JesScene2D`) and VN scenes (character sprites, background).
-
-### TimelineRegistry
-
-Global name → `TimelineData` map:
-
-```java
-// Registration (from Puppeteer)
-TimelineRegistry.register("hero_entrance", timelineData);
-
-// Lookup (from VNS interop)
-TimelineData data = TimelineRegistry.get("hero_entrance");
-
-// List all registered timelines
-Set<String> names = TimelineRegistry.names();
-
-// Remove
-TimelineRegistry.unregister("hero_entrance");
-```
+Stories turn the code into `TimelineData` and play it with a `TimelineRunner`. See
+[Puppeteer Overview](puppeteer.md#timelinerunner-execution-model) for what happens on each frame, and
+[Timeline Animation (Core)](../../scripting/timeline/animation/timeline-animation.md) for the classes.
 
 ---
 
@@ -799,8 +789,7 @@ TimelineRegistry.unregister("hero_entrance");
 timeline {
   parallel {
     move "hero" {
-      x: 640
-      y: 396
+      x: 0
       dur: 600
       easing: ease_out_cubic
     }
@@ -822,6 +811,7 @@ timeline {
     dur: 150
     easing: ease_out_quad
   }
+  wait 150
   scale "hero" {
     sx: 1
     sy: 1
@@ -907,7 +897,7 @@ timeline {
 
 The exporter formats numbers as:
 - Integers when the value has no fractional part: `500`, `0`, `360`
-- Two decimal places otherwise, trailing zeros stripped: `320.5`, `1.15`, `0.25`
+- Up to six decimal places otherwise, without zeros at the end: `320.5`, `1.15`, `0.333333`
 
 ---
 

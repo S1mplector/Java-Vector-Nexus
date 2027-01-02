@@ -1,10 +1,10 @@
 # VNS By Example
 
-A progressive tutorial series that builds increasingly complex VNS scripts — from a single dialogue line to multi-route stories, reactive interfaces, phone sequences, and JES integration.
+Learn to write JVN stories in twelve chapters, from a single line of dialogue to stories with several routes, phone messages and playable scenes.
 
-Each chapter is a self-contained document covering one topic in depth with full examples, command references, and design patterns.
+Read chapters 1–4 in order if VNS is new to you. After that, pick the topics your project needs. Chapters 8–12 assume that you know labels, choices and variables.
 
-Read chapters 1–4 in order if VNS is new to you. After that, follow the topics your project needs; chapters 8–12 assume you are comfortable with variables, labels, and branching.
+To try an example, put it into the opening script of a Writing Project and press **Run**. [Chapter 1](vns-by-example/01-hello-world.md#run-it) shows each step. The images and sounds named in the examples are placeholders, so use files of your own.
 
 Source reference:
 - Parser: `modules/core/src/main/java/com/jvn/core/vn/script/VnScriptParser.java`
@@ -16,8 +16,8 @@ Source reference:
 
 ## Prerequisites
 
-- JVN project built and running ([Getting Started](getting-started.md))
-- Basic familiarity with what VNS is ([VNS Overview](../scripting/vns/overview/vns-scripting.md))
+- A project you can open and run in the editor ([Getting Started](getting-started.md))
+- No programming knowledge. Only the Java part of chapter 10 needs it
 
 ---
 
@@ -29,7 +29,7 @@ Source reference:
 |---|---------|---------------|
 | 1 | [Hello World](vns-by-example/01-hello-world.md) | `@scenario`, `@character`, dialogue lines, `@label`, `[end]` |
 | 2 | [Characters and Backgrounds](vns-by-example/02-characters-and-backgrounds.md) | `@charimg`, `@background`, `[show]`/`[hide]`, `[bg]`, positions, expressions, display slots, display presets |
-| 3 | [Choices and Branching](vns-by-example/03-choices-and-branching.md) | Choice blocks, `[jump]`, `[goto]`, `[if ... goto]`, story routing |
+| 3 | [Choices and Branching](vns-by-example/03-choices-and-branching.md) | Choices, `[menu]` blocks, `[jump]`, `[if ... goto]`, story routes, testing every path |
 
 ### Intermediate
 
@@ -44,9 +44,9 @@ Source reference:
 
 | # | Chapter | What You Learn |
 |---|---------|---------------|
-| 8 | [Script Structure](vns-by-example/08-script-structure.md) | `[gosub]`/`[return]`, `@include`, multi-file projects, arc navigation |
-| 9 | [Advanced Variables](vns-by-example/09-advanced-variables.md) | `[mul]`/`[div]`/`[toggle]`, `[persistent]`, arithmetic expressions, save data |
-| 10 | [JES and Java Integration](vns-by-example/10-jes-and-java-integration.md) | `[jes push]`, `[jes replace]`, inline timelines, `[java]`, `[call]` interop |
+| 8 | [Script Structure](vns-by-example/08-script-structure.md) | `[gosub]`/`[return]`, `@include`, several script files, arcs in the Story Map |
+| 9 | [Advanced Variables](vns-by-example/09-advanced-variables.md) | Calculating with `[eval]`, `[mul]`/`[div]`/`[toggle]`, values that survive a new game with `[persistent]` |
+| 10 | [JES and Java Integration](vns-by-example/10-jes-and-java-integration.md) | `[jes push]` and `return`, inline timelines, `[java]` blocks, plugin commands |
 | 11 | [Reactive UI with Facets](vns-by-example/11-reactive-ui-and-facets.md) | `.facet` layouts, live bindings, `[screen show]`/`[screen call]`, conditions, return values |
 | 12 | [Phone Storytelling](vns-by-example/12-phone-storytelling.md) | Contacts, chats, media messages, unread state, calls, persistence |
 

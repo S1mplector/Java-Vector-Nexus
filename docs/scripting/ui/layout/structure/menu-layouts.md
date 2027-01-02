@@ -1,301 +1,112 @@
 # Menu Layouts
 
-Complete reference for menu layout files — controlling item list positioning, line height, text alignment, title placement, and hints margins.
+A `.layout` file sets where a menu's title, items and hints are. Colors and fonts belong to
+[menu styles](../../menus/menu-styles.md). A menu chooses its layout with `layout=<id>`.
 
-Model: `modules/core/src/main/java/com/jvn/core/menu/config/MenuLayoutSpec.java`
-Loader: `modules/core/src/main/java/com/jvn/core/menu/config/MenuProfileLoader.java`
-
----
-
-## Overview
-
-A menu layout controls the **spatial arrangement** of items on a menu screen — where the item list starts, how tall each row is, how wide the list area is, and where the title and hints are placed. Layouts are separate from styles (colors, fonts, assets) so you can mix and match.
-
----
-
-## File Location
-
-```text
-config/menu/layouts/default.layout
-config/menu/layouts/compact.layout
-config/menu/layouts/slots.layout
+```properties
+# config/menu/layouts/sidebar.layout
+titleX=0.18
+titleY=0.10
+listXCenter=0.18
+listYStart=0.30
+listWidthFactor=0.30
+lineHeight=58
+textAlign=left
+hintsX=0.18
 ```
 
-Also recognized:
-
-```text
-config/menu/layouts/default.properties
-config/menu/default.layout
-```
-
----
+The ID is the file name without its extension. [Menu Registry](menu-registry.md#file-search-paths) lists the folders that
+are searched.
 
 ## Properties
 
-```properties
-listYStart=0.35
-lineHeight=40
-listWidthFactor=1.0
-textAlign=center
-titleAlign=center
-hintsBottomMargin=20
-subtitleGap=12
-hintsAlign=center
-titleY=60
-# listXCenter=0.5
-# titleX=0.5
-# hintsX=0.5
-# maxVisibleItems=8
-```
+Vertical positions of 1 or less are fractions of the screen's height; larger values are pixels. Horizontal positions are
+always fractions of its width.
 
-| Property | Default | Description |
-|----------|---------|-------------|
-| `listYStart` | 0.35 | Y position where the item list begins (fraction of viewport, 0–1) |
-| `lineHeight` | 40 | Height of each item row in pixels |
-| `listWidthFactor` | 1.0 | Width of the item list as a fraction of the menu draw area (0.1–1.0) |
-| `textAlign` | `"center"` | Text alignment: `"center"`, `"left"`, or `"right"` |
-| `titleAlign` | `"center"` | Title alignment when `titleX` is not set |
-| `hintsBottomMargin` | 20 | Distance from the bottom edge to the hints text (pixels) |
-| `subtitleGap` | 12 | Vertical gap between the title and subtitle (pixels) |
-| `hintsAlign` | `"center"` | Hints/footer alignment when `hintsX` is not set |
-| `titleY` | — | Y position of the title text (pixels from top). Optional; if omitted, uses a default based on layout |
-| `listXCenter` | — | Horizontal center of the item list (fraction of viewport, 0–1). Optional; overrides `textAlign`-based positioning when set. |
-| `titleX` | — | Horizontal center of the title text (fraction of viewport, 0–1). Optional; overrides default centered title. |
-| `hintsX` | — | Horizontal center of the hints/footer text (fraction of viewport, 0–1). Optional; overrides `hintsAlign`. |
-| `maxVisibleItems` | — | Maximum number of items to show at once (positive integer). Optional; if omitted, all items are visible. |
+| Property | Default | Range | Description |
+|----------|---------|-------|-------------|
+| `listYStart` | 0.38 | ≥ 0 | Position of the first item. Its button begins 70% of `lineHeight` above this point. |
+| `lineHeight` | 62 | > 0 | Distance from one item to the next in pixels. The button itself is 92% as high. |
+| `listWidthFactor` | 0.36 | 0.1–1 | Width of the items (fraction) |
+| `listXCenter` | — | 0–1 | Horizontal center of the items. Without it, `textAlign` also decides where the list is. |
+| `textAlign` | `center` | `left`, `center`, `right` | Alignment of the labels within the items. Without `listXCenter`, `left` and `right` put the list at that edge of the screen. |
+| `maxVisibleItems` | — | > 0 | Saves on a page of the load menu, or lines on a page of the history. Other menus ignore it. |
+| `titleY` | 0.16 | ≥ 0 | Baseline of the title |
+| `titleX` | — | 0–1 | Horizontal center of the title. Overrides `titleAlign`. |
+| `titleAlign` | `center` | `left`, `center`, `right` | Alignment of the title on the screen |
+| `subtitleGap` | 12 | ≥ 0 | Extra distance between title and subtitle in pixels |
+| `hintsBottomMargin` | 32 | ≥ 0 | Distance from the bottom edge to the hints' baseline in pixels |
+| `hintsX` | — | 0–1 | Horizontal center of the hints. Overrides `hintsAlign`. |
+| `hintsAlign` | `center` | `left`, `center`, `right` | Alignment of the hints on the screen |
 
-### Advanced Positioning: `listXCenter`, `titleX`, and `hintsX`
+`listWidth` is an old name of `listWidthFactor` and still works, with a warning.
 
-By default, the list is positioned using `textAlign` and `listWidthFactor`. Setting
-`listXCenter` provides explicit horizontal centering — the list is centered on the
-specified fraction of the viewport, regardless of `textAlign`. The list is still clamped
-to stay within screen bounds.
+Invalid values are reported and replaced with those of the parent layout. A `listWidthFactor` out of range is limited
+instead.
 
-Similarly, `titleX` positions the title text’s center at a specific viewport fraction
-instead of the default centered behavior.
+> [!NOTE]
+> Menus don't scroll. If a menu has more items than fit, the last ones are below the edge of the screen. Use a smaller
+> `lineHeight`, or divide the menu into several.
 
-`hintsX` does the same for the footer/hints line, which is useful for help and settings
-screens that place instructions under a left or right content column.
-
-```properties
-# Position the list at 30% from the left edge
-listXCenter=0.3
-titleX=0.3
-hintsX=0.3
-```
-
-### Scrollable Lists: `maxVisibleItems`
-
-When `maxVisibleItems` is set, only that many items are displayed simultaneously. If the
-menu has more items than the limit, the renderer scrolls the visible window as the
-selection moves. This is useful for long lists like save slots or chapter selects.
-
-```properties
-# Show at most 8 items; scroll if there are more
-maxVisibleItems=8
-```
-
----
+An item with its own [bounds](../../menus/menu-screens.md#item-bounds) ignores the list position, but still takes up its
+row, so the items after it stay where they are.
 
 ## Built-in Layouts
 
-### `default`
+| Layout | `listYStart` | `lineHeight` | `listWidthFactor` | `textAlign` | `hintsBottomMargin` | `titleY` | Other |
+|---|---|---|---|---|---|---|---|
+| `default` | 0.38 | 62 | 0.36 | `center` | 32 | 0.16 | |
+| `submenu` | 0.26 | 56 | 0.52 | `left` | 28 | 0.13 | |
+| `settings` | 0.24 | 56 | 0.6 | `left` | 22 | 0.12 | `listXCenter=0.5`, `titleX=0.5` |
+| `slots` | 0.22 | 68 | 0.54 | `left` | 28 | 0.12 | |
+| `history` | 0.16 | 34 | 0.88 | `left` | 18 | 0.1 | `listXCenter=0.5`, `titleX=0.5` |
 
-The standard main menu layout with centered items.
-
-```properties
-# Built-in defaults
-listYStart=0.38
-lineHeight=62
-listWidthFactor=0.36
-textAlign=center
-titleAlign=center
-hintsBottomMargin=32
-hintsAlign=center
-titleY=0.16
-```
-
-### `submenu`
-
-A secondary screen layout (extras, gallery) with left-aligned items and a wider list.
-
-```properties
-listYStart=0.26
-lineHeight=56
-listWidthFactor=0.52
-textAlign=left
-titleAlign=left
-hintsBottomMargin=28
-hintsAlign=left
-titleY=0.13
-```
-
-### `settings`
-
-A dedicated settings screen layout with tighter spacing for option rows.
-
-```properties
-listYStart=0.16
-lineHeight=50
-listWidthFactor=0.56
-textAlign=left
-titleAlign=left
-hintsBottomMargin=24
-hintsAlign=left
-titleY=0.07
-maxVisibleItems=8
-```
-
-### `slots`
-
-Optimized for save/load screens with taller rows for slot previews.
-
-```properties
-listYStart=0.22
-lineHeight=68
-listWidthFactor=0.54
-textAlign=left
-titleAlign=left
-hintsBottomMargin=28
-hintsAlign=left
-titleY=0.12
-```
-
----
+Title and hints are centered in all of them. A file with one of these names changes only the values it contains.
 
 ## Inheritance
 
-Layouts support `extends` to inherit from a parent layout:
+`extends` takes the values of another layout as the starting point:
 
 ```properties
 # config/menu/layouts/compact.layout
 extends=default
 lineHeight=36
-listWidthFactor=0.50
 ```
 
-Only explicitly set properties override the parent. All others fall back.
-
-Circular inheritance is detected and reported as a diagnostic.
-
----
+Without `extends`, a new layout starts with the values of the built-in `default` in the table above, even if your project
+has its own `default.layout`. See [Menu Inheritance](menu-inheritance.md).
 
 ## Examples
 
-### Centered Main Menu
+### Column Beside Artwork
 
 ```properties
-# config/menu/layouts/centered.layout
+# config/menu/layouts/right_column.layout
+listXCenter=0.78
 listYStart=0.40
-lineHeight=60
-listWidthFactor=0.40
-textAlign=center
-titleAlign=center
-hintsBottomMargin=30
-hintsAlign=center
-titleY=80
-```
-
-Result:
-- Items start at 40% down the screen
-- Each item is 60px tall
-- The list occupies 40% of the screen width, centered
-- Title at 80px from top
-
-### Left-Aligned Settings
-
-```properties
-# config/menu/layouts/settings.layout
-# Inherits from the built-in settings preset
-extends=settings
-listYStart=0.18
-lineHeight=48
-listWidthFactor=0.60
+listWidthFactor=0.32
+lineHeight=52
 textAlign=left
-maxVisibleItems=10
+titleX=0.78
+hintsX=0.78
 ```
 
-### Off-Center Menu (Sidebar Style)
+### Tall Rows for Save Slots
 
 ```properties
-# config/menu/layouts/sidebar.layout
-listYStart=0.20
-lineHeight=58
-listWidthFactor=0.30
-textAlign=left
-listXCenter=0.18
-titleX=0.18
-titleAlign=left
-titleY=0.08
-hintsBottomMargin=24
-hintsAlign=left
-hintsX=0.18
+# config/menu/layouts/slots.layout
+listYStart=0.24
+lineHeight=110
+listWidthFactor=0.8
+maxVisibleItems=5
 ```
 
-Result:
-- Items are placed in a narrow column on the left side of the screen
-- Title aligns with the item list instead of centering on the screen
-- Hints align with the same column instead of centering on the viewport
-- Ideal for layouts where artwork occupies the right half
-
-### Wide Slot List
-
-```properties
-# config/menu/layouts/wide_slots.layout
-extends=slots
-listWidthFactor=0.80
-lineHeight=80
-titleY=40
-```
-
-### Chapter Select with Scroll
-
-```properties
-# config/menu/layouts/chapters.layout
-listYStart=0.22
-lineHeight=54
-listWidthFactor=0.60
-textAlign=left
-titleY=0.08
-maxVisibleItems=6
-```
-
-Result:
-- Only 6 chapters visible at a time
-- Selection scrolls through remaining chapters
-- Clean look regardless of total chapter count
-
----
-
-## How Layout Relates to Other Config
-
-```text
-Menu Screen (.menu)
-  ├── layout=<layoutId>     →  Menu Layout (.layout)
-  ├── defaultItemStyle=<id> →  Menu Style (.style)
-  └── items=...
-       └── item.<id>.style=<id> →  Menu Style (.style)
-```
-
-A screen references a layout by ID. The layout controls geometry; the style controls visuals.
-
----
-
-## Diagnostic Messages
-
-The loader produces diagnostics for:
-
-- `"Invalid number for 'lineHeight' in ..."` — non-numeric value
-- `"Invalid number for 'listXCenter' in ..."` — non-numeric value for optional field
-- `"Invalid number for 'maxVisibleItems' in ..."` — non-positive integer
-- `"Circular layout inheritance detected at '...'"` — `extends` loop
-- `"Layout '...' extends missing layout '...'"` — parent not found
-
----
+The load menu then shows five saves per page, and Left and Right change the page. See
+[Save & Load Screens](../screens/save-load-screens.md).
 
 ## Related Docs
 
 - [Menu Profiles Overview](../../menus/menu-profiles.md)
 - [Menu Screens](../../menus/menu-screens.md)
 - [Menu Styles](../../menus/menu-styles.md)
-- [Button Layouts](menu-button-layouts.md)
+- [Validation and Diagnostics](../tooling/validation-diagnostics.md)
