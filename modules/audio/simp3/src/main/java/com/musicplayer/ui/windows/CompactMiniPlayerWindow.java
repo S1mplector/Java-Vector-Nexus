@@ -1,5 +1,6 @@
 package com.musicplayer.ui.windows;
 
+import com.musicplayer.ui.PlayerIcons;
 import com.musicplayer.services.AudioPlayerService;
 import com.musicplayer.services.SettingsService;
 import com.musicplayer.ui.components.AudioVisualizerPane;
@@ -103,8 +104,8 @@ public class CompactMiniPlayerWindow {
         btnPlayPause = iconButton(playIcon, "Play/Pause");
         btnNext = iconButton(nextIcon, "Next");
 
-        // Text-based button to avoid missing resource dependency
-        btnSwitchToNormal = new Button("◱");
+        btnSwitchToNormal = new Button("", PlayerIcons.view("miniplayer", 14));
+        btnSwitchToNormal.setAccessibleText("Switch to Normal Mini Player");
         btnSwitchToNormal.setTooltip(new Tooltip("Switch to Normal Mini Player"));
         btnSwitchToNormal.getStyleClass().add("compact-btn");
         btnSwitchToNormal.setOnAction(e -> {

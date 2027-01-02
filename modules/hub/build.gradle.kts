@@ -9,6 +9,7 @@ plugins {
 sourceSets.named("main") {
   java.srcDir(rootProject.file("modules/performance/src/main/java"))
   java.srcDir(rootProject.file("modules/artwork/src/main/java"))
+  resources.srcDir(rootProject.file("modules/artwork/src/main/resources"))
 }
 
 dependencies {

@@ -88,8 +88,10 @@ nodes are unreachable from the start label; red dashed nodes are undefined targe
 Use the toolbar to zoom, fit the graph, or return to 100%. Ctrl/Cmd + mouse \
 wheel zooms around the graph while normal scrolling and dragging pan it. The map \
 refreshes automatically when you edit or switch the active .vns file."""));
-    Button zoomOut = toolbarButton("−", "Zoom out", () -> setZoom(zoom - 0.1));
-    Button zoomIn = toolbarButton("+", "Zoom in", () -> setZoom(zoom + 0.1));
+    Button zoomOut = toolbarButton("", "Zoom out", () -> setZoom(zoom - 0.1));
+    Button zoomIn = toolbarButton("", "Zoom in", () -> setZoom(zoom + 0.1));
+    zoomOut.setGraphic(CssIcon.minus());
+    zoomIn.setGraphic(CssIcon.plus());
     Button actualSize = toolbarButton("100%", "Reset graph zoom", () -> setZoom(1.0));
     Button fit = toolbarButton("Fit", "Fit the entire graph in the viewport", this::fitGraph);
     zoomLabel.getStyleClass().add("sidebar-tool-subtitle");

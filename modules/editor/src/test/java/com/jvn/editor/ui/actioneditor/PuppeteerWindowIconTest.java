@@ -42,16 +42,22 @@ class PuppeteerWindowIconTest {
   }
 
   @Test
-  void svgKeepsJvnArtworkAndReplacesWrenchWithBothTheaterMasks() throws Exception {
+  void svgIncludesTheMarionettePaintingAndJvnWordmark() throws Exception {
     URL svg = PuppeteerWindow.class.getResource("/com/jvn/editor/images/jvn_puppeteer_icon.svg");
     assertNotNull(svg);
     String source = new String(readResource(svg), StandardCharsets.UTF_8);
 
-    assertTrue(source.contains("id=\"tragedy-mask\""));
-    assertTrue(source.contains("id=\"comedy-mask\""));
+    assertTrue(source.contains("JVN Puppeteer"));
+    assertTrue(source.contains("marionette"));
     assertTrue(source.contains(">JVN</text>"));
-    assertTrue(source.contains("id=\"theater-badge\""));
-    assertFalse(source.toLowerCase().contains("wrench"));
+    String embedded = "data:image/png;base64,";
+    int start = source.indexOf(embedded);
+    assertTrue(start >= 0);
+    int end = source.indexOf('"', start);
+    byte[] png = java.util.Base64.getDecoder().decode(source.substring(start + embedded.length(), end));
+    var painting = ImageIO.read(new java.io.ByteArrayInputStream(png));
+    assertTrue(painting.getWidth() >= 512 && painting.getWidth() == painting.getHeight());
+    assertTrue(painting.getColorModel().hasAlpha());
     assertEquals(
         "/com/jvn/editor/images/jvn_puppeteer_icon.png",
         PuppeteerWindow.WINDOW_ICON_RESOURCE);

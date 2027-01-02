@@ -1,5 +1,6 @@
 package com.musicplayer.ui.dialogs;
 
+import com.musicplayer.ui.PlayerIcons;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Window;
@@ -10,7 +11,7 @@ import javafx.stage.Window;
 public class MissingFilesDialog {
 
     public static boolean show(Window owner) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.WARNING);
         alert.initOwner(owner);
         alert.setTitle("Music Files Not Found");
         alert.setHeaderText("Your music files could not be found");

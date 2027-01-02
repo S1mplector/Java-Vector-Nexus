@@ -250,21 +250,13 @@ final class ProjectFileIcons {
         .orElseGet(() -> fallbackIcon(safeKind, effectiveSize));
   }
 
-  /** Returns the editor's own icon. Folders and many files are a drawn folder or sheet with a small sign. */
   private static java.util.Optional<Region> bundledIcon(Kind kind, double size) {
     if (isFolderKind(kind)) {
-      Region emblem = kind == Kind.FOLDER ? null
-          : MaterialProjectIconPack.folderEmblem(iconName(kind), 14).orElse(null);
-      return java.util.Optional.of(ShellFileArtwork.folder(size, emblem));
+      if (!FreedesktopProjectIconPack.folderVariantsEnabled()) kind = Kind.FOLDER;
+    } else if (!FreedesktopProjectIconPack.fileTypeVariantsEnabled()) {
+      kind = Kind.DOCUMENT;
     }
-    return switch (kind) {
-      case DOCUMENT, NOTE -> java.util.Optional.of(ShellFileArtwork.document(size, null));
-      case IMAGE, SVG_FILE, AUDIO, VIDEO, ARCHIVE, DATABASE, FONT, LOG, PDF, OFFICE,
-          EXECUTABLE, DLL, LICENSE, CHANGELOG, AUTHORS, CREDITS, STORY, MENU, LAYOUT,
-          TIMELINE, SETTINGS -> java.util.Optional.of(ShellFileArtwork.document(size,
-              MaterialProjectIconPack.icon(iconName(kind), 14).orElse(null)));
-      default -> MaterialProjectIconPack.icon(iconName(kind), size);
-    };
+    return java.util.Optional.of(WatercolorIcon.region("file-" + WatercolorIcon.key(kind), size));
   }
 
   /** Returns the names of the desktop's icon. If the settings don't want different icons, it is the general one. */
@@ -393,123 +385,6 @@ final class ProjectFileIcons {
       case "view", "views" -> Kind.VIEWS_FOLDER;
       case "gradle" -> Kind.BUILD_FOLDER;
       default -> Kind.FOLDER;
-    };
-  }
-
-  /** Returns the name of the editor's own icon file for a kind. */
-  private static String iconName(Kind kind) {
-    return switch (kind) {
-      case ROOT -> "folder-project";
-      case FOLDER -> "folder-other";
-      case SOURCE_FOLDER -> "folder-src";
-      case CONFIG_FOLDER -> "folder-config";
-      case EXPORT_FOLDER -> "folder-export";
-      case SCRIPT_FOLDER -> "folder-scripts";
-      case STORY_FOLDER -> "folder-storybook";
-      case ASSET_FOLDER -> "folder-images";
-      case AUDIO_FOLDER -> "folder-audio";
-      case LAYOUT_FOLDER -> "folder-layout";
-      case STYLE_FOLDER -> "folder-theme";
-      case DOCS_FOLDER -> "folder-docs";
-      case BUILD_FOLDER -> "folder-dist";
-      case SAVE_FOLDER -> "folder-database";
-      case TEMPLATE_FOLDER -> "folder-template";
-      case TEST_FOLDER -> "folder-test";
-      case JAVA_FOLDER -> "folder-java";
-      case UI_FOLDER -> "folder-ui";
-      case VIDEO_FOLDER -> "folder-video";
-      case FONT_FOLDER -> "folder-font";
-      case RESOURCE_FOLDER -> "folder-resource";
-      case PUBLIC_FOLDER -> "folder-public";
-      case TOOLS_FOLDER -> "folder-tools";
-      case ARCHIVE_FOLDER -> "folder-archive";
-      case BACKUP_FOLDER -> "folder-backup";
-      case CI_FOLDER -> "folder-ci";
-      case COMPONENTS_FOLDER -> "folder-components";
-      case CONTENT_FOLDER -> "folder-content";
-      case CORE_FOLDER -> "folder-core";
-      case COVERAGE_FOLDER -> "folder-coverage";
-      case DEBUG_FOLDER -> "folder-debug";
-      case DOCKER_FOLDER -> "folder-docker";
-      case DOWNLOAD_FOLDER -> "folder-download";
-      case EXAMPLES_FOLDER -> "folder-examples";
-      case FEATURES_FOLDER -> "folder-features";
-      case FUNCTIONS_FOLDER -> "folder-functions";
-      case GIT_FOLDER -> "folder-git";
-      case GITHUB_FOLDER -> "folder-github";
-      case I18N_FOLDER -> "folder-i18n";
-      case INPUT_FOLDER -> "folder-input";
-      case INTERFACE_FOLDER -> "folder-interface";
-      case JSON_FOLDER -> "folder-json";
-      case LIB_FOLDER -> "folder-lib";
-      case LOG_FOLDER -> "folder-log";
-      case MESSAGES_FOLDER -> "folder-messages";
-      case MOCK_FOLDER -> "folder-mock";
-      case NODE_FOLDER -> "folder-node";
-      case PACKAGES_FOLDER -> "folder-packages";
-      case PRIVATE_FOLDER -> "folder-private";
-      case REPOSITORY_FOLDER -> "folder-repository";
-      case ROUTES_FOLDER -> "folder-routes";
-      case SASS_FOLDER -> "folder-sass";
-      case SHADER_FOLDER -> "folder-shader";
-      case SHARED_FOLDER -> "folder-shared";
-      case TEMP_FOLDER -> "folder-temp";
-      case TASKS_FOLDER -> "folder-tasks";
-      case TYPESCRIPT_FOLDER -> "folder-typescript";
-      case UPLOAD_FOLDER -> "folder-upload";
-      case VIEWS_FOLDER -> "folder-views";
-      case SCRIPT -> "console";
-      case JAVA -> "java";
-      case KOTLIN -> "kotlin";
-      case PYTHON -> "python";
-      case MARKDOWN -> "markdown";
-      case JSON -> "json";
-      case JSON_SCHEMA -> "json_schema";
-      case XML -> "xml";
-      case CSS, STYLE -> "css";
-      case SASS -> "sass";
-      case LESS -> "less";
-      case JAVASCRIPT -> "javascript";
-      case TYPESCRIPT -> "typescript";
-      case REACT -> "react";
-      case VUE -> "vue";
-      case IMAGE -> "image";
-      case SVG_FILE -> "svg";
-      case AUDIO -> "audio";
-      case VIDEO -> "video";
-      case YAML -> "yaml";
-      case HTML -> "html";
-      case GRADLE -> "gradle";
-      case TOML -> "toml";
-      case SETTINGS, MENU, LAYOUT -> "settings";
-      case ARCHIVE -> "zip";
-      case DATABASE -> "database";
-      case FONT -> "font";
-      case CONSOLE -> "console";
-      case POWERSHELL -> "powershell";
-      case DOCKER -> "docker";
-      case GIT -> "git";
-      case GITHUB_ACTIONS -> "github-actions-workflow";
-      case GITLAB -> "gitlab";
-      case TASKFILE -> "taskfile";
-      case LOG -> "log";
-      case PDF -> "pdf";
-      case OFFICE -> "word";
-      case EXECUTABLE -> "exe";
-      case DLL -> "dll";
-      case NODE -> "nodejs";
-      case NPM -> "npm";
-      case LICENSE -> "license";
-      case CHANGELOG -> "changelog";
-      case AUTHORS -> "authors";
-      case CREDITS -> "credits";
-      case MERMAID -> "mermaid";
-      case DRAWIO -> "drawio";
-      case ESLINT -> "eslint";
-      case PRETTIER -> "prettier";
-      case EDITORCONFIG -> "editorconfig";
-      case STORY, TIMELINE -> "storybook";
-      case NOTE, DOCUMENT -> "document";
     };
   }
 

@@ -1,5 +1,6 @@
 package com.jvn.fx.vn;
 
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.core.text.TextCharacters;
 import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.fx.ui.FxTextMetrics;
@@ -76,15 +77,7 @@ final class VnErrorScreen {
 
     // Clear error marker and title.
     double markerSize = Math.min(38, Math.max(30, height * 0.055));
-    gc.setFill(Color.rgb(88, 30, 36, 0.96));
-    gc.fillOval(contentX, y, markerSize, markerSize);
-    gc.setStroke(Color.rgb(244, 100, 108, 0.92));
-    gc.setLineWidth(1.5);
-    gc.strokeOval(contentX + 0.75, y + 0.75, markerSize - 1.5, markerSize - 1.5);
-    Font markerFont = Font.font(FONT_FAMILY, FontWeight.BOLD, markerSize * 0.66);
-    gc.setFont(markerFont);
-    gc.setFill(Color.web("#FFE4E6"));
-    gc.fillText("!", contentX + markerSize * 0.40, y + markerSize * 0.73);
+    gc.drawImage(PaintedIcons.image("error"), contentX, y, markerSize, markerSize);
 
     Font titleFont = Font.font(FONT_FAMILY, FontWeight.BOLD,
         Math.min(30, Math.max(21, height * 0.040)));

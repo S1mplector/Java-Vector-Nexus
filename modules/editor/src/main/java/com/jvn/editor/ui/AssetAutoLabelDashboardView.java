@@ -321,6 +321,7 @@ final class AssetAutoLabelDashboardView extends BorderPane {
     ButtonType auto = new ButtonType("Auto-label", ButtonBar.ButtonData.YES);
     ButtonType review = new ButtonType(external > 0 ? "Import & Review" : "Review", ButtonBar.ButtonData.OK_DONE);
     Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
+    prompt.setGraphic(WatercolorIcon.view("question-mark", 48));
     prompt.setTitle("New assets detected");
     prompt.setHeaderText(supported.size() + " supported asset" + (supported.size() == 1 ? "" : "s")
         + " detected · " + typeSummary);
@@ -523,6 +524,7 @@ final class AssetAutoLabelDashboardView extends BorderPane {
           "Apply labels to " + candidates.size()
               + " suggestions at or above 80% confidence?",
           ButtonType.OK, ButtonType.CANCEL);
+      prompt.setGraphic(WatercolorIcon.view("question-mark", 48));
       prompt.setHeaderText("Auto-label high-confidence assets");
       if (prompt.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
     }

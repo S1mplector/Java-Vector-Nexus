@@ -1,5 +1,6 @@
 package com.musicplayer.ui.dialogs;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.io.File;
 
 import com.musicplayer.data.models.Song;
@@ -270,6 +271,7 @@ public class YouTubeDownloadDialog extends Stage {
 
     private void createNewAlbum(com.musicplayer.ui.components.AlbumGridView grid) {
         TextInputDialog dialog = new TextInputDialog();
+        dialog.setGraphic(PlayerIcons.view("album_placeholder", 48));
         dialog.setTitle("New Album");
         dialog.setHeaderText("Create a new album");
         dialog.setContentText("Album name:");
@@ -330,7 +332,7 @@ public class YouTubeDownloadDialog extends Stage {
     }
 
     private void showError(String msg) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
         alert.initOwner(this);
         alert.showAndWait();
     }

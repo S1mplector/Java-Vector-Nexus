@@ -1,5 +1,6 @@
 package com.jvn.fx.menu;
 
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.core.menu.MainMenuScene;
 import com.jvn.fx.menu.MenuRenderer.Rect;
 import com.jvn.fx.ui.ProjectFontResolver;
@@ -117,27 +118,19 @@ final class WoodlandTitle {
         new Stop(0, edge), new Stop(.2, center), new Stop(.8, center), new Stop(1, edge));
   }
 
-  /** Small glass maple leaf beside the active label. */
+  /** Keep the painted leaf aligned with the menu's active row and tint it for custom themes. */
   private static void leaf(GraphicsContext g, double x, double y, double scale, Color blue) {
     g.save();
     g.translate(x, y);
     g.scale(scale, scale);
     g.rotate(30);
-    g.setStroke(blue.darker());
-    g.setLineWidth(1.2);
-    g.strokeLine(0, 3, 0, 16);
-    g.setFill(new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web("#c8fbff")), new Stop(.48, blue.brighter()),
-        new Stop(.54, blue), new Stop(1, blue.darker())));
-    g.beginPath();
-    g.appendSVGPath("M0 -16 L4 -4 L11 -10 L8 0 L15 -2 L8 5 L11 8 L1 7 L0 10 L-1 7 L-11 8 L-8 5 L-15 -2 L-8 0 L-11 -10 L-4 -4 Z");
-    g.fill();
-    g.stroke();
-    g.setStroke(Color.web("#eeffff"));
-    g.setLineWidth(.9);
-    g.strokeLine(0, -11, 0, 7);
-    g.strokeLine(-7, -5, 0, 5);
-    g.strokeLine(7, -5, 0, 5);
+    double hueShift = blue.getHue() - Color.web("#168AD3").getHue();
+    if (Math.abs(hueShift) > 0.01) {
+      var tint = new javafx.scene.effect.ColorAdjust();
+      tint.setHue(Math.IEEEremainder(hueShift, 360) / 180);
+      g.setEffect(tint);
+    }
+    g.drawImage(PaintedIcons.image("blue-maple-leaf"), -18, -18, 36, 36);
     g.restore();
   }
 }

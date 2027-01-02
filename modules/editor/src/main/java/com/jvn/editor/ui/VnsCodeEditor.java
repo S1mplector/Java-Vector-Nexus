@@ -911,7 +911,8 @@ public class VnsCodeEditor extends BorderPane {
     }
 
     if (storyboardModeActive) {
-      Label cursor = new Label(isStoryboardLine ? "\u25B6" : "\u25E6");
+      Label cursor = new Label("", WatercolorIcon.view(isStoryboardLine ? "play" : "dot-outline", 10));
+      cursor.setAccessibleText(isStoryboardLine ? "Storyboard position" : "Jump storyboard here");
       cursor.setStyle(
           isStoryboardLine
               ? "-fx-text-fill: #f0c27a; -fx-font-size: 10px; -fx-padding: 0 2 0 0; -fx-cursor: v_resize;"
@@ -920,11 +921,10 @@ public class VnsCodeEditor extends BorderPane {
           ? "Drag to scrub storyboard position"
           : "Click to jump storyboard here  •  Drag to scrub"));
       if (!isStoryboardLine) {
-        cursor.setOnMouseEntered(e -> cursor.setStyle(
-            "-fx-text-fill: #a0b0c0; -fx-font-size: 9px; -fx-padding: 0 2 0 0; -fx-cursor: hand;"));
+        cursor.getGraphic().setOpacity(0.65);
+        cursor.setOnMouseEntered(e -> cursor.getGraphic().setOpacity(1));
         cursor.setOnMouseExited(e -> {
-          if (!storyboardDragActive) cursor.setStyle(
-              "-fx-text-fill: #6a7a8e; -fx-font-size: 9px; -fx-padding: 0 2 0 0; -fx-cursor: hand;");
+          if (!storyboardDragActive) cursor.getGraphic().setOpacity(0.65);
         });
       }
       cursor.setOnMousePressed(e -> {
@@ -950,7 +950,8 @@ public class VnsCodeEditor extends BorderPane {
 
     if (isFoldable) {
       boolean folded = foldedRegionStarts.contains(line);
-      Label foldBtn = new Label(folded ? "\u25B6" : "\u25BE");
+      Label foldBtn = new Label("", WatercolorIcon.view(folded ? "arrow-right" : "arrow-down", 10));
+      foldBtn.setAccessibleText(folded ? "Unfold section" : "Fold section");
       foldBtn.getStyleClass().add("code-fold-toggle");
       if (foldRegion.kind() == FoldKind.TIMELINE && folded) {
         foldBtn.setOnMouseEntered(e -> showTimelinePreviewPopup(foldRegion, foldBtn));
@@ -968,7 +969,8 @@ public class VnsCodeEditor extends BorderPane {
     }
 
     if (isBookmarked) {
-      Label dot = new Label("\u25CF");
+      Label dot = new Label("", WatercolorIcon.view("bookmark", 9));
+      dot.setAccessibleText("Bookmark");
       dot.setStyle("-fx-text-fill: #b5b5b5; -fx-font-size: 9px; -fx-padding: 0 1 0 1;");
       gutter.getChildren().add(dot);
     }

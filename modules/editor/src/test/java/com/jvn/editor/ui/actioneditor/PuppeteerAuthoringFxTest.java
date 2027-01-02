@@ -133,7 +133,7 @@ class PuppeteerAuthoringFxTest {
             .map(Button.class::cast).filter(b -> title.equals(b.getText())).findFirst().orElseThrow();
     }
 
-    @Test void scriptBarAndEntityTypesHaveVectorArtwork() throws Exception {
+    @Test void scriptBarAndEntityTypesHavePaintedArtwork() throws Exception {
         withActor(w -> {
             var root = w.getScene().getRoot();
             var tree = (EntitySelector) root.lookup("EntitySelector");
@@ -145,7 +145,7 @@ class PuppeteerAuthoringFxTest {
                     "locate", "apply", "code", "character", "sprite", "group", "prop",
                     "animation", "panel", "label", "particles", "tiles", "button", "slider", "debug",
                     "physics", "entities", "object")) {
-                assertNotNull(PuppeteerAeroIcon.artwork(name, 16).lookup("SVGPath"), name);
+                assertNotNull(PuppeteerAeroIcon.artwork(name, 16).lookup("ImageView"), name);
             }
         });
     }

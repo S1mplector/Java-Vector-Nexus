@@ -5,7 +5,8 @@ import com.jvn.artwork.CommandIcon;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Color;
+import java.io.IOException;
+import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JMenuItem;
@@ -29,9 +30,11 @@ class JvnHubAeroHelpIconTest {
   }
 
   @Test
-  void helpOrbKeepsTheAeroPaletteAndQuestionHighlight() {
-    CommandIcon icon = CommandIcon.of(CommandIcon.Kind.HELP, 64);
-    BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+  void helpUsesTheBundledWatercolorAtNativeResolution() throws IOException {
+    BufferedImage painting = ImageIO.read(CommandIcon.class.getResource("watercolor/help.png"));
+    int size = painting.getWidth();
+    CommandIcon icon = CommandIcon.of(CommandIcon.Kind.HELP, size);
+    BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
     Graphics2D graphics = image.createGraphics();
     try {
       icon.paintIcon(null, graphics, 0, 0);
@@ -40,22 +43,16 @@ class JvnHubAeroHelpIconTest {
     }
 
     int visible = 0;
-    int glossyBlue = 0;
-    int brightHighlight = 0;
-    for (int y = 0; y < image.getHeight(); y++) {
-      for (int x = 0; x < image.getWidth(); x++) {
-        Color color = new Color(image.getRGB(x, y), true);
-        if (color.getAlpha() < 20) continue;
-        visible++;
-        if (color.getBlue() > color.getRed() + 25 && color.getBlue() > color.getGreen()) glossyBlue++;
-        if (color.getRed() > 235 && color.getGreen() > 245 && color.getBlue() > 248) brightHighlight++;
+    for (int y = 0; y < size; y++) {
+      for (int x = 0; x < size; x++) {
+        int expected = painting.getRGB(x, y);
+        int actual = image.getRGB(x, y);
+        assertEquals(expected >>> 24, actual >>> 24);
+        if ((expected >>> 24) == 255) assertEquals(expected, actual);
+        if ((actual >>> 24) > 36) visible++;
       }
     }
-
-    assertEquals(64, icon.getIconWidth());
-    assertEquals(64, icon.getIconHeight());
-    assertTrue(visible > 1_500, "the circular help artwork should be clearly visible");
-    assertTrue(glossyBlue > 500, "the blue glass gradient should dominate the orb");
-    assertTrue(brightHighlight > 40, "the white question mark, rim, and reflection should remain visible");
+    assertTrue(visible > size * size / 10, "The help mark should be visible");
+    assertTrue(visible < size * size * 9 / 10, "The paper should remain transparent");
   }
 }

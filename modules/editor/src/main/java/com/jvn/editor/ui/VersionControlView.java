@@ -1805,8 +1805,9 @@ result of your most recent actions."""));
     urlHint.getStyleClass().add("editor-dialog-message");
 
     Label privacyNote = new Label(
-        "\uD83D\uDD12 Public vs Private: Create your repository on GitHub/GitLab first, then paste the URL here.\n" +
+        "Public vs Private: Create your repository on GitHub/GitLab first, then paste the URL here.\n" +
         "The repository's visibility (public/private) is set on the hosting service, not in Git.");
+    privacyNote.setGraphic(WatercolorIcon.view("lock", 14));
     privacyNote.getStyleClass().add("editor-dialog-message");
     privacyNote.setWrapText(true);
     privacyNote.setMaxWidth(380);
@@ -2129,8 +2130,9 @@ result of your most recent actions."""));
     repoNameField.setPrefWidth(350);
 
     Label visLabel = new Label(isPrivate
-        ? "\uD83D\uDD12 This repository will be private — only you and collaborators can see it."
-        : "\uD83C\uDF10 This repository will be public — anyone can see it.");
+        ? "This repository will be private — only you and collaborators can see it."
+        : "This repository will be public — anyone can see it.");
+    visLabel.setGraphic(WatercolorIcon.view(isPrivate ? "lock" : "globe", 14));
     visLabel.getStyleClass().addAll("vcs-dialog-visibility", isPrivate ? "vcs-dialog-visibility-private" : "vcs-dialog-visibility-public");
     visLabel.setWrapText(true);
     visLabel.setMaxWidth(350);

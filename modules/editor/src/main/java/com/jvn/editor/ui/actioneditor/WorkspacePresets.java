@@ -139,6 +139,7 @@ final class WorkspacePresets {
 
     private void askForNameAndSave() {
         TextInputDialog dialog = new TextInputDialog("My Workspace");
+        dialog.setGraphic(com.jvn.editor.ui.WatercolorIcon.view("save", 48));
         dialog.initOwner(owner);
         dialog.setTitle("Save Workspace Preset");
         dialog.setHeaderText("Save Current Workspace");

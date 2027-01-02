@@ -1,5 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.WatercolorIcon;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -922,72 +924,15 @@ public class EntitySelector extends VBox {
         }
 
         private void drawVisibilityIcon(GraphicsContext gc, boolean visible) {
-            double w = visibilityIcon.getWidth();
-            double h = visibilityIcon.getHeight();
-            gc.clearRect(0, 0, w, h);
-
-            Color stroke = visible ? Color.web("#9fb2cc") : Color.web("#6b7687");
-            Color fill = visible ? Color.web("#d7e5ff", 0.45) : Color.web("#8a8f98", 0.22);
-            double cx = w * 0.5;
-            double cy = h * 0.5;
-
-            gc.setLineWidth(1.2);
-            gc.setStroke(stroke);
-            gc.strokeOval(1.0, 3.0, w - 2.0, h - 6.0);
-
-            gc.setFill(fill);
-            gc.fillOval(cx - 2.0, cy - 2.0, 4.0, 4.0);
-
-            if (!visible) {
-                gc.setStroke(Color.web("#f0b673", 0.90));
-                gc.setLineWidth(1.4);
-                gc.strokeLine(2.0, h - 2.0, w - 2.0, 2.0);
-            }
+            drawPaintedIcon(gc, visible ? "visibility" : "visibility-off");
         }
 
         private void drawLockIcon(GraphicsContext gc, boolean locked) {
-            double w = lockIcon.getWidth();
-            double h = lockIcon.getHeight();
-            gc.clearRect(0, 0, w, h);
-
-            Color color = locked ? Color.web("#f0b673") : Color.web("#6b7687");
-            gc.setStroke(color);
-            gc.setFill(color);
-            gc.setLineWidth(1.2);
-
-            // Draw lock body
-            gc.fillRect(3.0, 6.0, w - 6.0, h - 8.0);
-
-            // Draw shackle
-            if (locked) {
-                gc.strokeArc(4.0, 2.0, w - 8.0, 8.0, 0, 180, javafx.scene.shape.ArcType.OPEN);
-            } else {
-                gc.strokeArc(4.0, 0.0, w - 8.0, 8.0, 0, 180, javafx.scene.shape.ArcType.OPEN);
-                gc.strokeLine(4.0, 4.0, 4.0, 6.0); // Open gap
-            }
+            drawPaintedIcon(gc, locked ? "lock" : "unlock");
         }
 
         private void drawSoloIcon(GraphicsContext gc, boolean soloed) {
-            double w = soloIcon.getWidth();
-            double h = soloIcon.getHeight();
-            gc.clearRect(0, 0, w, h);
-            double cx = w / 2.0, cy = h / 2.0, r = 4.5;
-            if (soloed) {
-                // Filled circle — bright gold
-                gc.setFill(Color.web("#f5c842"));
-                gc.fillOval(cx - r, cy - r, r * 2, r * 2);
-                gc.setStroke(Color.web("#c9970a"));
-                gc.setLineWidth(0.8);
-                gc.strokeOval(cx - r, cy - r, r * 2, r * 2);
-            } else {
-                // Ring only — dim
-                gc.setStroke(Color.web("#4a5060"));
-                gc.setLineWidth(1.2);
-                gc.strokeOval(cx - r, cy - r, r * 2, r * 2);
-                // Small center dot so it reads as a radio button
-                gc.setFill(Color.web("#4a5060"));
-                gc.fillOval(cx - 1.2, cy - 1.2, 2.4, 2.4);
-            }
+            drawPaintedIcon(gc, soloed ? "solo" : "solo-off");
         }
     }
 
@@ -1002,11 +947,13 @@ public class EntitySelector extends VBox {
     }
 
     private void drawResetIcon(GraphicsContext gc) {
-        gc.clearRect(0, 0, 14, 14);
-        gc.setStroke(Color.web("#555c6b"));
-        gc.setLineWidth(1.5);
-        gc.strokeArc(2, 2, 10, 10, 45, 270, javafx.scene.shape.ArcType.OPEN);
-        gc.strokeLine(10, 1, 12, 4);
-        gc.strokeLine(14, 3, 12, 4);
+        drawPaintedIcon(gc, "reset");
+    }
+
+    private static void drawPaintedIcon(GraphicsContext gc, String key) {
+        double w = gc.getCanvas().getWidth();
+        double h = gc.getCanvas().getHeight();
+        gc.clearRect(0, 0, w, h);
+        gc.drawImage(WatercolorIcon.image(key), 0, 0, w, h);
     }
 }

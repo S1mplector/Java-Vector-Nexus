@@ -126,7 +126,7 @@ final class LightingStudioOutliner extends TabPane {
     Label title = new Label(name);
     Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
-    Button button = new Button("+");
+    Button button = new Button("", CssIcon.plus());
     button.setAccessibleText(action);
     button.setTooltip(new Tooltip(action));
     button.setOnAction(event -> { inspect.run(); add.run(); });

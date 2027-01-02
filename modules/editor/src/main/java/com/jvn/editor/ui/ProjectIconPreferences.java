@@ -18,13 +18,13 @@ final class ProjectIconPreferences {
     THEME,
     BUNDLED;
 
-    /** Returns the source for a text from the file, in any case. Unknown texts mean {@code DESKTOP}. */
+    /** Returns the source for a text from the file, in any case. Unknown values use {@code BUNDLED}. */
     static Source parse(String value) {
-      if (value == null || value.isBlank()) return DESKTOP;
+      if (value == null || value.isBlank()) return BUNDLED;
       return switch (value.trim().toLowerCase(Locale.ROOT)) {
         case "theme", "installed", "custom" -> THEME;
-        case "jvn-defaults", "default", "defaults", "bundled", "material", "svg", "jvn" -> BUNDLED;
-        default -> DESKTOP;
+        case "desktop" -> DESKTOP;
+        default -> BUNDLED;
       };
     }
   }
@@ -52,14 +52,14 @@ final class ProjectIconPreferences {
       boolean smoothScaling) {
 
     Options {
-      source = source == null ? Source.DESKTOP : source;
+      source = source == null ? Source.BUNDLED : source;
       theme = theme == null ? "" : theme.trim();
       size = Math.max(MIN_ICON_SIZE, Math.min(MAX_ICON_SIZE, size));
     }
 
     /** Returns the settings that apply without a file. */
     static Options defaults() {
-      return new Options(Source.DESKTOP, "", 18, true, true, true, true, true);
+      return new Options(Source.BUNDLED, "", 18, true, true, true, true, true);
     }
   }
 

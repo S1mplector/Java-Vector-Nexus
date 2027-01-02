@@ -1,5 +1,6 @@
 package com.musicplayer.ui.util;
 
+import com.musicplayer.ui.PlayerIcons;
 import com.musicplayer.data.models.Playlist;
 import com.musicplayer.data.models.Song;
 import com.musicplayer.services.PlaylistManager;
@@ -60,7 +61,7 @@ public final class SongContextMenuProvider {
             }
 
             if (playlists.isEmpty()) {
-                Alert alert = new Alert(AlertType.INFORMATION);
+                Alert alert = PlayerIcons.alert(AlertType.INFORMATION);
                 alert.setTitle("No Playlists");
                 alert.setHeaderText("No playlists available");
                 alert.setContentText("Please create a playlist first.");

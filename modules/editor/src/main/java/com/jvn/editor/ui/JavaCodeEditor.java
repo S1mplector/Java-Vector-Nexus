@@ -21,6 +21,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
@@ -70,7 +71,7 @@ public class JavaCodeEditor extends BorderPane {
   /** The most serious problem of each line, by line number from 1. */
   private final Map<Integer, Diagnostic> diagnosticsByLine = new HashMap<>();
   private final List<Diagnostic> diagnosticsList = new ArrayList<>();
-  private ListView<String> diagnosticsPanel;
+  private ListView<Diagnostic> diagnosticsPanel;
   private boolean diagnosticsPanelVisible = false;
   private Consumer<Diagnostic> onQuickFixRequested;
   private double fontSizePx = 13.0;
@@ -156,17 +157,12 @@ public class JavaCodeEditor extends BorderPane {
     Diagnostic diag = diagnosticsByLine.get(lineNo);
     if (diag == null) return CodeEditorGutter.wrap(lineNum);
 
-    String icon = switch (diag.severity()) {
-      case ERROR -> "\u274c";
-      case WARNING -> "\u26a0";
-      case INFO -> "\u2139";
-    };
     String color = switch (diag.severity()) {
       case ERROR -> "#e74c3c";
       case WARNING -> "#f0b673";
       case INFO -> "#b5b5b5";
     };
-    Label marker = new Label(icon);
+    Label marker = new Label("", diagnosticIcon(diag));
     marker.setStyle("-fx-font-size: 10px; -fx-text-fill: " + color + "; -fx-padding: 0 2 0 0;");
     marker.setMinWidth(14);
     marker.setPrefWidth(14);
@@ -203,13 +199,30 @@ public class JavaCodeEditor extends BorderPane {
     diagnosticsPanel.getStyleClass().add("code-editor-diagnostics-list");
     diagnosticsPanel.setVisible(false);
     diagnosticsPanel.setManaged(false);
-    diagnosticsPanel.setOnMouseClicked(e -> {
-      String selected = diagnosticsPanel.getSelectionModel().getSelectedItem();
-      if (selected != null && e.getClickCount() == 1) {
-        int lineNo = extractLineFromDiagnosticText(selected);
-        if (lineNo > 0) goToLine(lineNo);
+    diagnosticsPanel.setCellFactory(view -> new ListCell<>() {
+      @Override protected void updateItem(Diagnostic diagnostic, boolean empty) {
+        super.updateItem(diagnostic, empty);
+        if (empty || diagnostic == null) {
+          setText(null);
+          setGraphic(null);
+          return;
+        }
+        String text = "L" + diagnostic.line() + " [" + diagnostic.key() + "] " + diagnostic.message();
+        if (diagnostic.quickFix() != null && !diagnostic.quickFix().isBlank()) {
+          text += "  → " + diagnostic.quickFix();
+        }
+        setGraphic(diagnosticIcon(diagnostic));
+        setText(text);
       }
     });
+    diagnosticsPanel.setOnMouseClicked(e -> {
+      Diagnostic selected = diagnosticsPanel.getSelectionModel().getSelectedItem();
+      if (selected != null && e.getClickCount() == 1 && selected.line() > 0) goToLine(selected.line());
+    });
+  }
+
+  private static Node diagnosticIcon(Diagnostic diagnostic) {
+    return WatercolorIcon.view(diagnostic.severity().name().toLowerCase(java.util.Locale.ROOT), 12);
   }
 
   /** Adds the list of problems and the status row below the text, and keeps the status up to date. */
@@ -341,19 +354,7 @@ public class JavaCodeEditor extends BorderPane {
     codeArea.setParagraphGraphicFactory(line -> buildGutterGraphic(line, lineNumberFactory));
 
     // Update diagnostics panel
-    diagnosticsPanel.getItems().clear();
-    for (Diagnostic d : diagnosticsList) {
-      String prefix = switch (d.severity()) {
-        case ERROR -> "\u274c";
-        case WARNING -> "\u26a0";
-        case INFO -> "\u2139";
-      };
-      String text = prefix + " L" + d.line() + " [" + d.key() + "] " + d.message();
-      if (d.quickFix() != null && !d.quickFix().isBlank()) {
-        text += "  \u2192 " + d.quickFix();
-      }
-      diagnosticsPanel.getItems().add(text);
-    }
+    diagnosticsPanel.getItems().setAll(diagnosticsList);
     boolean hasIssues = !diagnosticsList.isEmpty();
     if (hasIssues && !diagnosticsPanelVisible) {
       diagnosticsPanel.setVisible(true);
@@ -383,18 +384,6 @@ public class JavaCodeEditor extends BorderPane {
   /** Returns the shown problems as an unmodifiable live view. */
   public List<Diagnostic> getDiagnostics() {
     return Collections.unmodifiableList(diagnosticsList);
-  }
-
-  /** Reads the line number from an entry of the problem list, or returns -1. */
-  private static int extractLineFromDiagnosticText(String text) {
-    if (text == null) return -1;
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile("L(\\d+)").matcher(text);
-    if (m.find()) {
-      try { return Integer.parseInt(m.group(1)); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    }
-    return -1;
   }
 
   /**

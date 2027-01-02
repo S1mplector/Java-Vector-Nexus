@@ -71,7 +71,7 @@ public class TimelinePanel extends VBox {
 
     // Zoom controls
     private final ToolBar zoomHeader;
-    private final MenuButton addProperty = new MenuButton("+ Property");
+    private final MenuButton addProperty = new MenuButton("Property", CssIcon.plus());
     private final ToggleButton showAll = new ToggleButton("Show all");
     private final MenuButton easing = new MenuButton("Easing");
     private final MenuButton motion = new MenuButton("Motion");

@@ -2,6 +2,7 @@ package com.jvn.editor.ui.actioneditor;
 
 import com.jvn.editor.ui.CodeDockerIcon;
 import com.jvn.editor.ui.JesCodeEditor;
+import com.jvn.editor.ui.WatercolorIcon;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -40,7 +41,7 @@ public class CodePreviewPane extends VBox {
     private final Button btnCommitPreview;
     private final Button btnDiscardPreview;
     private final ToggleButton btnToggleWarnings;
-    private final Label lblDiagnostics;
+    private final VBox diagnosticRows = new VBox();
     /** Whether there are diagnostics to show. The button that hides them is only visible then. */
     private boolean hasMessages = false;
     private Runnable onCopy;
@@ -125,15 +126,13 @@ public class CodePreviewPane extends VBox {
         buttonRow.setAlignment(Pos.CENTER_RIGHT);
         buttonRow.setMinWidth(0);
 
-        lblDiagnostics = new Label("");
-        lblDiagnostics.setWrapText(true);
-        lblDiagnostics.setMinWidth(0);
-        lblDiagnostics.setMaxWidth(Double.MAX_VALUE);
-        lblDiagnostics.setStyle("-fx-text-fill: #888; -fx-font-size: 10px; -fx-padding: 4 0 0 0;");
-        lblDiagnostics.setVisible(false);
-        lblDiagnostics.setManaged(false);
+        diagnosticRows.setMinWidth(0);
+        diagnosticRows.setMaxWidth(Double.MAX_VALUE);
+        diagnosticRows.setPadding(new Insets(4, 0, 0, 0));
+        diagnosticRows.setVisible(false);
+        diagnosticRows.setManaged(false);
 
-        getChildren().addAll(header, lblStatus, jesEditor, buttonRow, lblDiagnostics);
+        getChildren().addAll(header, lblStatus, jesEditor, buttonRow, diagnosticRows);
     }
 
     /** Creates a button that shows only an icon. The tooltip is also its text for screen readers. */
@@ -174,8 +173,8 @@ public class CodePreviewPane extends VBox {
     /** Shows the diagnostics if there are any and the user hasn't hidden them. */
     private void syncDiagnosticsVisibility() {
         boolean show = hasMessages && btnToggleWarnings.isSelected();
-        lblDiagnostics.setVisible(show);
-        lblDiagnostics.setManaged(show);
+        diagnosticRows.setVisible(show);
+        diagnosticRows.setManaged(show);
     }
 
     /**
@@ -320,33 +319,32 @@ public class CodePreviewPane extends VBox {
      * @param messages messages to show; {@code null} or an empty list hides the area together with its button
      */
     public void setDiagnostics(java.util.List<TimelineDiagnostic.Message> messages) {
+        diagnosticRows.getChildren().clear();
         if (messages == null || messages.isEmpty()) {
             hasMessages = false;
             btnToggleWarnings.setVisible(false);
             btnToggleWarnings.setManaged(false);
-            lblDiagnostics.setText("");
-            lblDiagnostics.setVisible(false);
-            lblDiagnostics.setManaged(false);
+            diagnosticRows.setVisible(false);
+            diagnosticRows.setManaged(false);
             return;
         }
-        StringBuilder sb = new StringBuilder();
+        boolean hasError = messages.stream().anyMatch(m -> m.severity() == TimelineDiagnostic.Severity.ERROR);
         for (TimelineDiagnostic.Message m : messages) {
-            String icon = switch (m.severity()) {
-                case ERROR -> "\u274c";
-                case WARNING -> "\u26a0";
-                case INFO -> "\u2139";
-            };
-            sb.append(icon).append(" [").append(m.entityOrTrack()).append("] ");
+            StringBuilder sb = new StringBuilder();
+            sb.append("[").append(m.entityOrTrack()).append("] ");
             if (m.hasLine()) sb.append("L").append(m.line()).append(": ");
             sb.append(m.description());
-            if (m.quickFix() != null) sb.append("  \u2192 ").append(m.quickFix());
-            sb.append("\n");
+            if (m.quickFix() != null) sb.append("  → ").append(m.quickFix());
+            String key = m.severity().name().toLowerCase(java.util.Locale.ROOT);
+            Label row = new Label(sb.toString(), WatercolorIcon.view(key, 10));
+            row.setWrapText(true);
+            row.setMinWidth(0);
+            row.setMaxWidth(Double.MAX_VALUE);
+            row.setStyle(hasError
+                ? "-fx-text-fill: #e74c3c; -fx-font-size: 10px;"
+                : "-fx-text-fill: #f0b673; -fx-font-size: 10px;");
+            diagnosticRows.getChildren().add(row);
         }
-        boolean hasError = messages.stream().anyMatch(m -> m.severity() == TimelineDiagnostic.Severity.ERROR);
-        lblDiagnostics.setStyle(hasError
-            ? "-fx-text-fill: #e74c3c; -fx-font-size: 10px; -fx-padding: 4 0 0 0;"
-            : "-fx-text-fill: #f0b673; -fx-font-size: 10px; -fx-padding: 4 0 0 0;");
-        lblDiagnostics.setText(sb.toString().strip());
         hasMessages = true;
         btnToggleWarnings.setVisible(true);
         btnToggleWarnings.setManaged(true);

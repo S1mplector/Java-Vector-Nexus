@@ -1,5 +1,6 @@
 package com.musicplayer.ui.dialogs;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.io.File;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -523,31 +524,21 @@ public class AudioConversionDialog extends Stage {
                             setTitle("Audio Conversion - Complete");
                             
                             // Show detailed completion notification
-                            String message;
                             if (!errors.isEmpty()) {
-                                message = String.format(
-                                    "Conversion completed with some issues:\n\n" +
-                                    "✓ Successfully converted: %d files\n" +
-                                    "⚠ Failed to convert: %d files\n\n" +
-                                    "Target format: %s\n" +
-                                    "Check the error details for more information.",
-                                    convertedFiles.size(), errors.size(),
-                                    settings.getTargetFormat().getExtension().toUpperCase()
-                                );
                                 showConversionResults(convertedFiles.size(), errors);
                             } else {
-                                message = String.format(
-                                    "🎉 Conversion completed successfully!\n\n" +
-                                    "✓ Converted files: %d\n" +
-                                    "📁 Target format: %s\n" +
-                                    "🎵 Enhanced features now available:\n" +
-                                    "  • Audio visualizer\n" +
-                                    "  • Better playback performance\n" +
-                                    "  • Enhanced audio controls",
-                                    convertedFiles.size(),
-                                    settings.getTargetFormat().getExtension().toUpperCase()
-                                );
-                                showInfo("Conversion Complete", message);
+                                Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
+                                alert.setTitle("Conversion Complete");
+                                alert.setHeaderText(null);
+                                alert.getDialogPane().setContent(new VBox(
+                                    new Label("Conversion completed successfully!", PlayerIcons.view("star", 16)),
+                                    new Label(""),
+                                    new Label("Converted files: " + convertedFiles.size(), PlayerIcons.view("ok", 16)),
+                                    new Label("Target format: " + settings.getTargetFormat().getExtension().toUpperCase(),
+                                            PlayerIcons.view("folder", 16)),
+                                    new Label("Enhanced features now available:", PlayerIcons.view("song", 16)),
+                                    new Label("  • Audio visualizer\n  • Better playback performance\n  • Enhanced audio controls")));
+                                alert.showAndWait();
                             }
                         });
                     }
@@ -588,7 +579,7 @@ public class AudioConversionDialog extends Stage {
             }
         }
         
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Conversion Results");
         alert.setHeaderText("Conversion Completed with Some Issues");
         alert.setContentText(message.toString());
@@ -596,7 +587,7 @@ public class AudioConversionDialog extends Stage {
     }
     
     private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -604,7 +595,7 @@ public class AudioConversionDialog extends Stage {
     }
     
     private void showError(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

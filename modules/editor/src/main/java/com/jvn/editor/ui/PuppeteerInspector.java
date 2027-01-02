@@ -57,10 +57,7 @@ public final class PuppeteerInspector extends BorderPane {
     private ToggleButton addTab(String title, String hint, Region page) {
         String name = title.toLowerCase(java.util.Locale.ROOT);
         var tab = new ToggleButton(title);
-        MaterialProjectIconPack.icon("puppeteer-" + name, 17).ifPresent(icon -> {
-            icon.setMouseTransparent(true);
-            tab.setGraphic(icon);
-        });
+        tab.setGraphic(WatercolorIcon.region(name, 17));
         tab.setId("inspector-" + name);
         tab.getStyleClass().add("inspector-tab");
         tab.setAccessibleRole(AccessibleRole.TAB_ITEM);

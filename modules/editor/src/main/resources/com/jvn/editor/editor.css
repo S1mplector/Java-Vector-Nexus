@@ -4118,21 +4118,20 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-pref-height: 16px;
   -fx-max-width: 10px;
   -fx-max-height: 16px;
-  -fx-background-color: -jvn-aero-focus;
+  -fx-background-color: transparent;
+  -fx-background-repeat: no-repeat;
+  -fx-background-position: center;
+  -fx-background-size: contain;
   -fx-effect: none;
   -fx-opacity: 0;
 }
 
-.editor-main-split-pane:horizontal > .split-pane-divider:hover .sidebar-hidden-drag-arrow {
-  -fx-background-color: -jvn-aero-focus;
-}
-
 .editor-main-split-pane:horizontal > .split-pane-divider .sidebar-hidden-drag-arrow.left {
-  -fx-shape: "M1 8 L9 1 L9 15 Z";
+  -fx-background-image: url("/com/jvn/branding/watercolor/arrow-left.png");
 }
 
 .editor-main-split-pane:horizontal > .split-pane-divider .sidebar-hidden-drag-arrow.right {
-  -fx-shape: "M9 8 L1 1 L1 15 Z";
+  -fx-background-image: url("/com/jvn/branding/watercolor/arrow-right.png");
 }
 
 .puppeteer-dock-slot {
@@ -5288,7 +5287,12 @@ The editor.css file defines the visual styling for the editor module, including 
 .sidebar-tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button > .arrow {
   -fx-background-insets: 0;
   -fx-padding: 4 5 4 5;
-  -fx-shape: "M0 0 L8 0 L4 5 Z";
+  -fx-shape: null;
+  -fx-background-color: transparent;
+  -fx-background-image: url("/com/jvn/branding/watercolor/arrow-down.png");
+  -fx-background-repeat: no-repeat;
+  -fx-background-position: center;
+  -fx-background-size: contain;
   -fx-effect: none;
 }
 

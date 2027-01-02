@@ -1,5 +1,6 @@
 package com.jvn.fx.menu;
 
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.branding.EngineBranding;
 import com.jvn.core.menu.MainMenuScene;
 import com.jvn.core.menu.config.MenuItemSpec;
@@ -287,13 +288,16 @@ final class DockMenuPresentation implements AutoCloseable {
   }
 
   private static void icon(GraphicsContext gc, String id, double x, double y) {
-    switch (id) {
-      case "new_game" -> { gc.beginPath(); gc.moveTo(x - 7, y - 10); gc.lineTo(x + 10, y); gc.lineTo(x - 7, y + 10); gc.closePath(); gc.stroke(); }
-      case "continue" -> { gc.strokeRoundRect(x - 11, y - 8, 22, 17, 3, 3); gc.strokeLine(x - 8, y - 12, x + 1, y - 12); }
-      case "settings" -> { for (int i = -1; i <= 1; i++) { gc.strokeLine(x - 11, y + i * 7, x + 11, y + i * 7); gc.fillOval(x + i * 4 - 2.5, y + i * 7 - 2.5, 5, 5); } }
-      case "quit" -> { gc.strokeArc(x - 10, y - 10, 20, 20, 130, 280, javafx.scene.shape.ArcType.OPEN); gc.strokeLine(x, y - 13, x, y); }
-      default -> { gc.strokeRect(x - 9, y - 10, 18, 20); gc.strokeLine(x - 5, y - 4, x + 5, y - 4); gc.strokeLine(x - 5, y + 2, x + 5, y + 2); }
-    }
+    String name = switch (id) {
+      case "new_game" -> "play";
+      case "continue", "load" -> "open-folder";
+      case "settings" -> "settings";
+      case "quit" -> "exit";
+      case "save" -> "save";
+      case "back" -> "back";
+      default -> "document";
+    };
+    gc.drawImage(PaintedIcons.image(name), x - 14, y - 14, 28, 28);
   }
 
   void clear() { tutorial = null; titleImage = null; titleKey = null; effects.clear(); textMetrics.clear(); previousTime = 0; }

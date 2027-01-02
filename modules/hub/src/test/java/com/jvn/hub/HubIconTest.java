@@ -52,6 +52,26 @@ class HubIconTest {
     assertNotEquals(checked, disabled);
   }
 
+  @Test
+  void spinnerAdvancesAndLoopsAfterTwelveFrames() {
+    Set<Integer> frames = new HashSet<>();
+    for (int phase = 0; phase < 12; phase++) {
+      assertTrue(frames.add(spinnerSignature(phase)));
+    }
+    assertEquals(spinnerSignature(0), spinnerSignature(12));
+  }
+
+  private static int spinnerSignature(int phase) {
+    BufferedImage image = new BufferedImage(18, 18, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D graphics = image.createGraphics();
+    try {
+      CommandIcon.paintSpinner(graphics, 0, 0, 18, phase);
+    } finally {
+      graphics.dispose();
+    }
+    return signature(image);
+  }
+
   private static BufferedImage render(Icon icon, JCheckBox box) {
     BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
     Graphics2D graphics = image.createGraphics();

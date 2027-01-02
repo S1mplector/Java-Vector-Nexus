@@ -1,12 +1,12 @@
-The guidebook and four SVG dock icons are original JVN artwork. The pencil icon notice below applies to the legacy PNGs.
+The current PNGs and SVGs are original JVN watercolors painted in Sudo Aquarelle.
+The pencil icon attribution below applies to earlier versions of the PNGs.
 
 Pencil icon artwork by Lightning Draws (@LightningTheAn1).
 https://x.com/LightningTheAn1
 
-The legacy PNG tutorial title actions use new_entry.png, open_folder.png,
+The legacy PNG tutorial title actions used new_entry.png, open_folder.png,
 settings.png and exit.png. Simjot distributed these drawings with its
 Icon Assets Exception. See Simjot-Icon-LICENSE.md for the upstream terms.
-The watercolor overlays are generated for JVN.
 Icon source and license:
 https://github.com/S1mplector/Simjot/blob/82807343836c70367e473474cc3708b13b6a115e/LICENSE.md
 

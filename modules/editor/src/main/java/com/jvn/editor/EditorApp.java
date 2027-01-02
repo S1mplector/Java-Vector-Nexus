@@ -42,6 +42,7 @@ import com.jvn.editor.runtime.GradleRuntimeLauncher;
 import com.jvn.editor.ui.AeroIcon;
 import com.jvn.editor.ui.AssetBrowserView;
 import com.jvn.editor.ui.CssIcon;
+import com.jvn.editor.ui.WatercolorIcon;
 import com.jvn.editor.ui.CompositionGuideOverlay;
 import com.jvn.editor.ui.DeveloperLogPanel;
 import com.jvn.editor.ui.DeveloperDiagnosticsExporter;
@@ -5221,7 +5222,7 @@ public class EditorApp extends Application {
     placementBadge.setTooltip(placementTooltip);
     Region memoryIcon = SidebarToolIcon.of(SidebarToolIcon.Kind.MEMORY, "#9a9a9a", 18);
     memoryIcon.getStyleClass().add("panel-chooser-memory-icon");
-    Label memoryIndicator = new Label("●");
+    Label memoryIndicator = new Label();
     memoryIndicator.getStyleClass().add("panel-chooser-memory-indicator");
     Tooltip memoryTooltip = new Tooltip();
     memoryIndicator.setTooltip(memoryTooltip);
@@ -5485,6 +5486,7 @@ public class EditorApp extends Application {
       Label indicator, EditorSidebarPanel panel, Tooltip tooltip) {
     if (indicator == null) return;
     boolean loaded = isPanelLoadedInMemory(panel);
+    indicator.setGraphic(WatercolorIcon.view(loaded ? "dot-green" : "dot-gray", 9));
     indicator.getStyleClass().removeAll(
         "panel-chooser-memory-loaded",
         "panel-chooser-memory-unloaded");

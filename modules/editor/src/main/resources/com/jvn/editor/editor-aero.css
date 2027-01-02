@@ -312,8 +312,7 @@
   -fx-opacity: 1;
 }
 
-.jvn-status-bar .jvn-compact-aero-icon > .jvn-fx-icon-shape,
-.jvn-status-bar .jvn-status-segment > .jvn-alert-icon {
+.jvn-status-bar .jvn-compact-aero-icon > .jvn-fx-icon-shape {
   -fx-background-color: linear-gradient(to bottom,
       derive(-jvn-status-icon-tint, 37%) 0%,
       derive(-jvn-status-icon-tint, 16%) 35%,
@@ -322,19 +321,8 @@
   -fx-effect: dropshadow(gaussian, rgba(14, 28, 42, 0.42), 1.5, 0.20, 0, 0.65);
 }
 
-.jvn-status-bar .jvn-compact-aero-icon > Circle,
-.jvn-status-bar .jvn-alert-icon > Group {
+.jvn-status-bar .jvn-compact-aero-icon > Circle {
   -fx-opacity: 0;
-}
-
-.jvn-status-bar .jvn-status-segment > .jvn-alert-icon {
-  -fx-background-insets: 1;
-  -fx-shape: "M7 0 L14 13 H0 Z M6.35 4.4 L6.55 8.25 H7.45 L7.65 4.4 Z M6.35 9.55 V10.85 H7.65 V9.55 Z";
-}
-
-.jvn-status-bar .jvn-status-diagnostics-ok > .jvn-alert-icon {
-  -fx-background-insets: 1.5;
-  -fx-shape: "M7 0 A7 7 0 1 1 7 14 A7 7 0 1 1 7 0 Z M2.8 7.2 L5.85 10.18 L11.28 4.76 L10.13 3.62 L5.83 7.92 L3.94 6.06 Z";
 }
 
 /* Sidebar tool headers share the panel surface and leave the chrome to the dock tabs. */
@@ -664,10 +652,6 @@
   -fx-background-color: -jvn-aero-surface;
 }
 
-.tab-pane.sidebar-tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button > .arrow {
-  -fx-background-color: -jvn-aero-muted;
-}
-
 .tab-pane.sidebar-tab-pane .tab:selected,
 .tab-pane.sidebar-tab-pane .tab:selected:hover {
   -fx-background-color: -jvn-aero-surface;
@@ -701,19 +685,23 @@
   -fx-min-height: 14px;
   -fx-pref-height: 14px;
   -fx-max-height: 14px;
-  -fx-background-color: -jvn-aero-muted;
-  -fx-background-insets: 3;
-  -fx-scale-shape: true;
-  -fx-center-shape: true;
-  -fx-shape: "M1 0 L4 3 L7 0 L8 1 L5 4 L8 7 L7 8 L4 5 L1 8 L0 7 L3 4 L0 1 Z";
 }
 
-.sidebar-tab-pane .tab .tab-close-button:hover {
-  -fx-background-color: -jvn-aero-focus;
+.tab-pane .tab .tab-close-button {
+  -fx-shape: null;
+  -fx-background-color: transparent;
+  -fx-background-image: url("/com/jvn/branding/watercolor/close.png");
+  -fx-background-repeat: no-repeat;
+  -fx-background-position: center;
+  -fx-background-size: contain;
 }
 
-.sidebar-tab-pane .tab .tab-close-button:pressed {
-  -fx-background-color: -jvn-aero-text;
+.tab-pane .tab .tab-close-button:hover {
+  -fx-effect: dropshadow(gaussian, -jvn-aero-focus, 2, 0.2, 0, 0);
+}
+
+.tab-pane .tab .tab-close-button:pressed {
+  -fx-effect: dropshadow(gaussian, -jvn-aero-text, 2, 0.2, 0, 0);
 }
 
 .tab-pane.sidebar-tab-pane > .tab-content-area {

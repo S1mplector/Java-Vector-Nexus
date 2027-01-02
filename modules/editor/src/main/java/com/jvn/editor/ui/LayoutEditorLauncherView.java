@@ -374,7 +374,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (!item.warnings().isEmpty()) {
       box.getStyleClass().add("layout-launcher-card-warning");
       for (String warn : item.warnings()) {
-        Label warnLabel = new Label(warn);
+        Label warnLabel = new Label(warn, WatercolorIcon.view("warning", 13));
         warnLabel.getStyleClass().add("layout-launcher-warning");
         warnLabel.setWrapText(true);
         box.getChildren().add(warnLabel);
@@ -639,7 +639,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (!file.exists()) {
       List<String> warnings = new ArrayList<>();
       if (registryMenus.contains(screenId)) {
-        warnings.add("\u26A0 Registered in menu.registry but file does not exist.");
+        warnings.add("Registered in menu.registry but file does not exist.");
       }
       return new LayoutItem(name, relPath, ItemType.MENU_SCREEN, StatusKind.MISSING,
           "Screen file not created yet.", null, null, List.of(), warnings);
@@ -688,18 +688,18 @@ the same document with templates, line diagnostics, and asset helpers."""));
     // Validation warnings
     List<String> warnings = new ArrayList<>();
     if (!"default".equals(layoutId) && !knownLayoutIds.contains(layoutId)) {
-      warnings.add("\u26A0 Layout '" + layoutId + "' not found in project.");
+      warnings.add("Layout '" + layoutId + "' not found in project.");
     }
     if (!"default".equals(styleId) && !knownStyleIds.contains(styleId)) {
-      warnings.add("\u26A0 Style '" + styleId + "' not found in project.");
+      warnings.add("Style '" + styleId + "' not found in project.");
     }
     for (String target : uniqueTargets) {
       if (!knownScreenIds.contains(target)) {
-        warnings.add("\u26A0 Navigation target '" + target + "' not found.");
+        warnings.add("Navigation target '" + target + "' not found.");
       }
     }
     if (!registryMenus.contains(screenId) && !screenId.equals("main")) {
-      warnings.add("\u26A0 Not registered in menu.registry — won't be discovered at runtime.");
+      warnings.add("Not registered in menu.registry — won't be discovered at runtime.");
     }
 
     String detail = customized ? "Custom screen copy, background, bounds/skins, or non-default style/layout." : "Default menu wiring.";

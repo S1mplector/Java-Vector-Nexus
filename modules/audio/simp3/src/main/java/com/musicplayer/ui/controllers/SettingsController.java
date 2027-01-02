@@ -1,5 +1,6 @@
 package com.musicplayer.ui.controllers;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.io.File;
@@ -376,7 +377,7 @@ public class SettingsController {
                     }
                 } else {
                     // Show up-to-date message
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
                     alert.setTitle("No Updates Available");
                     alert.setHeaderText(null);
                     alert.setContentText("You are running the latest version of SiMP3 (" +
@@ -398,7 +399,7 @@ public class SettingsController {
      * Show an error alert.
      */
     private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");
         alert.setHeaderText(null);
         alert.setContentText(message);

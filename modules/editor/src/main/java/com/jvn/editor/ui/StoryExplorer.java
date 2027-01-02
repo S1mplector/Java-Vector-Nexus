@@ -82,7 +82,14 @@ final class StoryExplorer {
         @Override protected void updateItem(Row item, boolean empty) {
           super.updateItem(item, empty);
           if (empty || item == null) { setGraphic(null); setTooltip(null); return; }
-          marker.setText(item.marker());
+          var direction = switch (item.marker()) {
+            case "←" -> CssIcon.arrowLeft();
+            case "→", "›" -> CssIcon.arrowRight();
+            default -> null;
+          };
+          marker.setGraphic(direction);
+          marker.setText(direction == null ? item.marker() : "");
+          marker.setAccessibleText(item.marker());
           name.setText(graph.topics.title(item.name()));
           detail.setText(list == neighbors ? graph.topics.details(item.name(), item.detail()) : item.detail());
           setTooltip(new Tooltip(item.name() + "\n" + item.detail()));

@@ -23,20 +23,20 @@ public enum EditorMenuIcon {
   public Node graphic() {
     Node icon = switch (this) {
       case APPLICATION -> editorMark();
-      case FILE -> ShellFileArtwork.document(SIZE, null);
+      case FILE -> WatercolorIcon.region("file-document", SIZE);
       case EDIT -> CommandArtwork.of(CommandIcon.Kind.EDIT, SIZE);
-      case VIEW -> SidebarToolArtwork.show("#449bbb");
-      case NAVIGATE -> SidebarToolArtwork.locate("#69acd8");
+      case VIEW -> SidebarToolArtwork.of("show");
+      case NAVIGATE -> SidebarToolArtwork.of("locate");
       case PROJECT -> SidebarPanelArtwork.of(AeroIcon.Kind.PROJECT, SIZE);
-      case TEXT -> SidebarToolArtwork.type();
-      case VNS -> SidebarToolArtwork.speech("#a88ad2");
+      case TEXT -> SidebarToolArtwork.of("type");
+      case VNS -> SidebarToolArtwork.of("speech");
       case ASSETS -> SidebarPanelArtwork.of(AeroIcon.Kind.ASSETS, SIZE);
       case DIAGNOSTICS -> SidebarPanelArtwork.of(AeroIcon.Kind.DIAGNOSTICS, SIZE);
       case RUN -> CommandArtwork.of(CommandIcon.Kind.PLAY, SIZE);
       case BUILD -> CommandArtwork.of(CommandIcon.Kind.BUILD, SIZE);
       case TOOLS -> CommandArtwork.of(CommandIcon.Kind.OPTIONS, SIZE);
       case VERSION_CONTROL -> SidebarPanelArtwork.of(AeroIcon.Kind.VERSION_CONTROL, SIZE);
-      case WINDOW -> SidebarToolArtwork.dock("#539dcc");
+      case WINDOW -> SidebarToolArtwork.of("dock");
       case DEVELOPER -> CommandArtwork.of(CommandIcon.Kind.DEVELOPER, SIZE);
       case HELP -> CommandArtwork.of(CommandIcon.Kind.HELP, SIZE);
     };

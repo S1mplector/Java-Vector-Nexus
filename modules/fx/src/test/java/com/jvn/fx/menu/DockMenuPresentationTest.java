@@ -20,7 +20,16 @@ class DockMenuPresentationTest {
         assertNotNull(svg, icon);
         var image = com.jvn.branding.SvgRasterizer.render(svg, 144);
         assertEquals(0, image.getRGB(0, 0) >>> 24);
-        assertEquals(255, image.getRGB(72, 72) >>> 24);
+        if (id.equals("settings")) {
+          // The painted gear has a hole in the middle and an opaque rim on either side.
+          assertEquals(0, image.getRGB(72, 72) >>> 24);
+          for (int start : new int[]{0, 72}) {
+            assertTrue(java.util.stream.IntStream.range(start, start + 72)
+                .anyMatch(x -> (image.getRGB(x, 72) >>> 24) == 255));
+          }
+        } else {
+          assertEquals(255, image.getRGB(72, 72) >>> 24);
+        }
       }
     }
   }

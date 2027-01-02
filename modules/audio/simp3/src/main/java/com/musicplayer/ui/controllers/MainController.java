@@ -1,5 +1,6 @@
 package com.musicplayer.ui.controllers;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.awt.Desktop;
 import java.io.File;
 import java.io.BufferedReader;
@@ -630,7 +631,7 @@ public class MainController implements Initializable, IControllerCommunication {
             
             // Check if there's existing data and ask user what to do
             if (musicLibraryManager.hasExistingData()) {
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+                Alert alert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
                 alert.setTitle("Music Library");
                 alert.setHeaderText("Existing music library found");
                 alert.setContentText("You have " + musicLibraryManager.getSongCount() + 
@@ -883,7 +884,7 @@ public class MainController implements Initializable, IControllerCommunication {
             
             // Set up delete callback
             cell.setOnDelete(playlist -> {
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+                Alert alert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
                 alert.setTitle("Delete Playlist");
                 alert.setHeaderText("Delete playlist '" + playlist.getName() + "'?");
                 alert.setContentText("This action cannot be undone.");
@@ -903,7 +904,7 @@ public class MainController implements Initializable, IControllerCommunication {
                 );
                 
                 if (!success) {
-                    Alert alert = new Alert(Alert.AlertType.WARNING);
+                    Alert alert = PlayerIcons.alert(Alert.AlertType.WARNING);
                     alert.setTitle("Rename Failed");
                     alert.setHeaderText("Could not rename playlist");
                     alert.setContentText("A playlist with that name already exists or the name is invalid.");
@@ -955,7 +956,7 @@ public class MainController implements Initializable, IControllerCommunication {
                 try {
                     playlistManager.createPlaylist(name.trim());
                 } catch (IllegalArgumentException e) {
-                    Alert alert = new Alert(Alert.AlertType.WARNING);
+                    Alert alert = PlayerIcons.alert(Alert.AlertType.WARNING);
                     alert.setTitle("Creation Failed");
                     alert.setHeaderText("Could not create playlist");
                     alert.setContentText(e.getMessage());
@@ -1154,7 +1155,7 @@ public class MainController implements Initializable, IControllerCommunication {
         }
 
         if (playlists.isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
             alert.setTitle("No Playlists");
             alert.setHeaderText("No playlists available");
             alert.setContentText("Please create a playlist first.");
@@ -1261,7 +1262,7 @@ public class MainController implements Initializable, IControllerCommunication {
             dialog.showAndWait();
         } catch (Exception e) {
             log.error("Could not open settings dialog", e);
-            Alert alert = new Alert(Alert.AlertType.ERROR);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
             alert.setTitle("Error");
             alert.setHeaderText("Could not open settings");
             alert.setContentText("An error occurred while opening the settings dialog.");
@@ -1296,7 +1297,7 @@ public class MainController implements Initializable, IControllerCommunication {
         try {
             paths = parsePlaylistFile(file);
         } catch (IOException e) {
-            Alert err = new Alert(Alert.AlertType.ERROR);
+            Alert err = PlayerIcons.alert(Alert.AlertType.ERROR);
             err.setTitle("Import Failed");
             err.setHeaderText("Could not read playlist file");
             err.setContentText(e.getMessage());
@@ -1305,7 +1306,7 @@ public class MainController implements Initializable, IControllerCommunication {
         }
 
         if (paths.isEmpty()) {
-            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            Alert info = PlayerIcons.alert(Alert.AlertType.INFORMATION);
             info.setTitle("No Entries");
             info.setHeaderText("No tracks found in playlist file");
             info.setContentText("The selected playlist contains no importable entries.");
@@ -1327,7 +1328,7 @@ public class MainController implements Initializable, IControllerCommunication {
         }
 
         if (toImport.isEmpty()) {
-            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            Alert info = PlayerIcons.alert(Alert.AlertType.INFORMATION);
             info.setTitle("No Matches");
             info.setHeaderText("No tracks from the playlist are in your library");
             info.setContentText("Add the music folder containing these files to the library first.");
@@ -1356,7 +1357,7 @@ public class MainController implements Initializable, IControllerCommunication {
             try {
                 target = playlistManager.createPlaylist(res.get().trim());
             } catch (IllegalArgumentException e) {
-                Alert warn = new Alert(Alert.AlertType.WARNING);
+                Alert warn = PlayerIcons.alert(Alert.AlertType.WARNING);
                 warn.setTitle("Creation Failed");
                 warn.setHeaderText("Could not create playlist");
                 warn.setContentText(e.getMessage());
@@ -1376,7 +1377,7 @@ public class MainController implements Initializable, IControllerCommunication {
             songsTableView.refresh();
         }
 
-        Alert done = new Alert(Alert.AlertType.INFORMATION);
+        Alert done = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         done.setTitle("Import Complete");
         done.setHeaderText("Imported tracks into '" + target.getName() + "'");
         done.setContentText("Imported " + toImport.size() + " tracks.");
@@ -1387,7 +1388,7 @@ public class MainController implements Initializable, IControllerCommunication {
     private void handleExportPlaylist() {
         Playlist selected = playlistsListView.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            Alert info = PlayerIcons.alert(Alert.AlertType.INFORMATION);
             info.setTitle("Export Playlist");
             info.setHeaderText("No playlist selected");
             info.setContentText("Select a playlist from the left to export.");
@@ -1415,7 +1416,7 @@ public class MainController implements Initializable, IControllerCommunication {
                 out.println(s.getFilePath());
             }
         } catch (IOException e) {
-            Alert err = new Alert(Alert.AlertType.ERROR);
+            Alert err = PlayerIcons.alert(Alert.AlertType.ERROR);
             err.setTitle("Export Failed");
             err.setHeaderText("Could not write playlist file");
             err.setContentText(e.getMessage());
@@ -1423,7 +1424,7 @@ public class MainController implements Initializable, IControllerCommunication {
             return;
         }
 
-        Alert done = new Alert(Alert.AlertType.INFORMATION);
+        Alert done = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         done.setTitle("Export Complete");
         done.setHeaderText("Exported playlist");
         done.setContentText("Saved to: " + file.getAbsolutePath());
@@ -1541,7 +1542,8 @@ public class MainController implements Initializable, IControllerCommunication {
                 container.getStyleClass().add("rating-cell");
                 for (int i = 0; i < 5; i++) {
                     final int idx = i;
-                    Label star = new Label("★");
+                    Label star = new Label("", PlayerIcons.view("star", 14));
+                    star.setAccessibleText((i + 1) + " stars");
                     star.getStyleClass().add("star");
                     star.setOnMouseClicked(e -> {
                         Song s = getTableRow() != null ? (Song) getTableRow().getItem() : null;
@@ -1561,6 +1563,7 @@ public class MainController implements Initializable, IControllerCommunication {
 
             private void updateStars(int rating) {
                 for (int i = 0; i < 5; i++) {
+                    stars[i].getGraphic().setOpacity(i < rating ? 1 : 0.35);
                     if (i < rating) {
                         if (!stars[i].getStyleClass().contains("star-filled")) {
                             stars[i].getStyleClass().add("star-filled");
@@ -1828,7 +1831,7 @@ public class MainController implements Initializable, IControllerCommunication {
                         }
                     } else {
                         // No updates found
-                        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
                         alert.setTitle("Check for Updates");
                         alert.setHeaderText("No Updates Available");
                         alert.setContentText("You are running the latest version of SiMP3 (" +
@@ -1846,7 +1849,7 @@ public class MainController implements Initializable, IControllerCommunication {
             .exceptionally(throwable -> {
                 // Handle errors
                 Platform.runLater(() -> {
-                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
                     alert.setTitle("Update Check Failed");
                     alert.setHeaderText("Could not check for updates");
                     alert.setContentText("An error occurred while checking for updates. " +
@@ -1974,7 +1977,7 @@ public class MainController implements Initializable, IControllerCommunication {
      * Show an information dialog.
      */
     private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -1985,7 +1988,7 @@ public class MainController implements Initializable, IControllerCommunication {
      * Show an error dialog.
      */
     private void showError(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -2011,14 +2014,16 @@ public class MainController implements Initializable, IControllerCommunication {
             reorderColumn.setVisible(newPl != null);
         });
         reorderColumn.setCellFactory(col -> new TableCell<Song, Void>() {
-            private final Button upButton = new Button("\u25B2");
-            private final Button downButton = new Button("\u25BC");
+            private final Button upButton = new Button("", PlayerIcons.view("up", 12));
+            private final Button downButton = new Button("", PlayerIcons.view("down", 12));
             private final HBox container = new HBox(2, upButton, downButton);
             {
                 container.setAlignment(Pos.CENTER);
                 upButton.setStyle("-fx-background-color: transparent; -fx-padding: 2;");
                 downButton.setStyle("-fx-background-color: transparent; -fx-padding: 2;");
 
+                upButton.setAccessibleText("Move up");
+                downButton.setAccessibleText("Move down");
                 upButton.setOnAction(e -> moveSong(-1));
                 downButton.setOnAction(e -> moveSong(1));
             }

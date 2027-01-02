@@ -35,13 +35,21 @@ class RefreshIconTest {
   }
 
   @Test
-  void glassArrowsKeepTheirColorsAndOpenCenterAtMenuAndToolbarSizes() {
+  void paintedArrowsKeepTheirColorsAndOpenCenterAtMenuAndToolbarSizes() {
     for (int size : new int[] {14, 16, 17, 20, 32, 40, 64}) {
       var image = CommandIcon.image(CommandIcon.Kind.REFRESH, size);
-      var upper = new java.awt.Color(image.getRGB(size * 3 / 4, size / 3), true);
-      var lower = new java.awt.Color(image.getRGB(size / 4, size * 2 / 3), true);
-      assertTrue(upper.getAlpha() > 200 && upper.getBlue() > upper.getRed() + 60, "Sky at " + size);
-      assertTrue(lower.getAlpha() > 200 && lower.getGreen() > lower.getBlue() + 60, "Leaf at " + size);
+      int blue = 0;
+      int green = 0;
+      for (int y = 0; y < size; y++) {
+        for (int x = 0; x < size; x++) {
+          var pixel = new java.awt.Color(image.getRGB(x, y), true);
+          if (pixel.getAlpha() <= 100) continue;
+          if (y < size / 2 && pixel.getBlue() > pixel.getRed() + 25) blue++;
+          if (y > size / 2 && pixel.getGreen() > pixel.getBlue() + 15) green++;
+        }
+      }
+      assertTrue(blue > size * size / 20, "Upper blue wash at " + size);
+      assertTrue(green > size * size / 20, "Lower green wash at " + size);
       assertEquals(0, image.getRGB(size / 2, size / 2) >>> 24);
     }
   }

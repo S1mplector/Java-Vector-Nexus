@@ -1,5 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.WatercolorIcon;
+
 import com.jvn.editor.ui.CssIcon;
 
 import javafx.animation.Interpolator;
@@ -137,7 +139,7 @@ public class CollapsibleToolbarCluster extends VBox {
         });
 
         pinIcon = new Label();
-        pinIcon.getStyleClass().addAll("icon", "puppeteer-toolbar-icon", "icon-puppeteer-pin");
+        pinIcon.getStyleClass().add("puppeteer-toolbar-icon");
         pinIcon.setMouseTransparent(true);
 
         pinButton = new ToggleButton();
@@ -334,9 +336,7 @@ public class CollapsibleToolbarCluster extends VBox {
             headerButton.setStyle(isExpanded() ? STYLE_HEADER_EXPANDED : STYLE_HEADER_COLLAPSED);
         }
         pinButton.setStyle(isPinned() ? STYLE_PIN_ON : STYLE_PIN_OFF);
-        pinIcon.setStyle(isPinned()
-            ? "-fx-background-color: #e26c6c;"
-            : "-fx-background-color: #bb5f5f;");
+        pinIcon.setGraphic(WatercolorIcon.view(isPinned() ? "pin" : "unpin", 14));
         indicatorLabel.setManaged(!compact);
         indicatorLabel.setVisible(!compact);
         stateLabel.setManaged(!compact);

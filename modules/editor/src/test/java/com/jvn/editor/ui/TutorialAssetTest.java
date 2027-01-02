@@ -17,7 +17,11 @@ class TutorialAssetTest {
     var initial = service.scan(root);
     var labeled = initial.assets().stream().filter(a -> a.status() == LabelStatus.LABELED)
         .map(a -> a.relativePath()).toList();
-    assertEquals(24, labeled.size());
+    assertEquals(25, labeled.size());
+    assertTrue(labeled.contains("assets/tutorial/juniper_portrait.png"));
+    try (var artwork = TutorialProject.class.getResourceAsStream(TutorialProject.PAINTING)) {
+      assertArrayEquals(artwork.readAllBytes(), Files.readAllBytes(root.resolve("assets/icon.png")));
+    }
     assertTrue(labeled.contains(GuidedTutorial.LESSON_MUSIC));
     for (String cue : List.of("move", "confirm", "back", "adjust")) {
       String path = "assets/tutorial/ui-" + cue + ".wav";

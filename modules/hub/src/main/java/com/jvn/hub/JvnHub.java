@@ -1343,7 +1343,7 @@ public final class JvnHub {
 
     JCheckBoxMenuItem bundledFallback = hubCheckMenuItem(
         "Use JVN Default Fallback Icons",
-        "Use JVN's previous bundled SVG pack when a Linux theme has no JavaFX-compatible PNG entry.",
+        "Use JVN's watercolors when a Linux theme has no JavaFX-compatible PNG entry.",
         ACCENT_GREEN,
         options.bundledFallback());
     bundledFallback.addActionListener(e -> setProjectIconOptions(
@@ -1376,7 +1376,7 @@ public final class JvnHub {
         this::openProjectIconSettingsFile));
     icons.add(hubMenuItem(
         "Restore Icon Defaults",
-        "Follow the desktop theme at 18 px with semantic icons and safe fallbacks.",
+        "Use JVN's watercolor icons at 18 px with folder and file variants.",
         CommandIcon.Kind.REFRESH,
         ACCENT_GREEN,
         this::resetProjectIconOptions));
@@ -1425,7 +1425,7 @@ public final class JvnHub {
         ProjectIconThemeSettings.Source.THEME.displayName(),
         ProjectIconThemeSettings.Source.BUNDLED.displayName()));
     source.setToolTipText(
-        "Desktop follows GTK, Installed Theme locks a theme name, and JVN Defaults uses the previous SVG pack.");
+        "Desktop follows GTK, Installed Theme locks a theme name, and JVN Defaults uses bundled watercolors.");
     source.setSelectedIndex(projectIconOptions.source().ordinal());
 
     JComboBox<String> theme = projectIconCombo(installedThemes);
@@ -1462,8 +1462,8 @@ public final class JvnHub {
         "Search inherited themes plus Adwaita and hicolor for missing icons.",
         projectIconOptions.inheritTheme());
     JCheckBox bundledFallback = optionCheckBox(
-        "Use JVN default SVGs as fallback icons",
-        "Use the previous bundled Project Explorer pack when the selected desktop theme has no PNG icon.",
+        "Use JVN watercolors as fallback icons",
+        "Use JVN's bundled watercolor icons when the selected desktop theme has no PNG icon.",
         projectIconOptions.bundledFallback());
     JCheckBox smooth = optionCheckBox(
         "Smooth image scaling",
@@ -1695,7 +1695,7 @@ public final class JvnHub {
     }
     String theme = ProjectIconThemeSettings.resolvedTheme(options);
     status.setText(options.source() == ProjectIconThemeSettings.Source.BUNDLED
-        ? "JVN default SVG artwork · representative file types · applies on the next editor launch."
+        ? "JVN default watercolor artwork · representative file types · applies on the next editor launch."
         : theme + " · " + resolved + "/" + samples.size()
             + " PNG samples resolved · applies on the next editor launch.");
     preview.revalidate();

@@ -14,11 +14,19 @@ class ProjectIconThemeSettingsTest {
   @TempDir Path temporaryDirectory;
 
   @Test
-  void missingProfileUsesDesktopThemeWithSafeFallbacks() {
+  void desktopThemeRemainsAnExplicitChoice() throws Exception {
+    Path file = temporaryDirectory.resolve("desktop.properties");
+    assertEquals(ProjectIconThemeSettings.Source.BUNDLED, ProjectIconThemeSettings.load(file).source());
+    Files.writeString(file, "icons.source=desktop\n");
+    assertEquals(ProjectIconThemeSettings.Source.DESKTOP, ProjectIconThemeSettings.load(file).source());
+  }
+
+  @Test
+  void missingProfileUsesWatercolorIconsWithSafeFallbacks() {
     ProjectIconThemeSettings.Options options = ProjectIconThemeSettings.load(
         temporaryDirectory.resolve("missing.properties"));
 
-    assertEquals(ProjectIconThemeSettings.Source.DESKTOP, options.source());
+    assertEquals(ProjectIconThemeSettings.Source.BUNDLED, options.source());
     assertEquals(18, options.size());
     assertTrue(options.folderVariants());
     assertTrue(options.fileTypeVariants());

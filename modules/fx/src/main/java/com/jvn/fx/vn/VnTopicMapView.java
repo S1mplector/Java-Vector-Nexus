@@ -1,5 +1,6 @@
 package com.jvn.fx.vn;
 
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.fx.menu.MenuTheme;
@@ -21,6 +22,7 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -82,7 +84,7 @@ public final class VnTopicMapView extends StackPane {
   private final Map<String, Button> groupButtons = new HashMap<>();
   /** Called after the player has chosen something. */
   private final Runnable onSelect;
-  private final Button manual = new Button("Engine reference ↗");
+  private final Button manual = new Button("Engine reference", PaintedIcons.view("external-link", 14));
   private final MenuButton branchPicker = new MenuButton("Focus a branch");
   private final Button fullscreen = new Button("Full screen");
   private final Button options = new Button("Progress and motion");
@@ -149,10 +151,12 @@ public final class VnTopicMapView extends StackPane {
     heading.getStyleClass().add("topic-map-heading");
     board.setTop(heading);
 
-    Button out = new Button("−");
+    Button out = new Button("−", PaintedIcons.view("zoom-out", 16));
+    out.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
     out.setAccessibleText("Zoom out");
     out.setOnAction(event -> zoomCentered(zoom.getX() / ZOOM_STEP));
-    Button in = new Button("+");
+    Button in = new Button("+", PaintedIcons.view("zoom-in", 16));
+    in.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
     in.setAccessibleText("Zoom in");
     in.setOnAction(event -> zoomCentered(zoom.getX() * ZOOM_STEP));
     Button fit = new Button("Fit map");
@@ -160,6 +164,7 @@ public final class VnTopicMapView extends StackPane {
     fullscreen.setOnAction(event -> toggleFullScreen());
     options.setOnAction(event -> select("options"));
     exit.setOnAction(event -> select("goodbye"));
+    manual.setContentDisplay(ContentDisplay.RIGHT);
     manual.setOnAction(event -> {
       if (project == null) return;
       File file = new File(project, "assets/tutorial/engine-reference.html");
@@ -168,6 +173,7 @@ public final class VnTopicMapView extends StackPane {
       } catch (IOException | UnsupportedOperationException | SecurityException ex) {
         var alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION,
             "Open this file in your browser:\n" + file.getAbsolutePath());
+        alert.setGraphic(PaintedIcons.view("external-link", 48));
         alert.initOwner(getScene().getWindow());
         alert.show();
       }
@@ -277,7 +283,13 @@ public final class VnTopicMapView extends StackPane {
       Button button = entry.getValue();
       boolean done = lesson.completed(scene);
       if (done) completed++;
-      button.setText(done ? lesson.title() + "  ✓" : lesson.title());
+      Node icon = graphic(lesson.icon(), 26);
+      if (done) {
+        var check = PaintedIcons.view("check", icon == null ? 16 : 14);
+        StackPane.setAlignment(check, Pos.BOTTOM_RIGHT);
+        icon = icon == null ? check : new StackPane(icon, check);
+      }
+      button.setGraphic(icon);
       button.setAccessibleText(lesson.title() + (done ? ", completed" : ""));
     }
     progress.setText(completed + " of " + topicButtons.size() + " lessons completed");
@@ -487,7 +499,8 @@ public final class VnTopicMapView extends StackPane {
             double topicY = sectionTop + i * ROW_STEP;
             connect(lessonX, lessonY, left ? topicX + TOPIC_WIDTH : topicX,
                 topicY + TOPIC_HEIGHT / 2, color, 1.8);
-            Button button = new Button(lesson.title(), graphic(lesson.icon(), 26));
+            Button button = new Button(lesson.title());
+            if (lesson.icon() == null || lesson.icon().isBlank()) button.setContentDisplay(ContentDisplay.RIGHT);
             button.setWrapText(true);
             button.getStyleClass().add("topic-map-lesson");
             tintCard(button, accent, 0.11);
