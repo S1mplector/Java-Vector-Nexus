@@ -48,6 +48,23 @@ class SavedWorkspacesTest {
         assertEquals(List.of(new SavedWorkspaces.Entry("two", "Two")), workspaces.list());
     }
 
+    @Test void namesThatReduceToTheSameIdCanBeSavedAndUpdatedIndependently() {
+        for (String name : List.of("夜", "昼", "Close Up", "Close-Up")) {
+            workspaces.save(name, layout("dock.slot.a", name));
+        }
+        var saved = workspaces.list();
+        assertEquals(4, saved.size());
+        for (var entry : saved) {
+            assertTrue(workspaces.makeCurrent(entry.id()));
+            assertEquals(entry.name(), prefs.getString("dock.slot.a").orElseThrow());
+        }
+        workspaces.delete(saved.getFirst().id());
+        workspaces.save("昼", layout("dock.slot.a", "changed"));
+        assertEquals(3, workspaces.list().size());
+        assertTrue(workspaces.makeCurrent(saved.get(1).id()));
+        assertEquals("changed", prefs.getString("dock.slot.a").orElseThrow());
+    }
+
     @Test void aMissingOrDamagedLayoutChangesNothing() {
         prefs.setString("ui.scale", "1");
         prefs.setString("workspacePreset.bad.payload", "%");

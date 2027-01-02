@@ -74,6 +74,10 @@ public class TimelinePanel extends VBox {
     private final MenuButton addProperty = new MenuButton("+ Property");
     private final ToggleButton showAll = new ToggleButton("Show all");
     private final MenuButton easing = new MenuButton("Easing");
+    private final MenuButton motion = new MenuButton("Motion");
+    private final MotionMenu motionItems = new MotionMenu(this,
+        KeyframeTimingMenu.dialog(() -> getScene() == null ? null : getScene().getWindow()));
+    private PreviewFrameGrid frameGrid = PreviewFrameGrid.DEFAULT;
     private final MenuButton timing = new MenuButton("Timing");
     private final KeyframeTimingMenu timingItems = new KeyframeTimingMenu(this,
         KeyframeTimingMenu.dialog(() -> getScene() == null ? null : getScene().getWindow()));
@@ -228,6 +232,10 @@ public class TimelinePanel extends VBox {
         var curve = new MenuItem("Edit curve…");
         curve.setOnAction(e -> openEasingCurveEditor());
         easing.getItems().addAll(new SeparatorMenuItem(), curve);
+        motion.setId("puppeteer-motion");
+        motion.setTooltip(new Tooltip("Key a pose or breakdown on the active target, or extend the selected motion"));
+        motion.setOnShowing(e -> motion.getItems().setAll(motionItems.items()));
+        motion.getItems().setAll(motionItems.items());
         timing.setId("puppeteer-timing");
         timing.setTooltip(new Tooltip("Move, space, reverse or stagger the selected keys"));
         timing.setOnShowing(e -> timing.getItems().setAll(timingItems.items()));
@@ -239,11 +247,11 @@ public class TimelinePanel extends VBox {
         ripple.setId("puppeteer-ripple");
         ripple.setTooltip(new Tooltip("Move later keys along with a drag or nudge"));
         ripple.setOnAction(e -> setRippleRetimeEnabled(ripple.isSelected()));
-        for (var control : List.of(addProperty, showAll, easing, timing, loopSelection, ripple)) {
+        for (var control : List.of(addProperty, showAll, easing, timing, motion, loopSelection, ripple)) {
             control.getStyleClass().add("puppeteer-command");
         }
         zoomSlider.setPrefWidth(90);
-        zoomHeader = new ToolBar(addProperty, showAll, easing, timing, loopSelection, ripple,
+        zoomHeader = new ToolBar(addProperty, showAll, easing, timing, motion, loopSelection, ripple,
             btnZoomOut, zoomSlider, btnZoomIn, btnZoomFit, lblZoomLevel, btnGraphToggle);
         zoomHeader.setPadding(new Insets(6, 8, 6, 8));
         zoomHeader.setStyle("-fx-background-color: #1a1a1a; -fx-border-color: #333; -fx-border-width: 0 0 1 0;");
@@ -259,8 +267,17 @@ public class TimelinePanel extends VBox {
         scrollPane.setStyle("-fx-background: #121212; -fx-background-color: #121212;");
 
         graphEditorPanel = new GraphEditorPanel(project, commandStack, selectionModel);
-        graphEditorPanel.setOnEdited(this::notifyEdited);
-        graphEditorPanel.setOnKeyframeSelected(kf -> { selectedKeyframe = kf; notifyKeyframeSelectionChanged(); });
+        graphEditorPanel.setSnap(this::snapTime);
+        graphEditorPanel.setOnEdited(() -> {
+            notifyKeyframeSelectionChanged();
+            notifyEdited();
+        });
+        graphEditorPanel.setOnKeyframeSelected(kf -> {
+            selectedKeyframe = kf;
+            selectedProperty = graphEditorPanel.activeProperty();
+            notifyKeyframeSelectionChanged();
+            render();
+        });
         graphEditorPanel.setOnPlayheadChanged(t -> { if (onPlayheadChanged != null) onPlayheadChanged.accept(t); });
         graphEditorPanel.setOnOpenEasingEditor(this::openEasingCurveEditor);
         graphEditorPanel.setVisible(false);
@@ -389,6 +406,108 @@ public class TimelinePanel extends VBox {
     private java.util.function.BooleanSupplier beforeKey = () -> false;
     void setBeforeKey(java.util.function.BooleanSupplier guard) { beforeKey = guard; }
 
+    void setFrameGrid(PreviewFrameGrid grid) { frameGrid = grid; }
+
+    boolean selectionLocked() {
+        for (var ref : selectionModel.getSelected()) {
+            if (MotionTools.locked(project, resolveTrackForRef(ref))) return true;
+        }
+        return !selectionModel.hasSelection() && selectedKeyframe != null && MotionTools.locked(project, selectedTrack(false));
+    }
+
+    boolean hasPoseSpace(boolean breakdown) {
+        var track = selectedTrack(false);
+        if (MotionTools.locked(project, track)) return false;
+        double time = project.getPlayheadMs();
+        for (var property : track.getAnimatedProperties()) {
+            if (!isPropertySupportedForSelection(property) || track.findKeyframeAt(property, time) != null) continue;
+            if (!breakdown || MotionTools.breakdown(new MotionTools.Lane(track, property), time, 0.5) != null) return true;
+        }
+        return false;
+    }
+
+    boolean keyAnimatedPose() { return insertPose(null); }
+
+    boolean insertBreakdown(double weight) { return insertPose(weight); }
+
+    private boolean insertPose(Double weight) {
+        var track = selectedTrack(false);
+        if (MotionTools.locked(project, track) || beforeKey.getAsBoolean()) return false;
+        double time = project.getPlayheadMs();
+        var additions = new ArrayList<MotionTools.Addition>();
+        for (var property : track.getAnimatedProperties()) {
+            if (!isPropertySupportedForSelection(property) || track.findKeyframeAt(property, time) != null) continue;
+            var lane = new MotionTools.Lane(track, property);
+            var key = weight == null ? new Keyframe(time, sample(track, property, time))
+                : MotionTools.breakdown(lane, time, weight);
+            if (key != null) additions.add(new MotionTools.Addition(lane, key));
+        }
+        return insertMotion(additions, weight == null ? "Key animated pose" : "Insert breakdown");
+    }
+
+    /** Returns a reason when the selection cannot be extended. */
+    String appendMotion(int copies, boolean mirror) {
+        if (selectionLocked()) return "Unlock the selected tracks first.";
+        if (beforeKey.getAsBoolean()) return null;
+        double gap = activeSnapMs() > 0 ? activeSnapMs() : frameGrid.intervalMs();
+        var plan = MotionTools.append(selectionModel.getSelectedOrdered(), this::resolveTrackForRef, copies, gap, mirror);
+        if (plan.error() != null) return plan.error();
+        insertMotion(plan.additions(), mirror ? "Ping-pong motion" : "Repeat motion");
+        return null;
+    }
+
+    int previewFps() { return frameGrid.fps(); }
+
+    String bakeHolds(int frames) {
+        if (selectionLocked()) return "Unlock the selected tracks first.";
+        if (beforeKey.getAsBoolean()) return null;
+        var plan = MotionTools.holds(selectionModel.getSelectedOrdered(), this::resolveTrackForRef,
+            frameGrid.intervalMs() * frames);
+        if (plan.error() != null) return plan.error();
+        var edit = watchSelection(false);
+        for (var change : plan.additions()) {
+            var lane = change.lane();
+            var key = change.key();
+            if (lane.track().findKeyframeAt(lane.property(), key.getTimeMs()) == null) {
+                lane.track().addKeyframe(lane.property(), key);
+                selectionModel.select(KeyframeSelectionModel.ref(lane.track().getEntityName(), lane.property(), key));
+            }
+            key.setInterpolation(Easing.Interpolation.HOLD);
+        }
+        finishEdit(edit, "Bake holds");
+        return null;
+    }
+
+    private boolean insertMotion(List<MotionTools.Addition> additions, String label) {
+        if (additions.isEmpty()) return false;
+        var edit = new KeyframeEdits(project, this);
+        var inserted = new LinkedHashSet<KeyframeSelectionModel.KeyframeRef>();
+        var active = selectedTrack(false);
+        MotionTools.Lane primary = null;
+        double end = 0;
+        for (var addition : additions) {
+            var lane = addition.lane();
+            edit.watch(lane.track(), lane.property());
+            var key = lane.track().upsertKeyframe(lane.property(), addition.key());
+            inserted.add(KeyframeSelectionModel.ref(lane.track().getEntityName(), lane.property(), key));
+            end = Math.max(end, key.getTimeMs());
+            if (primary == null || (lane.track() == active && (primary.track() != active || lane.property() == selectedProperty))) {
+                primary = lane;
+                selectedKeyframe = key;
+            }
+        }
+        clampOrExpandTimeline(end);
+        selectedProperty = primary.property();
+        selectedExpressionCue = null;
+        if (primary.track() != active) {
+            selectedEntity = primary.track().getEntityName();
+            selectedGroup = project.getGroup(selectedEntity) != null;
+            notifyTargetSelectionChanged();
+        }
+        selectionModel.replaceSelection(inserted);
+        return finishEdit(edit, label);
+    }
+
     public void addKeyframeAtPlayhead() {
         addKeyframeAtTime(project.getPlayheadMs());
     }
@@ -400,11 +519,11 @@ public class TimelinePanel extends VBox {
         if (selectedProperty == null) return;
         if (!isPropertySupportedForSelection(selectedProperty)) return;
         EntityTrack track = selectedTrack(true);
-        if (track == null) return;
+        if (MotionTools.locked(project, track)) return;
 
+        var edit = new KeyframeEdits(project, this);
         time = clampOrExpandTimeline(snapTime(Math.max(0, time)));
         double value = sample(track, selectedProperty, time);
-        var edit = new KeyframeEdits(project, this);
         edit.watch(track, selectedProperty);
         Keyframe kf = track.upsertKeyframe(selectedProperty, new Keyframe(time, value));
         selectionModel.clearSelection();
@@ -428,7 +547,7 @@ public class TimelinePanel extends VBox {
         Iterable<EntityTrack> targets = property.isCameraProperty()
             ? List.of(rows.runtimeCameraTrack(true)) : project.getTracks();
         for (EntityTrack track : targets) {
-            if (track.isLocked() || track.findKeyframeAt(property, time) != null
+            if (MotionTools.locked(project, track) || track.findKeyframeAt(property, time) != null
                 || (!property.isCameraProperty() && isRuntimeCameraTarget(track.getEntityName()))) continue;
             double value = sample(track, property, time);
             cmds.add(PuppeteerCommand.upsertKeyframe(track, property, time, value));
@@ -444,6 +563,7 @@ public class TimelinePanel extends VBox {
     }
 
     public void deleteSelectedKeyframe() {
+        if (selectionLocked()) return;
         if (selectedExpressionCue != null) {
             EditorEventCue cue = selectedExpressionCue;
             if (commandStack != null) {
@@ -550,6 +670,7 @@ public class TimelinePanel extends VBox {
     }
 
     public void nudgeSelectedKeyframes(double deltaMs) {
+        if (selectionLocked()) return;
         if (!selectionModel.hasSelection() && selectedKeyframe != null) {
             selectionModel.select(KeyframeSelectionModel.ref(currentStorageSelectionName(), selectedProperty, selectedKeyframe));
         }
@@ -570,6 +691,7 @@ public class TimelinePanel extends VBox {
 
     /** Makes a change to the times of the selection as one step in the history. Returns whether anything changed. */
     private boolean retime(String name, java.util.function.Predicate<KeyframeRetiming> change) {
+        if (selectionLocked()) return false;
         var before = watchSelection(false);
         return change.test(retimeSelection()) && finishEdit(before, name);
     }
@@ -669,6 +791,10 @@ public class TimelinePanel extends VBox {
         EntityTrack selectedTargetTrack = selectedTrack(true);
         boolean retargetSingleSource = selectedTargetTrack != null && clipboardHasSingleSourceTarget();
 
+        for (var entry : copiedKeyframes) {
+            var target = resolvePasteTarget(entry, selectedTargetTrack, retargetSingleSource);
+            if (target != null && MotionTools.locked(project, target.track())) return false;
+        }
         double playhead = clampToTimeline(snapTime(project.getPlayheadMs()));
         Keyframe previousPrimary = selectedKeyframe;
         PropertyType previousProperty = selectedProperty;
@@ -711,7 +837,7 @@ public class TimelinePanel extends VBox {
     }
 
     public boolean duplicateSelectedKeyframes(double deltaMs) {
-        if (Math.abs(deltaMs) < 1e-9) return false;
+        if (selectionLocked() || Math.abs(deltaMs) < 1e-9) return false;
         List<ClipboardEntry> entries = collectClipboardEntries();
         if (entries.isEmpty()) return false;
 
@@ -830,8 +956,9 @@ public class TimelinePanel extends VBox {
 
     private void render() {
         addProperty.setDisable(selectedEntity == null);
-        easing.setDisable(!selectionModel.hasSelection());
-        timing.setDisable(!selectionModel.hasSelection());
+        boolean readOnly = !selectionModel.hasSelection() || selectionLocked();
+        easing.setDisable(readOnly);
+        timing.setDisable(readOnly);
         boolean looping = project.hasLoopRegion() && project.isLooping();
         loopSelection.setText(looping ? "Clear loop" : "Loop selection");
         loopSelection.setDisable(!looping && selectionSpan() == null);
@@ -974,7 +1101,7 @@ public class TimelinePanel extends VBox {
             } else {
                 selectPrimaryKeyframe(hit.row(), hit.keyframe());
             }
-            draggingKeyframe = selectedKeyframe != null;
+            draggingKeyframe = selectedKeyframe != null && !selectionLocked();
             dragAnchorX = x;
             dragEdit = draggingKeyframe ? watchSelection(true) : null;
             dragScrollMs = 0;
@@ -2036,7 +2163,14 @@ public class TimelinePanel extends VBox {
         miSelectColumn.setOnAction(ev -> selectKeyframesAtTime(primary.getTimeMs(), 0.5));
         MenuItem miSelectTrack = new MenuItem("Select All on Track");
         miSelectTrack.setOnAction(ev -> selectAllKeyframesOnTrack(hit.row()));
-        menu.getItems().addAll(timingMenu, miPlayheadToHere, miSelectColumn, miSelectTrack,
+        Menu motionMenu = new Menu("Motion");
+        motionMenu.getItems().setAll(motionItems.items());
+        if (selectionLocked()) {
+            for (var item : List.of(miCut, miEditCurve, miDuplicate, miPasteEasing, miDelete, easingPresets, interpMenu, timingMenu)) {
+                item.setDisable(true);
+            }
+        }
+        menu.getItems().addAll(timingMenu, motionMenu, miPlayheadToHere, miSelectColumn, miSelectTrack,
             new SeparatorMenuItem(), miDelete);
         return menu;
     }
@@ -2178,6 +2312,7 @@ public class TimelinePanel extends VBox {
     // ---------------------------------------------------------------------
 
     public void openEasingCurveEditor() {
+        if (selectionLocked()) return;
         Keyframe primary = selectedKeyframe != null ? selectedKeyframe
             : selectionModel.getSelectedOrdered().stream()
                 .map(KeyframeSelectionModel.KeyframeRef::keyframe)
@@ -2198,6 +2333,7 @@ public class TimelinePanel extends VBox {
     }
 
     public void applyEasingToSelectionOrPrimary(EasingSpec spec, Easing.Interpolation interpolation) {
+        if (selectionLocked()) return;
         if (spec == null && interpolation == null) return;
         List<Keyframe> targets = collectSelectionTargets();
         if (targets.isEmpty()) return;

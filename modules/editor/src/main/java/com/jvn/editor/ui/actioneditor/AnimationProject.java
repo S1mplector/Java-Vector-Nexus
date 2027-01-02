@@ -361,10 +361,12 @@ public class AnimationProject {
      */
     double playheadAfter(double deltaMs) {
         double next = playheadMs + deltaMs;
-        if (!looping) return Math.min(next, totalDurationMs);
+        if (!looping) return clampTime(next, totalDurationMs);
+        double start = hasLoopRegion() ? loopStartMs : 0;
         double end = hasLoopRegion() ? loopEndMs : totalDurationMs;
-        if (next < end) return next;
-        return hasLoopRegion() ? loopStartMs : 0.0;
+        if (deltaMs > 0 && next >= end) return start + (next - end) % (end - start);
+        if (deltaMs < 0 && next <= start) return end - (start - next) % (end - start);
+        return next;
     }
 
     public void clearLoopRegion() {

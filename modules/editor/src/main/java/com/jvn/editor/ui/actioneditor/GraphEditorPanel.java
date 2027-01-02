@@ -29,6 +29,7 @@ import javafx.scene.text.FontWeight;
  * <ul>
  * <li>Dragging a dot changes the time and value of a keyframe, with Shift only one of them. The drag can be
  * undone as one step.</li>
+ * <li>Click a property name to fit its range. Alt bypasses the time grid while dragging.</li>
  * <li>A double-click on a dot opens the easing editor.</li>
  * <li>Clicking or dragging in the header moves the playhead.</li>
  * <li>The wheel moves the view, with Ctrl it zooms the time and with Alt the values. Dragging with the middle
@@ -106,6 +107,10 @@ public class GraphEditorPanel extends Pane {
 
     // === Callbacks ===
     private Runnable onEdited;
+    private java.util.function.DoubleUnaryOperator snap = time -> time;
+
+    void setSnap(java.util.function.DoubleUnaryOperator snap) { this.snap = snap; }
+    PropertyType activeProperty() { return selectedProperty; }
     private Consumer<Keyframe> onKeyframeSelected;
     private Consumer<Double> onPlayheadChanged;
     private Runnable onOpenEasingEditor;
@@ -371,6 +376,19 @@ public class GraphEditorPanel extends Pane {
 
         if (e.getButton() != MouseButton.PRIMARY) return;
 
+        if (x < LABEL_WIDTH) {
+            int index = (int) Math.floor((y - HEADER_HEIGHT - 21) / 14);
+            var properties = animatedProperties(resolveTrack());
+            if (index >= 0 && index < properties.size()) {
+                selectedProperty = properties.get(index);
+                selectedKeyframe = null;
+                selectionModel.clearSelection();
+                autoFitY();
+                if (onKeyframeSelected != null) onKeyframeSelected.accept(null);
+                render();
+            }
+            return;
+        }
         if (y <= HEADER_HEIGHT + 5) {
             draggingPlayhead = true;
             seekTo(x);
@@ -385,7 +403,7 @@ public class GraphEditorPanel extends Pane {
             selectionModel.select(KeyframeSelectionModel.ref(selectedEntity, hit.prop(), hit.kf()));
             if (onKeyframeSelected != null) onKeyframeSelected.accept(selectedKeyframe);
 
-            draggingDot    = true;
+            draggingDot    = !MotionTools.locked(project, hit.track());
             dragKf         = hit.kf();
             dragProp       = hit.prop();
             dragTrack      = hit.track();
@@ -430,6 +448,10 @@ public class GraphEditorPanel extends Pane {
                 }
             }
 
+            if (newTime != dragStartTime && !e.isAltDown()) newTime = snap.applyAsDouble(newTime);
+            newTime = Math.clamp(newTime, 0, project.getTotalDurationMs());
+            Keyframe occupied = dragTrack.findKeyframeAt(dragProp, newTime);
+            if (occupied != null && occupied != dragKf) newTime = dragKf.getTimeMs();
             dragKf.setTimeMs(newTime);
             dragKf.setValue(newValue);
             dragTrack.sortKeyframes(dragProp);
@@ -453,21 +475,28 @@ public class GraphEditorPanel extends Pane {
             double endTime  = dragKf.getTimeMs();
             double endValue = dragKf.getValue();
 
-            List<PuppeteerCommand> cmds = new ArrayList<>();
-            if (Math.abs(endTime - dragStartTime) > 0.01)
-                cmds.add(PuppeteerCommand.moveKeyframe(dragKf, dragStartTime, endTime));
-            if (Math.abs(endValue - dragStartValue) > 1e-9)
-                cmds.add(PuppeteerCommand.changeValue(dragKf, dragStartValue, endValue));
-
-            if (!cmds.isEmpty()) {
-                if (commandStack != null)
-                    commandStack.execute(PuppeteerCommand.composite("Move keyframe", cmds));
+            if (endTime != dragStartTime || endValue != dragStartValue) {
+                var track = dragTrack;
+                var property = dragProp;
+                var key = dragKf;
+                double startTime = dragStartTime, startValue = dragStartValue;
+                if (commandStack != null) {
+                    commandStack.pushExecuted(new PuppeteerCommand("Move graph keyframe",
+                        () -> move(track, property, key, endTime, endValue),
+                        () -> move(track, property, key, startTime, startValue)));
+                }
                 if (onEdited != null) onEdited.run();
             }
 
             draggingDot = false;
             dragKf = null;
         }
+    }
+
+    private static void move(EntityTrack track, PropertyType property, Keyframe key, double time, double value) {
+        key.setTimeMs(time);
+        key.setValue(value);
+        track.sortKeyframes(property);
     }
 
     /** Opens the easing editor on a double-click on a dot. */
@@ -615,7 +644,7 @@ public class GraphEditorPanel extends Pane {
             double x = timeToX(t);
             if (x < LABEL_WIDTH || x > w) continue;
             gc.strokeLine(x, HEADER_HEIGHT - 6, x, HEADER_HEIGHT);
-            gc.fillText(formatTime(t), x - 13, HEADER_HEIGHT - 10);
+            gc.fillText(formatTime(t), Math.max(LABEL_WIDTH + 3, x - 13), HEADER_HEIGHT - 10);
         }
 
         gc.setStroke(Color.web("#333333"));
@@ -702,7 +731,8 @@ public class GraphEditorPanel extends Pane {
                     double ky = valueToY(kf.getValue());
                     if (kx < LABEL_WIDTH - DOT_R - 2 || kx > w + DOT_R) continue;
 
-                    boolean isSelKf = kf == selectedKeyframe;
+                    boolean isSelKf = kf == selectedKeyframe
+                        || selectionModel.isSelected(KeyframeSelectionModel.ref(selectedEntity, prop, kf));
                     boolean isHov   = kf == hoverKf && prop == hoverProp;
                     double r = (isSelKf || isHov) ? DOT_R + 1.5 : DOT_R;
 

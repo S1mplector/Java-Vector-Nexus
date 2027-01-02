@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
  * of a project, next to the current layout.
  *
  * <p>Each one consists of a name and all values of the layout as one text, stored under an id made from the name.
- * Another name with the same letters a to z and digits therefore replaces the layout. The object is only a view of the
+ * Distinct names with the same base id get numbered suffixes. The object is only a view of the
  * preferences, so it can be created whenever it is needed.
  */
 final class SavedWorkspaces {
@@ -86,12 +86,25 @@ final class SavedWorkspaces {
         layout.remove(PuppeteerWorkspacePrefs.KEY_VIEWPORT_PAN_Y);
         layout.remove(PuppeteerWorkspacePrefs.KEY_VIEWPORT_ZOOM);
         layout.remove(PuppeteerWorkspacePrefs.KEY_TIMELINE_PLAYHEAD);
-        String id = idFor(name);
+        String id = storageId(name.trim());
         prefs.setString(key(id, NAME_SUFFIX), name.trim());
         prefs.setString(key(id, LAYOUT_SUFFIX), encode(layout));
         List<String> order = new ArrayList<>(ids());
         if (!order.contains(id)) order.add(id);
         saveOrder(order);
+    }
+
+    private String storageId(String name) {
+        var entries = list();
+        var used = new java.util.HashSet<String>();
+        for (Entry entry : entries) {
+            if (entry.name().equalsIgnoreCase(name)) return entry.id();
+            used.add(entry.id());
+        }
+        String base = idFor(name);
+        String candidate = base;
+        for (int suffix = 2; used.contains(candidate); suffix++) candidate = base + "-" + suffix;
+        return candidate;
     }
 
     /** Deletes a layout. The current layout of the window doesn't change. */

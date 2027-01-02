@@ -77,6 +77,8 @@ delegates to the classes below.
 | Hand edits to exported code (they win over its metadata comments) | `HandEditedTimeline` |
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Timeline: drawing / which rows are shown / zoom and scrolling / text at the mouse | `TimelinePainter` / `TimelineRows` / `TimelineScale` / `TimelineHover` |
+| Pose keys, breakdowns, repeats and stepped animation | `MotionMenu`, `MotionTools`, `TimelinePanel` |
+| Preview direction and loop timing | `PreviewTransport`, `AnimationProject.playheadAfter` |
 | Changing when selected keyframes happen | `KeyframeRetiming`; menu in `KeyframeTimingMenu` |
 | Link between a window and its place in a script, applying, going back | `PuppeteerSourceSession`, `PuppeteerScriptLink`; open windows in `PuppeteerSessions` |
 | Finding that place after edits / where a new animation may go / start and end of a `timeline` block | `ScriptPositionTracker` / `ScriptInsertionPlace` / `TimelineBlockSyntax` |
@@ -288,8 +290,8 @@ replacing one.
   also compares with.
 - **After changing how an animation is linked to a script,** run `PuppeteerScriptLinkPropertyTest`, once with `CASES` at
   200000 (about 100 seconds). If a place isn't certain, the link must refuse instead of guessing.
-- **Test docking through `DockingTestWindow`.** Its `changes()` lists what differs from the default layout. Toolbars in the
-  toolbar row are never visible, because the row isn't part of the window.
+- **Test docking through `DockingTestWindow`.** Its `changes()` lists what differs from the default layout. Only explicitly docked
+  tools appear in the toolbar row. Check its visibility and contents as well as the saved order.
 - **When changing how the timeline is drawn,** compare pictures of its canvas from before and after. Clicking a lane changes
   which lanes are shown, so set the selection again before each simulated click.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
