@@ -29,13 +29,26 @@ import com.jvn.core.animation.TimelineDataParser;
 final class HandEditedTimeline {
     private static final Logger log = LoggerFactory.getLogger(HandEditedTimeline.class);
     private static final Pattern TIMELINE_BLOCK = Pattern.compile("\\btimeline\\b[^{\\n]*\\{");
-    private static final Pattern GROUP_BLOCK = Pattern.compile("(?m)^\\s*\\[group\\s");
     /** Name under which code addresses the camera. */
     private static final String CAMERA = TimelinePanel.RUNTIME_CAMERA_TARGET;
     private static final double TIME_TOLERANCE_MS = 0.01;
+    /** Largest error of a value that is written with six decimals. */
+    private static final double WRITTEN_PRECISION = 0.0000005;
+    /** Error of a movement, as a part of its range, if the parameters of its easing are rounded to four decimals. */
+    private static final double ROUNDED_EASING_ERROR = 0.0005;
 
     /** One animated value of an entity: a built-in property, or a custom one when {@code property} is null. */
     private record Channel(TimelineData.Property property, String customKey) {}
+
+    /**
+     * How exact the numbers in the metadata comments are. Older versions rounded them, so the movement of a rig
+     * that is calculated from them is slightly different from that in the code although nobody edited it.
+     *
+     * @param numbers whether keyframes, positions and sizes have all digits
+     * @param easings whether the parameters of easings have all digits. Without easings with parameters, this is
+     *     false and doesn't matter.
+     */
+    record Precision(boolean numbers, boolean easings) {}
 
     private HandEditedTimeline() {}
 
@@ -50,18 +63,16 @@ final class HandEditedTimeline {
      * @param project project restored from the comments
      * @param code the parsed code
      * @param source the code as text; without a {@code timeline} block nothing is compared
-     * @param fullPrecision whether the comments have exact numbers; those of older versions were rounded, so
-     *     small differences in rigs are tolerated
+     * @param precision how exact the comments are; for rounded ones, small differences in rigs are tolerated
      */
-    static void apply(AnimationProject project, TimelineData code, String source, boolean fullPrecision) {
+    static void apply(AnimationProject project, TimelineData code, String source, Precision precision) {
         if (!TIMELINE_BLOCK.matcher(source).find()) return;
-        boolean nested = GROUP_BLOCK.matcher(source).find();
 
-        List<TimelineData> exported = exports(project, nested);
+        List<TimelineData> exported = exports(project);
         if (Math.abs(code.getDurationMs() - exported.get(0).getDurationMs()) > TIME_TOLERANCE_MS) {
             project.setTotalDurationMs(Math.max(code.getDurationMs(), 100));
         }
-        Map<String, Set<Channel>> edited = differences(project, code, exported, fullPrecision);
+        Map<String, Set<Channel>> edited = differences(project, code, exported, precision);
         if (edited.isEmpty()) return;
         edited.forEach((entity, channels) -> replaceChannels(project, code, entity, channels));
 
@@ -69,7 +80,7 @@ final class HandEditedTimeline {
         // the result, the entity has to leave them to move as written.
         Set<String> detached = new HashSet<>();
         while (true) {
-            Map<String, Set<Channel>> remaining = differences(project, code, exports(project, nested), fullPrecision);
+            Map<String, Set<Channel>> remaining = differences(project, code, exports(project), precision);
             remaining.keySet().removeIf(entity -> CAMERA.equals(entity) || project.getTrack(entity) == null
                 || !detached.add(entity));
             if (remaining.isEmpty()) return;
@@ -87,14 +98,12 @@ final class HandEditedTimeline {
 
     /**
      * Returns the timelines that this version and older ones write for the project. The first is that of this
-     * version.
-     *
-     * @param nested whether groups are written as {@code [group]} blocks, as in the code being compared
+     * version. Groups aren't written as {@code [group]} blocks, because these don't change when something happens.
      */
-    private static List<TimelineData> exports(AnimationProject project, boolean nested) {
+    private static List<TimelineData> exports(AnimationProject project) {
         List<TimelineData> exports = new ArrayList<>();
         for (CodeExporter.Format format : CodeExporter.Format.values()) {
-            exports.add(TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, format)));
+            exports.add(TimelineDataParser.parse(project.getName(), CodeExporter.export(project, false, format)));
         }
         return exports;
     }
@@ -104,7 +113,7 @@ final class HandEditedTimeline {
      * differ as well, which finds added and deleted animations.
      */
     private static Map<String, Set<Channel>> differences(
-            AnimationProject project, TimelineData code, List<TimelineData> exported, boolean fullPrecision) {
+            AnimationProject project, TimelineData code, List<TimelineData> exported, Precision precision) {
         Set<String> entities = new LinkedHashSet<>();
         for (TimelineData.Track track : code.getTracks()) entities.add(track.getEntityName());
         for (TimelineData.Track track : exported.get(0).getTracks()) entities.add(track.getEntityName());
@@ -118,10 +127,15 @@ final class HandEditedTimeline {
             before.forEach(export -> channels.addAll(export.keySet()));
             EntityTrack track = project.getTrack(entity);
             // Older exports rounded every input. Small errors can compound in a rig.
-            boolean roundedRig = !fullPrecision && ((track != null && track.hasParent())
-                || project.getConstraint(entity) != null || project.getOrbitAnchor(entity) != null);
-            channels.removeIf(channel -> before.stream().anyMatch(export -> same(
-                now.getOrDefault(channel, List.of()), export.getOrDefault(channel, List.of()), roundedRig)));
+            boolean rig = (track != null && track.hasParent())
+                || project.getConstraint(entity) != null || project.getOrbitAnchor(entity) != null;
+            channels.removeIf(channel -> before.stream().anyMatch(export -> {
+                List<TimelineData.Keyframe> exportedKeyframes = export.getOrDefault(channel, List.of());
+                double easingError = precision.easings() ? 0
+                    : roundedEasingError(project, track, channel, exportedKeyframes, rig);
+                return same(now.getOrDefault(channel, List.of()), exportedKeyframes,
+                    rig && !precision.numbers(), easingError);
+            }));
             if (!channels.isEmpty()) result.put(entity, channels);
         }
         return result;
@@ -154,16 +168,37 @@ final class HandEditedTimeline {
     }
 
     /**
+     * Returns how much the values of an unedited channel can differ if the parameters of easings were rounded in the
+     * comments. Only the movement of rigs, and positions that depend on an animated pivot, are calculated from
+     * easings; other keyframes are written as they are, so that it is 0.
+     *
+     * @param track track of the entity; may be {@code null}
+     * @param exported the channel's keyframes as calculated from the comments
+     * @param rig whether a group, constraint or orbit anchor moves the entity
+     */
+    private static double roundedEasingError(AnimationProject project, EntityTrack track, Channel channel,
+            List<TimelineData.Keyframe> exported, boolean rig) {
+        PropertyType property = channel.property() != null ? CodeImporter.mapPropertyBack(channel.property()) : null;
+        if (exported.isEmpty() || !(rig || PivotOffsets.applies(track, property))
+            || !CodeExporter.hasEasingParameters(project)) return 0;
+        var values = exported.stream().mapToDouble(TimelineData.Keyframe::getValue).summaryStatistics();
+        return (values.getMax() - values.getMin()) * ROUNDED_EASING_ERROR;
+    }
+
+    /**
      * Returns whether two lists of keyframes are the same apart from rounding.
      *
      * @param roundedRig whether the values were computed from rounded numbers, which allows larger differences
+     * @param easingError difference allowed because of rounded easings
      */
-    private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b, boolean roundedRig) {
+    private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b,
+            boolean roundedRig, double easingError) {
         if (a.size() != b.size()) return false;
         for (int i = 0; i < a.size(); i++) {
             TimelineData.Keyframe left = a.get(i);
             TimelineData.Keyframe right = b.get(i);
-            double tolerance = roundedRig ? Math.max(0.0005, Math.abs(right.getValue()) * 0.00001) : 0.0000005;
+            double tolerance = Math.max(easingError,
+                roundedRig ? Math.max(0.0005, Math.abs(right.getValue()) * 0.00001) : WRITTEN_PRECISION);
             if (Math.abs(left.getTimeMs() - right.getTimeMs()) > TIME_TOLERANCE_MS
                 || Math.abs(left.getValue() - right.getValue()) > tolerance
                 || left.getInterpolation() != right.getInterpolation()
